@@ -178,6 +178,11 @@ a {
   display: none !important;
 }
 
+/* Colapsado: un logo ancho no cabe en el riel de 64 px (el max-width en línea del layout manda, de ahí el !important). */
+.sidebar.collapsed .sidebar-brand img {
+  max-width: 28px !important;
+}
+
 .sidebar-brand {
   display: flex;
   align-items: center;

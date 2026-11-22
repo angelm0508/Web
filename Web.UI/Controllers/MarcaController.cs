@@ -26,6 +26,7 @@ namespace Web.UI.Controllers
             var (contenido, contentType, eTag) = logo.Value;
 
             Response.Headers[HeaderNames.CacheControl] = "public, max-age=300";
+            Response.Headers[HeaderNames.XContentTypeOptions] = "nosniff";
 
             if (!string.IsNullOrEmpty(eTag))
             {
