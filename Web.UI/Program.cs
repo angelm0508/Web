@@ -4,6 +4,7 @@ using System.Text.Json.Serialization;
 using Web.ApiClient.Autenticacion;
 using Web.ApiClient.Clientes;
 using Web.ApiClient.Configuracion;
+using Web.UI.Services;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -18,6 +19,11 @@ var apiBaseUrl = builder.Configuration.GetSection(ApiSettings.SeccionConfiguraci
     ?? throw new InvalidOperationException("Falta configurar ApiSettings:BaseUrl en appsettings.json.");
 
 builder.Services.AddHttpContextAccessor();
+
+// Marca de la empresa (nombre y logo del login y el menú): la caché es el IMemoryCache compartido (singleton) y el servicio es
+// scoped porque depende de un cliente tipado de HttpClient (IEmpresaApiClient).
+builder.Services.AddMemoryCache();
+builder.Services.AddScoped<IMarcaEmpresa, MarcaEmpresaServicio>();
 builder.Services.AddTransient<JwtAuthorizationHandler>();
 
 // Cliente de autenticación: NO lleva el handler de JWT porque el login es anónimo.

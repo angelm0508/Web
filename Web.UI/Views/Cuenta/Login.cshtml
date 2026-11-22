@@ -1,5 +1,7 @@
 @model Web.UI.Models.Cuenta.LoginViewModel
+@inject Web.UI.Services.IMarcaEmpresa Marca
 @{
+    var marca = await Marca.ObtenerAsync();
     ViewData["Title"] = "Iniciar sesión";
     Layout = "_Layout";
 }
@@ -8,14 +10,21 @@
     <div class="login-card">
         <div class="login-hero">
             <div class="login-hero-brand">
-                <span class="login-hero-badge"><i class="fa-solid fa-cubes"></i></span>
-                Sistema de Gestión
+                @if (marca.TieneLogo)
+                {
+                    <img src="/Marca/Logo" alt="" height="28" style="max-width:120px;object-fit:contain;flex-shrink:0" />
+                }
+                else
+                {
+                    <span class="login-hero-badge"><i class="fa-solid fa-cubes"></i></span>
+                }
+                <span class="text-truncate" style="min-width:0" title="@marca.Nombre">@marca.Nombre</span>
             </div>
             <div>
                 <h2 class="login-hero-title">Tu negocio completo, en una sola pantalla.</h2>
                 <p class="login-hero-text">Inventario, socios de negocio, cotizaciones y numeración de documentos, todo sincronizado en un solo lugar.</p>
             </div>
-            <div class="login-hero-footer">Sistema de Gestión</div>
+            <div class="login-hero-footer">@marca.Nombre</div>
         </div>
         <div class="login-form-panel">
             <h1 class="login-form-title">Iniciar sesión</h1>

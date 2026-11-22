@@ -5,6 +5,7 @@ using Web.ApiClient.Clientes;
 using Web.ApiClient.Dtos;
 using Web.ApiClient.Dtos.Empresa;
 using Web.UI.Authorization;
+using Web.UI.Services;
 
 namespace Web.UI.Controllers
 {
@@ -19,17 +20,20 @@ namespace Web.UI.Controllers
         private readonly IPaisApiClient _paises;
         private readonly IDepartamentoApiClient _departamentos;
         private readonly IMunicipioApiClient _municipios;
+        private readonly IMarcaEmpresa _marca;
 
         public EmpresaController(
             IEmpresaApiClient empresa,
             IPaisApiClient paises,
             IDepartamentoApiClient departamentos,
-            IMunicipioApiClient municipios)
+            IMunicipioApiClient municipios,
+            IMarcaEmpresa marca)
         {
             _empresa = empresa;
             _paises = paises;
             _departamentos = departamentos;
             _municipios = municipios;
+            _marca = marca;
         }
 
         [RequierePermiso("Empresa", Accion.Ver)]
@@ -77,6 +81,8 @@ namespace Web.UI.Controllers
                 return Json(new Respuesta<bool> { Resultado = false, Mensaje = "Los datos de la empresa son obligatorios." });
 
             var respuesta = await _empresa.GuardarAsync(dto);
+            if (respuesta.Resultado)
+                _marca.Invalidar();
             return Json(respuesta);
         }
 
@@ -98,6 +104,8 @@ namespace Web.UI.Controllers
 
             var contentType = string.IsNullOrWhiteSpace(archivo.ContentType) ? "application/octet-stream" : archivo.ContentType;
             var respuesta = await _empresa.GuardarLogoAsync(archivo.FileName, contentType, memoria.ToArray());
+            if (respuesta.Resultado)
+                _marca.Invalidar();
             return Json(respuesta);
         }
 
@@ -107,6 +115,8 @@ namespace Web.UI.Controllers
         public async Task<IActionResult> QuitarLogo()
         {
             var respuesta = await _empresa.QuitarLogoAsync();
+            if (respuesta.Resultado)
+                _marca.Invalidar();
             return Json(respuesta);
         }
     }
