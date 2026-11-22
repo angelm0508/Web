@@ -21,5 +21,8 @@ namespace Web.ApiClient.Dtos.Pos
         public decimal Cambio { get; set; }
         public string Moneda { get; set; } = string.Empty;
         public string Empresa { get; set; } = string.Empty;
+        public string? EmpresaNit { get; set; }
+        public string? EmpresaDireccion { get; set; }
+        public string? EmpresaTelefono { get; set; }
     }
 }

@@ -1,0 +1,192 @@
+@model Web.ApiClient.Dtos.Empresa.EmpresaDTO
+@using System.Globalization
+@using System.Text.Json
+@{
+    ViewData["Title"] = "Empresa";
+    var opcionesJson = new JsonSerializerOptions(JsonSerializerDefaults.Web);
+    bool puedeEditar = ViewBag.PuedeEditar ?? false;
+    string? errorCarga = ViewBag.ErrorCarga;
+    var hayErrorCarga = !string.IsNullOrEmpty(errorCarga);
+    // Sin los datos actuales no se edita ni se guarda: un PUT con los campos vacíos borraría los datos reales de la empresa.
+    var deshabilitado = !puedeEditar;
+    var versionLogo = Model.FechaActualizacion?.Ticks ?? 0;
+}
+
+<div class="d-flex justify-content-between align-items-center mb-3">
+    <h3 class="mb-0">Empresa</h3>
+    @if (puedeEditar)
+    {
+        <button type="button" class="btn btn-primary" id="btnGuardarEmpresa">
+            <i class="fa-solid fa-floppy-disk me-1"></i>Guardar
+        </button>
+    }
+</div>
+
+@if (hayErrorCarga)
+{
+    <div class="alert alert-danger d-flex flex-wrap justify-content-between align-items-center gap-2" role="alert">
+        <div>
+            <div>No se pudieron cargar los datos de la empresa: @errorCarga</div>
+            <div class="small">Los campos no se pueden modificar hasta que se carguen.</div>
+        </div>
+        <button type="button" class="btn btn-sm btn-outline-danger" id="btnReintentarEmpresa">
+            <i class="fa-solid fa-rotate-right me-1"></i>Reintentar
+        </button>
+    </div>
+}
+else if (!puedeEditar)
+{
+    <div class="text-muted small mb-2">Solo tienes permiso de consulta: los campos no se pueden modificar.</div>
+}
+
+<div id="empresaPagina" data-puede-editar="@(puedeEditar ? "true" : "false")" data-usuario="@User.Identity!.Name">
+    <form id="formEmpresa" novalidate>
+        <div class="card card-modulo mb-3">
+            <div class="card-header fw-semibold">Identidad</div>
+            <div class="card-body">
+                <div class="row g-3">
+                    <div class="col-md-6">
+                        <label for="RazonSocial" class="form-label">Razón social <span class="text-danger">*</span></label>
+                        <input type="text" id="RazonSocial" name="razonSocial" class="form-control" maxlength="100" value="@Model.RazonSocial" disabled="@deshabilitado" />
+                    </div>
+                    <div class="col-md-6">
+                        <label for="NombreComercial" class="form-label">Nombre comercial</label>
+                        <input type="text" id="NombreComercial" name="nombreComercial" class="form-control" maxlength="100" value="@Model.NombreComercial" disabled="@deshabilitado" />
+                        <span class="form-text">Si lo llenas, es el nombre que se imprime en reportes y tickets; si no, la razón social.</span>
+                    </div>
+                    <div class="col-md-6">
+                        <label for="Nit" class="form-label">NIT</label>
+                        <input type="text" id="Nit" name="nit" class="form-control" maxlength="15" value="@Model.Nit" disabled="@deshabilitado" />
+                    </div>
+                    <div class="col-md-6">
+                        <label for="Gerente" class="form-label">Gerente o representante legal</label>
+                        <input type="text" id="Gerente" name="gerente" class="form-control" maxlength="100" value="@Model.Gerente" disabled="@deshabilitado" />
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="card card-modulo mb-3">
+            <div class="card-header fw-semibold">Dirección</div>
+            <div class="card-body">
+                <div class="row g-3">
+                    <div class="col-md-6">
+                        <label for="Calle" class="form-label">Calle y número</label>
+                        <input type="text" id="Calle" name="calle" class="form-control" maxlength="150" value="@Model.Calle" disabled="@deshabilitado" />
+                    </div>
+                    <div class="col-md-3">
+                        <label for="Zona" class="form-label">Zona, colonia o barrio</label>
+                        <input type="text" id="Zona" name="zona" class="form-control" maxlength="50" value="@Model.Zona" disabled="@deshabilitado" />
+                    </div>
+                    <div class="col-md-3">
+                        <label for="CodigoPostal" class="form-label">Código postal</label>
+                        <input type="text" id="CodigoPostal" name="codigoPostal" class="form-control" maxlength="20" value="@Model.CodigoPostal" disabled="@deshabilitado" />
+                    </div>
+
+                    <div class="col-md-4">
+                        <label for="selectPaisEmpresa" class="form-label">País</label>
+                        <select id="selectPaisEmpresa" name="codPais" class="form-select" asp-items="ViewBag.Paises" disabled="@deshabilitado"
+                                data-actual="@Model.CodPais">
+                            <option value="">-- Seleccione --</option>
+                        </select>
+                    </div>
+                    <div class="col-md-4">
+                        <label for="selectDepartamentoEmpresa" class="form-label">Departamento</label>
+                        <select id="selectDepartamentoEmpresa" name="codDepartamento" class="form-select" disabled="@deshabilitado"
+                                data-actual="@Model.CodDepartamento">
+                            <option value="">-- Seleccione un país primero --</option>
+                        </select>
+                    </div>
+                    <div class="col-md-4">
+                        <label for="selectMunicipioEmpresa" class="form-label">Municipio</label>
+                        <select id="selectMunicipioEmpresa" name="codMunicipio" class="form-select" disabled="@deshabilitado"
+                                data-actual="@Model.CodMunicipio">
+                            <option value="">-- Seleccione un departamento primero --</option>
+                        </select>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="card card-modulo mb-3">
+            <div class="card-header fw-semibold">Contacto</div>
+            <div class="card-body">
+                <div class="row g-3">
+                    <div class="col-md-3">
+                        <label for="Telefono1" class="form-label">Teléfono 1</label>
+                        <input type="text" id="Telefono1" name="telefono1" class="form-control" maxlength="20" value="@Model.Telefono1" disabled="@deshabilitado" />
+                    </div>
+                    <div class="col-md-3">
+                        <label for="Telefono2" class="form-label">Teléfono 2</label>
+                        <input type="text" id="Telefono2" name="telefono2" class="form-control" maxlength="20" value="@Model.Telefono2" disabled="@deshabilitado" />
+                    </div>
+                    <div class="col-md-3">
+                        <label for="Correo" class="form-label">Correo</label>
+                        <input type="email" id="Correo" name="correo" class="form-control" maxlength="100" value="@Model.Correo" disabled="@deshabilitado" />
+                    </div>
+                    <div class="col-md-3">
+                        <label for="SitioWeb" class="form-label">Sitio web</label>
+                        <input type="text" id="SitioWeb" name="sitioWeb" class="form-control" maxlength="100" value="@Model.SitioWeb" disabled="@deshabilitado" />
+                    </div>
+                </div>
+            </div>
+        </div>
+    </form>
+
+    <div class="card card-modulo mb-3">
+        <div class="card-header fw-semibold">Logo</div>
+        <div class="card-body">
+            <div class="row g-3 align-items-center">
+                <div class="col-md-4">
+                    <div class="border rounded p-2 d-flex align-items-center justify-content-center" style="min-height: 120px;">
+                        <img id="logoEmpresaVista" src="@(Model.TieneLogo ? $"/Marca/Logo?v={versionLogo}" : null)" alt="Logo de la empresa"
+                             class="@(Model.TieneLogo ? "" : "d-none")" style="max-width: 100%; max-height: 160px;" />
+                        <span id="logoEmpresaSin" class="text-muted small @(Model.TieneLogo ? "d-none" : "")">Sin logo</span>
+                    </div>
+                </div>
+                <div class="col-md-8">
+                    <label for="logoEmpresaArchivo" class="form-label">Imagen del logo</label>
+                    <input type="file" id="logoEmpresaArchivo" class="form-control" accept="image/png,image/jpeg" disabled="@deshabilitado" />
+                    <span class="form-text">PNG o JPG, máximo 1 MB.</span>
+                    @if (puedeEditar)
+                    {
+                        <div class="mt-3 d-flex flex-wrap gap-2">
+                            <button type="button" class="btn btn-outline-primary" id="btnSubirLogoEmpresa">
+                                <i class="fa-solid fa-upload me-1"></i>Subir logo
+                            </button>
+                            <button type="button" class="btn btn-outline-danger" id="btnQuitarLogoEmpresa" disabled="@(!Model.TieneLogo)">
+                                <i class="fa-solid fa-trash me-1"></i>Quitar logo
+                            </button>
+                        </div>
+                    }
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <p class="text-muted small" id="empresaActualizacion">
+        @if (Model.FechaActualizacion is not null)
+        {
+            <span>Última actualización: @Model.FechaActualizacion.Value.ToString("dd/MM/yyyy HH:mm", CultureInfo.InvariantCulture)</span>
+            if (!string.IsNullOrWhiteSpace(Model.UsuarioActualizacion))
+            {
+                <span> por @Model.UsuarioActualizacion</span>
+            }
+        }
+        else if (!hayErrorCarga)
+        {
+            <span>La empresa todavía no se ha configurado.</span>
+        }
+    </p>
+</div>
+
+<script id="datosUbicacionEmpresa" type="application/json">
+    {
+        "departamentos": @Html.Raw(JsonSerializer.Serialize(ViewBag.Departamentos, opcionesJson)),
+        "municipios": @Html.Raw(JsonSerializer.Serialize(ViewBag.Municipios, opcionesJson))
+    }
+</script>
+
+@section Scripts {
+    <script src="~/js/empresa.js" asp-append-version="true"></script>
+}

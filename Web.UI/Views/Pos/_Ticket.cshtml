@@ -8,6 +8,18 @@
 }
 <div class="pos-ticket" data-factura="@Model.FacturaEntry">
     <div class="pos-ticket-centro pos-ticket-empresa">@Model.Empresa</div>
+    @if (!string.IsNullOrWhiteSpace(Model.EmpresaNit))
+    {
+        <div class="pos-ticket-centro">NIT: @Model.EmpresaNit</div>
+    }
+    @if (!string.IsNullOrWhiteSpace(Model.EmpresaDireccion))
+    {
+        <div class="pos-ticket-centro">@Model.EmpresaDireccion</div>
+    }
+    @if (!string.IsNullOrWhiteSpace(Model.EmpresaTelefono))
+    {
+        <div class="pos-ticket-centro">Tel: @Model.EmpresaTelefono</div>
+    }
     <div class="pos-ticket-centro">Factura @Model.NombreSerie No. @Model.NumDoc</div>
     @if (reimpresion)
     {

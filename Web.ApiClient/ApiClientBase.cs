@@ -1,4 +1,5 @@
 using System.Net;
+using System.Net.Http.Headers;
 using System.Net.Http.Json;
 using System.Text.Json;
 using Web.ApiClient.Dtos;
@@ -33,6 +34,43 @@ namespace Web.ApiClient
 
         protected Task<Respuesta<T>> DeleteAsync<T>(string url) =>
             EnviarAsync<T>(() => Http.DeleteAsync(url));
+
+        /// <summary>
+        /// PUT <c>multipart/form-data</c> con un único archivo en el campo <paramref name="campo"/>. Pasa por el mismo
+        /// <c>EnviarAsync</c> que el resto, así que nunca lanza: un error de conexión o de tipo de contenido sale como
+        /// <c>Resultado = false</c>.
+        /// </summary>
+        protected Task<Respuesta<T>> PutArchivoAsync<T>(string url, string campo, string nombreArchivo, string contentType, byte[] contenido) =>
+            EnviarAsync<T>(async () =>
+            {
+                using var formulario = new MultipartFormDataContent();
+                var archivo = new ByteArrayContent(contenido);
+                archivo.Headers.ContentType = MediaTypeHeaderValue.Parse(contentType);
+                formulario.Add(archivo, campo, nombreArchivo);
+                return await Http.PutAsync(url, formulario);
+            });
+
+        /// <summary>
+        /// GET de un recurso binario (p. ej. una imagen). No lanza: <c>Ok = false</c> ante cualquier error, 404 incluido.
+        /// </summary>
+        protected async Task<(bool Ok, byte[]? Contenido, string? ContentType, string? ETag)> GetBytesAsync(string url)
+        {
+            try
+            {
+                using var response = await Http.GetAsync(url);
+                if (!response.IsSuccessStatusCode)
+                {
+                    return (false, null, null, null);
+                }
+
+                var contenido = await response.Content.ReadAsByteArrayAsync();
+                return (true, contenido, response.Content.Headers.ContentType?.MediaType, response.Headers.ETag?.Tag);
+            }
+            catch (Exception)
+            {
+                return (false, null, null, null);
+            }
+        }
 
         /// <summary>
         /// POST para las altas sujetas al control de crédito: igual que <see cref="PostAsync{T}"/>, pero si la API
