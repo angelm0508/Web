@@ -304,6 +304,11 @@
     <script id="datosGruposSocioNegocio" type="application/json">
         @Html.Raw(JsonSerializer.Serialize(ViewBag.GruposSocioNegocio, opcionesJson))
     </script>
+
+    @if (ViewBag.EsEdicion == true)
+    {
+        @await Html.PartialAsync("_Auditoria", new AuditoriaPie("socios", Model.Codigo ?? string.Empty))
+    }
 </div>
 <div class="modal-footer">
     <span class="small text-muted me-auto">Esc para cerrar</span>

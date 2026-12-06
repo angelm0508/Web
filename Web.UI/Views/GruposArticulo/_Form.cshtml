@@ -20,6 +20,11 @@
             </div>
         </div>
     </form>
+
+    @if (esEdicion)
+    {
+        @await Html.PartialAsync("_Auditoria", new AuditoriaPie("grupos-articulo", id.ToString()))
+    }
 </div>
 <div class="modal-footer">
     <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancelar</button>

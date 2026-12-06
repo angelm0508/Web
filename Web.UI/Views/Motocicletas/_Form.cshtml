@@ -55,6 +55,12 @@
             </div>
         </div>
     </form>
+
+    @if (esEdicion)
+    {
+        int entry = ViewBag.EntryActual;
+        @await Html.PartialAsync("_Auditoria", new AuditoriaPie("motocicletas", entry.ToString()))
+    }
 </div>
 <div class="modal-footer">
     <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancelar</button>

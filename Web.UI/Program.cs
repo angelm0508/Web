@@ -152,6 +152,8 @@ builder.Services.AddHttpClient<ICreditoClienteApiClient, CreditoClienteApiClient
     .AddHttpMessageHandler<JwtAuthorizationHandler>();
 builder.Services.AddHttpClient<IMovimientoInventarioApiClient, MovimientoInventarioApiClient>(c => c.BaseAddress = new Uri(apiBaseUrl))
     .AddHttpMessageHandler<JwtAuthorizationHandler>();
+builder.Services.AddHttpClient<IAuditoriaApiClient, AuditoriaApiClient>(c => c.BaseAddress = new Uri(apiBaseUrl))
+    .AddHttpMessageHandler<JwtAuthorizationHandler>();
 
 // Permisos de usuario: módulos, matriz de permisos por usuario, plantillas y listado de usuarios.
 builder.Services.AddHttpClient<IModuloApiClient, ModuloApiClient>(c => c.BaseAddress = new Uri(apiBaseUrl))
