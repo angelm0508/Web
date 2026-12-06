@@ -9,7 +9,7 @@
 <div class="col-md-4">
     <label class="form-label" for="CodigoEmpleado">Empleado</label>
     <select id="CodigoEmpleado" name="@(Model.EsEdicion ? null : "CodigoEmpleado")" class="form-select"
-            data-tipo="@Model.Tipo" data-entry="@Model.Entry" data-valor="@Model.Codigo" data-edicion="@Model.EsEdicion.ToString().ToLower()"
+            data-empleado-documento="@Model.Tipo" data-entry="@Model.Entry" data-valor="@Model.Codigo" data-edicion="@Model.EsEdicion.ToString().ToLower()"
             disabled="@(!editable)">
         <option value="">— Sin empleado —</option>
         @if (hayValor)

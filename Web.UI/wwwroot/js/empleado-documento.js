@@ -1,5 +1,5 @@
 /**
- * Campo «Empleado» de los formularios de documentos: procesa una sola vez cada <select data-tipo> del parcial
+ * Campo «Empleado» de los formularios de documentos: procesa una sola vez cada <select data-empleado-documento> del parcial
  * _EmpleadoDocumento, esté en la página desde el principio o llegue dentro de un formulario cargado por AJAX.
  *  - Lista: GET /Empleados/Selector (empleados activos), una sola petición por página. Si el empleado guardado en el
  *    documento ya no está activo se conserva como opción (con la marca «inactivo»). Si la carga falla, el select queda
@@ -14,7 +14,7 @@
  *    select no tiene name: el empleado nunca viaja en el payload de edición del documento.
  */
 (function () {
-    const SELECTOR = 'select[data-tipo]';
+    const SELECTOR = 'select[data-empleado-documento]';
     const TEXTO_SIN_EMPLEADO = '— Sin empleado —';
 
     // Los select ya procesados (cada formulario se procesa una sola vez, aunque el observador se dispare muchas veces).
@@ -84,7 +84,7 @@
     }
 
     function agregarBotonGuardar(select) {
-        const tipo = select.dataset.tipo;
+        const tipo = select.dataset.empleadoDocumento;
         const entry = select.dataset.entry;
         if (!tipo || !entry) return;
 
