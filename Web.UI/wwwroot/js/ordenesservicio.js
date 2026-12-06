@@ -498,7 +498,7 @@ $(function () {
 
     // Cada cambio de línea se guarda al instante y recalcula la cabecera: también cambia su pie de auditoría.
     async function refrescarTotalesServidor() {
-        window.Auditoria.refrescar($('#contenidoModal'));
+        window.Auditoria?.refrescar($('#contenidoModal'));
         await mostrarTotalesServidor();
         recargarTabla();
     }

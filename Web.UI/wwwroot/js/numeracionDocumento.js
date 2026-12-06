@@ -189,7 +189,7 @@ $(function () {
     // Pie de auditoría de la serie abierta en el panel (solo existe al editar la numeración); vacío = oculto. Se fuerza
     // la consulta porque reabrir la misma serie después de guardarla no cambia data-id.
     function mostrarAuditoriaSerie(serie) {
-        window.Auditoria.refrescar($('#panelLineaDetalle [data-auditoria]').attr('data-id', serie));
+        window.Auditoria?.refrescar($('#panelLineaDetalle [data-auditoria]').attr('data-id', serie));
     }
 
     $(document).on('click', '#btnNuevaLinea', function () {

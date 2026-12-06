@@ -39,7 +39,7 @@ $(function () {
         // Pie de auditoría del usuario abierto (vacío = nuevo, oculto). Se fuerza la consulta porque reabrir el mismo
         // usuario después de guardarlo no cambia data-id.
         const $pie = $('#modalFormulario [data-auditoria]').attr('data-id', $('#usuarioIdActual').val());
-        window.Auditoria.refrescar($pie);
+        window.Auditoria?.refrescar($pie);
         bootstrap.Modal.getOrCreateInstance('#modalFormulario').show();
     }
 

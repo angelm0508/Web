@@ -21,7 +21,7 @@ $(function () {
         // Pie de auditoría de la plantilla abierta (vacío = nueva, oculto). Se fuerza la consulta porque reabrir la misma
         // plantilla después de guardarla no cambia data-id.
         const $pie = $('#modalFormulario [data-auditoria]').attr('data-id', $('#plantillaIdActual').val());
-        window.Auditoria.refrescar($pie);
+        window.Auditoria?.refrescar($pie);
         new bootstrap.Modal('#modalFormulario').show();
     }
 

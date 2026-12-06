@@ -80,7 +80,7 @@ $(function () {
     // pasa a existir, así que se quita el aviso de «sin configurar» y el pie aparece.
     function actualizarAuditoria() {
         $('#empresaSinConfigurar').remove();
-        window.Auditoria.refrescar($pagina.find('[data-auditoria]').attr('data-id', '1'));
+        window.Auditoria?.refrescar($pagina.find('[data-auditoria]').attr('data-id', '1'));
     }
 
     $('#btnGuardarEmpresa').on('click', async function () {
