@@ -1,0 +1,210 @@
+@using System.Text.Json
+@model Web.ApiClient.Dtos.Empleado.EmpleadoCrearDTO
+@{
+    bool esEdicion = ViewBag.EsEdicion ?? false;
+    var opcionesJson = new JsonSerializerOptions(JsonSerializerDefaults.Web);
+    // null = sin el módulo Usuarios (o la lista falló): el campo se oculta y se conserva el usuario enlazado actual.
+    var usuarios = ViewBag.Usuarios as IEnumerable<Microsoft.AspNetCore.Mvc.Rendering.SelectListItem>;
+}
+
+<div class="modal-header">
+    <h5 class="modal-title">@(esEdicion ? "Editar empleado" : "Nuevo empleado")</h5>
+    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+</div>
+<div class="modal-body">
+    <form id="formEmpleado" novalidate>
+        <ul class="nav nav-tabs mb-3" role="tablist">
+            <li class="nav-item" role="presentation">
+                <button class="nav-link active" id="tabEmpleadoGeneral" data-bs-toggle="tab" data-bs-target="#panelEmpleadoGeneral" type="button" role="tab" aria-controls="panelEmpleadoGeneral" aria-selected="true">General</button>
+            </li>
+            <li class="nav-item" role="presentation">
+                <button class="nav-link" id="tabEmpleadoDireccion" data-bs-toggle="tab" data-bs-target="#panelEmpleadoDireccion" type="button" role="tab" aria-controls="panelEmpleadoDireccion" aria-selected="false">Dirección</button>
+            </li>
+            <li class="nav-item" role="presentation">
+                <button class="nav-link" id="tabEmpleadoGestion" data-bs-toggle="tab" data-bs-target="#panelEmpleadoGestion" type="button" role="tab" aria-controls="panelEmpleadoGestion" aria-selected="false">Gestión</button>
+            </li>
+            <li class="nav-item" role="presentation">
+                <button class="nav-link" id="tabEmpleadoComentarios" data-bs-toggle="tab" data-bs-target="#panelEmpleadoComentarios" type="button" role="tab" aria-controls="panelEmpleadoComentarios" aria-selected="false">Comentarios</button>
+            </li>
+        </ul>
+
+        <div class="tab-content">
+            <div class="tab-pane fade show active" id="panelEmpleadoGeneral" role="tabpanel" aria-labelledby="tabEmpleadoGeneral">
+                <div class="row g-3">
+                    <div class="col-md-3">
+                        <label asp-for="Codigo" class="form-label">Código <span class="text-danger">*</span></label>
+                        <input asp-for="Codigo" class="form-control" readonly="@esEdicion" maxlength="15" />
+                    </div>
+                    <div class="col-md-3">
+                        <label asp-for="Nombre" class="form-label">Nombre <span class="text-danger">*</span></label>
+                        <input asp-for="Nombre" class="form-control" maxlength="50" />
+                    </div>
+                    <div class="col-md-3">
+                        <label asp-for="SegundoNombre" class="form-label">Segundo nombre</label>
+                        <input asp-for="SegundoNombre" class="form-control" maxlength="50" />
+                    </div>
+                    <div class="col-md-3">
+                        <label asp-for="Apellido" class="form-label">Apellido <span class="text-danger">*</span></label>
+                        <input asp-for="Apellido" class="form-control" maxlength="50" />
+                    </div>
+
+                    <div class="col-md-4">
+                        <label asp-for="Puesto" class="form-label"></label>
+                        <input asp-for="Puesto" class="form-control" maxlength="100" />
+                    </div>
+                    <div class="col-md-4">
+                        <label asp-for="EntryDepartamento" class="form-label">Departamento</label>
+                        <select asp-for="EntryDepartamento" class="form-select" asp-items="ViewBag.DepartamentosEmpleado">
+                            <option value="">-- Sin departamento --</option>
+                        </select>
+                    </div>
+                    <div class="col-md-4">
+                        <label asp-for="Correo" class="form-label"></label>
+                        <input asp-for="Correo" type="email" class="form-control" maxlength="100" />
+                    </div>
+
+                    <div class="col-md-4">
+                        <label asp-for="TelefonoOficina" class="form-label">Teléfono de oficina</label>
+                        <input asp-for="TelefonoOficina" class="form-control" maxlength="20" />
+                    </div>
+                    <div class="col-md-4">
+                        <label asp-for="TelefonoMovil" class="form-label">Teléfono móvil</label>
+                        <input asp-for="TelefonoMovil" class="form-control" maxlength="20" />
+                    </div>
+                    <div class="col-md-4">
+                        <label asp-for="TelefonoCasa" class="form-label">Teléfono de casa</label>
+                        <input asp-for="TelefonoCasa" class="form-control" maxlength="20" />
+                    </div>
+
+                    @if (usuarios is not null)
+                    {
+                        <div class="col-md-6">
+                            <label asp-for="UsuarioId" class="form-label">Usuario enlazado</label>
+                            <select asp-for="UsuarioId" class="form-select" asp-items="usuarios">
+                                <option value="">-- Sin usuario --</option>
+                            </select>
+                            <span class="form-text">Un usuario solo puede estar enlazado a un empleado.</span>
+                        </div>
+                    }
+                    else
+                    {
+                        <input type="hidden" name="UsuarioId" value="@Model.UsuarioId" />
+                    }
+                    <div class="col-md-2">
+                        <label asp-for="Activo" class="form-label"></label>
+                        <select asp-for="Activo" class="form-select">
+                            <option value="S">Sí</option>
+                            <option value="N">No</option>
+                        </select>
+                    </div>
+                </div>
+            </div>
+
+            <div class="tab-pane fade" id="panelEmpleadoDireccion" role="tabpanel" aria-labelledby="tabEmpleadoDireccion">
+                <h6 class="text-muted">Dirección de trabajo</h6>
+                <div class="row g-3 mb-4">
+                    <div class="col-md-6">
+                        <label asp-for="TrabajoCalle" class="form-label">Calle y número</label>
+                        <input asp-for="TrabajoCalle" class="form-control" maxlength="150" />
+                    </div>
+                    <div class="col-md-3">
+                        <label asp-for="TrabajoZona" class="form-label">Zona, colonia o barrio</label>
+                        <input asp-for="TrabajoZona" class="form-control" maxlength="50" />
+                    </div>
+                    <div class="col-md-3">
+                        <label asp-for="TrabajoCodigoPostal" class="form-label">Código postal</label>
+                        <input asp-for="TrabajoCodigoPostal" class="form-control" maxlength="20" />
+                    </div>
+                    <div class="col-md-4">
+                        <label asp-for="TrabajoCodPais" class="form-label">País</label>
+                        <select asp-for="TrabajoCodPais" class="form-select" asp-items="ViewBag.Paises">
+                            <option value="">-- Seleccione --</option>
+                        </select>
+                    </div>
+                    <div class="col-md-4">
+                        <label asp-for="TrabajoCodDepartamento" class="form-label">Departamento</label>
+                        <select asp-for="TrabajoCodDepartamento" class="form-select" data-actual="@Model.TrabajoCodDepartamento">
+                            <option value="">-- Seleccione un país primero --</option>
+                        </select>
+                    </div>
+                    <div class="col-md-4">
+                        <label asp-for="TrabajoCodMunicipio" class="form-label">Municipio</label>
+                        <select asp-for="TrabajoCodMunicipio" class="form-select" data-actual="@Model.TrabajoCodMunicipio">
+                            <option value="">-- Seleccione un departamento primero --</option>
+                        </select>
+                    </div>
+                </div>
+
+                <h6 class="text-muted">Dirección de casa</h6>
+                <div class="row g-3">
+                    <div class="col-md-6">
+                        <label asp-for="CasaCalle" class="form-label">Calle y número</label>
+                        <input asp-for="CasaCalle" class="form-control" maxlength="150" />
+                    </div>
+                    <div class="col-md-3">
+                        <label asp-for="CasaZona" class="form-label">Zona, colonia o barrio</label>
+                        <input asp-for="CasaZona" class="form-control" maxlength="50" />
+                    </div>
+                    <div class="col-md-3">
+                        <label asp-for="CasaCodigoPostal" class="form-label">Código postal</label>
+                        <input asp-for="CasaCodigoPostal" class="form-control" maxlength="20" />
+                    </div>
+                    <div class="col-md-4">
+                        <label asp-for="CasaCodPais" class="form-label">País</label>
+                        <select asp-for="CasaCodPais" class="form-select" asp-items="ViewBag.Paises">
+                            <option value="">-- Seleccione --</option>
+                        </select>
+                    </div>
+                    <div class="col-md-4">
+                        <label asp-for="CasaCodDepartamento" class="form-label">Departamento</label>
+                        <select asp-for="CasaCodDepartamento" class="form-select" data-actual="@Model.CasaCodDepartamento">
+                            <option value="">-- Seleccione un país primero --</option>
+                        </select>
+                    </div>
+                    <div class="col-md-4">
+                        <label asp-for="CasaCodMunicipio" class="form-label">Municipio</label>
+                        <select asp-for="CasaCodMunicipio" class="form-select" data-actual="@Model.CasaCodMunicipio">
+                            <option value="">-- Seleccione un departamento primero --</option>
+                        </select>
+                    </div>
+                </div>
+            </div>
+
+            <div class="tab-pane fade" id="panelEmpleadoGestion" role="tabpanel" aria-labelledby="tabEmpleadoGestion">
+                <div class="row g-3">
+                    <div class="col-md-4">
+                        <label asp-for="FechaInicio" class="form-label">Fecha de inicio</label>
+                        <input type="date" id="FechaInicio" name="FechaInicio" class="form-control" value="@Model.FechaInicio?.ToString("yyyy-MM-dd")" />
+                    </div>
+                    <div class="col-md-8">
+                        <label asp-for="Estado" class="form-label"></label>
+                        <input asp-for="Estado" class="form-control" maxlength="30" />
+                    </div>
+                </div>
+            </div>
+
+            <div class="tab-pane fade" id="panelEmpleadoComentarios" role="tabpanel" aria-labelledby="tabEmpleadoComentarios">
+                <label asp-for="Comentarios" class="form-label"></label>
+                <textarea asp-for="Comentarios" class="form-control" rows="6" maxlength="500"></textarea>
+            </div>
+        </div>
+    </form>
+
+    <script id="datosUbicacionEmpleado" type="application/json">
+        {
+            "departamentos": @Html.Raw(JsonSerializer.Serialize(ViewBag.UbicDepartamentos, opcionesJson)),
+            "municipios": @Html.Raw(JsonSerializer.Serialize(ViewBag.UbicMunicipios, opcionesJson))
+        }
+    </script>
+
+    @if (esEdicion)
+    {
+        @await Html.PartialAsync("_Auditoria", new AuditoriaPie("empleados", Model.Codigo))
+    }
+</div>
+<div class="modal-footer">
+    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancelar</button>
+    <button type="button" class="btn btn-primary" id="btnGuardarEmpleado" data-edicion="@esEdicion.ToString().ToLower()" data-codigo="@Model.Codigo">
+        <i class="fa-solid fa-floppy-disk me-1"></i>Guardar
+    </button>
+</div>

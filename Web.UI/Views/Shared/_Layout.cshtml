@@ -12,7 +12,7 @@
     bool EsActivoVentas = new[] { "Cotizaciones", "Pedidos", "Entregas", "Facturas", "NotasDebito", "NotasCredito", "PagosRecibidos", "FormasPago" }.Any(EsActivo) || EsActivoAccion("Antiguedad", "Cobrar");
     bool EsActivoCompras = new[] { "PedidosCompra", "EntregasCompra", "FacturasCompra", "NotasDebitoCompra", "NotasCreditoCompra", "PagosEfectuados" }.Any(EsActivo) || EsActivoAccion("Antiguedad", "Pagar");
     bool EsActivoTaller = new[] { "Mecanicos", "Motocicletas", "OrdenesServicio" }.Any(EsActivo);
-    bool EsActivoAdministracion = new[] { "Usuarios", "Plantillas", "Empresa" }.Any(EsActivo);
+    bool EsActivoAdministracion = new[] { "Usuarios", "Plantillas", "Empresa", "Empleados", "DepartamentosEmpleado" }.Any(EsActivo);
     bool MuestraInventario = new[] { "Articulos", "Fabricantes", "GruposArticulo", "UnidadesMedida", "GruposUnidadMedida", "Almacenes", "Existencias", "EntradasMercancia", "SalidasMercancia" }.Any(Puede);
     bool MuestraSociosNegocio = new[] { "SociosNegocio", "GruposSn", "ListadosPrecio", "CondicionesPago", "EstadoCuenta" }.Any(Puede);
     bool MuestraVentas = new[] { "Cotizaciones", "Pedidos", "Entregas", "Facturas", "NotasDebito", "NotasCredito", "PagosRecibidos", "FormasPago", "AntiguedadCobrar" }.Any(Puede);
@@ -20,7 +20,7 @@
     bool MuestraTaller = new[] { "Mecanicos", "Motocicletas", "OrdenesServicio" }.Any(Puede);
     bool EsActivoPos = new[] { "Pos", "PosConfiguracion" }.Any(EsActivo);
     bool MuestraPos = new[] { "Pos", "PosConfiguracion" }.Any(Puede);
-    bool MuestraAdministracion = Puede("Usuarios") || Puede("Empresa");
+    bool MuestraAdministracion = Puede("Usuarios") || Puede("Empresa") || Puede("Empleados") || Puede("DepartamentosEmpleado");
     bool MuestraReportes = new[] { "ReportesVentas", "ReportesCompras", "ReportesInventario", "ReportesCobrosPagos" }.Any(Puede);
     var csrfToken = Antiforgery.GetAndStoreTokens(Context).RequestToken;
 }
@@ -386,6 +386,18 @@
                             {
                                 <a class="nav-link nav-sublink @(EsActivo("Empresa") ? "active" : "")" asp-controller="Empresa" asp-action="Index">
                                     <i class="fa-solid fa-building"></i><span>Empresa</span>
+                                </a>
+                            }
+                            @if (Puede("Empleados"))
+                            {
+                                <a class="nav-link nav-sublink @(EsActivo("Empleados") ? "active" : "")" asp-controller="Empleados" asp-action="Index">
+                                    <i class="fa-solid fa-id-badge"></i><span>Empleados</span>
+                                </a>
+                            }
+                            @if (Puede("DepartamentosEmpleado"))
+                            {
+                                <a class="nav-link nav-sublink @(EsActivo("DepartamentosEmpleado") ? "active" : "")" asp-controller="DepartamentosEmpleado" asp-action="Index">
+                                    <i class="fa-solid fa-sitemap"></i><span>Departamentos de empleados</span>
                                 </a>
                             }
                         </div>

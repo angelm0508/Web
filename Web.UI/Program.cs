@@ -154,6 +154,10 @@ builder.Services.AddHttpClient<IMovimientoInventarioApiClient, MovimientoInventa
     .AddHttpMessageHandler<JwtAuthorizationHandler>();
 builder.Services.AddHttpClient<IAuditoriaApiClient, AuditoriaApiClient>(c => c.BaseAddress = new Uri(apiBaseUrl))
     .AddHttpMessageHandler<JwtAuthorizationHandler>();
+builder.Services.AddHttpClient<IEmpleadoApiClient, EmpleadoApiClient>(c => c.BaseAddress = new Uri(apiBaseUrl))
+    .AddHttpMessageHandler<JwtAuthorizationHandler>();
+builder.Services.AddHttpClient<IDepartamentoEmpleadoApiClient, DepartamentoEmpleadoApiClient>(c => c.BaseAddress = new Uri(apiBaseUrl))
+    .AddHttpMessageHandler<JwtAuthorizationHandler>();
 
 // Permisos de usuario: módulos, matriz de permisos por usuario, plantillas y listado de usuarios.
 builder.Services.AddHttpClient<IModuloApiClient, ModuloApiClient>(c => c.BaseAddress = new Uri(apiBaseUrl))

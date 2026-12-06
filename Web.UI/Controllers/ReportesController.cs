@@ -16,13 +16,15 @@ namespace Web.UI.Controllers
         private readonly ISocioNegocioApiClient _socios;
         private readonly IArticuloApiClient _articulos;
         private readonly IAlmacenApiClient _almacenes;
+        private readonly IEmpleadoApiClient _empleados;
 
-        public ReportesController(IReporteApiClient reportes, ISocioNegocioApiClient socios, IArticuloApiClient articulos, IAlmacenApiClient almacenes)
+        public ReportesController(IReporteApiClient reportes, ISocioNegocioApiClient socios, IArticuloApiClient articulos, IAlmacenApiClient almacenes, IEmpleadoApiClient empleados)
         {
             _reportes = reportes;
             _socios = socios;
             _articulos = articulos;
             _almacenes = almacenes;
+            _empleados = empleados;
         }
 
         [HttpGet]
@@ -109,6 +111,28 @@ namespace Web.UI.Controllers
                 ? await _almacenes.ObtenerTodoAsync()
                 : await _almacenes.ObtenerContenganNombreAsync(texto);
             return Json(respuesta);
+        }
+
+        // Buscador del filtro de empleado: usa el selector de la API (cualquier usuario autenticado, incluye inactivos porque un
+        // reporte puede consultar documentos de empleados ya dados de baja) y filtra en memoria por código o nombre.
+        [HttpGet]
+        public async Task<IActionResult> BuscarEmpleados(string? texto)
+        {
+            var respuesta = await _empleados.SelectorAsync(incluirInactivos: true);
+            if (!respuesta.Resultado || respuesta.Dato is null)
+                return Json(new { resultado = false, mensaje = respuesta.Mensaje, dato = (object?)null });
+
+            var empleados = respuesta.Dato;
+            if (!string.IsNullOrWhiteSpace(texto))
+            {
+                var buscado = texto.Trim();
+                empleados = empleados.Where(e =>
+                    e.Codigo.Contains(buscado, StringComparison.OrdinalIgnoreCase)
+                    || e.NombreCompleto.Contains(buscado, StringComparison.OrdinalIgnoreCase));
+            }
+
+            var dato = empleados.Take(20).Select(e => new { codigo = e.Codigo, nombre = e.NombreCompleto }).ToList();
+            return Json(new { resultado = true, mensaje = respuesta.Mensaje, dato });
         }
     }
 }

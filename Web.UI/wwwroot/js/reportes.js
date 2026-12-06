@@ -43,7 +43,8 @@ $(function () {
     const BUSCADORES = {
         Socio: { endpoint: '/Reportes/BuscarSocios', etiqueta: s => `${s.codigo} - ${s.nombre ?? ''}` },
         Articulo: { endpoint: '/Reportes/BuscarArticulos', etiqueta: a => `${a.codigo} - ${a.nombre ?? ''}` },
-        Almacen: { endpoint: '/Reportes/BuscarAlmacenes', etiqueta: a => `${a.codigo} - ${a.nombre ?? ''}` }
+        Almacen: { endpoint: '/Reportes/BuscarAlmacenes', etiqueta: a => `${a.codigo} - ${a.nombre ?? ''}` },
+        Empleado: { endpoint: '/Reportes/BuscarEmpleados', etiqueta: e => `${e.codigo} - ${e.nombre ?? ''}` }
     };
 
     function pintarFiltros() {
@@ -72,6 +73,7 @@ $(function () {
                 case 'Socio':
                 case 'Articulo':
                 case 'Almacen':
+                case 'Empleado':
                     return `<div class="col-md-6 col-lg-4 position-relative">${etiqueta}
                         <input type="text" class="form-control" id="${id}_texto" placeholder="Buscar por código o nombre..." autocomplete="off">
                         <input type="hidden" id="${id}">
