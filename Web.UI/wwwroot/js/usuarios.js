@@ -7,6 +7,10 @@ $(function () {
             { data: 'codigo', render: d => escapar(d) },
             { data: 'nombre', render: d => escapar(d) },
             {
+                data: 'codigoEmpleado',
+                render: (d, tipo, fila) => d ? escapar(fila.nombreEmpleado ? `${d} - ${fila.nombreEmpleado}` : d) : ''
+            },
+            {
                 data: 'superUsuario',
                 render: d => d === 'S' ? '<span class="badge text-bg-primary">Sí</span>' : ''
             },
@@ -34,7 +38,55 @@ $(function () {
 
     function recargarTabla() { tabla.ajax.reload(null, false); }
 
-    function abrirModal() {
+    const TEXTO_AYUDA_EMPLEADO = $('#ayudaEmpleado').text().trim();
+
+    // Arma el select de empleados: «Sin empleado», el empleado actual del usuario (siempre, aunque ya esté inactivo o la lista
+    // no cargue, para que guardar no lo quite) y, si la lista cargó, los activos. Los que ya tienen otro usuario salen
+    // deshabilitados (la API también lo rechaza).
+    function poblarEmpleados(usuario, lista) {
+        const $select = $('#CodigoEmpleado').empty().append(new Option('-- Sin empleado --', ''));
+        const actual = usuario?.codigoEmpleado ?? '';
+        const enOtros = {};
+        tabla.rows().data().toArray().forEach(u => {
+            if (u.codigoEmpleado && (!usuario || u.id !== usuario.id)) enOtros[u.codigoEmpleado.toLowerCase()] = u.codigo;
+        });
+        const vistos = new Set();
+        (lista || []).forEach(e => {
+            vistos.add(e.codigo);
+            const dueno = enOtros[e.codigo.toLowerCase()];
+            const texto = `${e.codigo} - ${e.nombreCompleto || e.codigo}${dueno ? ` (ya enlazado a ${dueno})` : ''}`;
+            const opcion = new Option(texto, e.codigo);
+            if (dueno) opcion.disabled = true;
+            $select.append(opcion);
+        });
+        if (actual && !vistos.has(actual)) {
+            const nombre = usuario.nombreEmpleado ? ` - ${usuario.nombreEmpleado}` : '';
+            $select.append(new Option(`${actual}${nombre}${lista ? ' (inactivo)' : ''}`, actual));
+        }
+        $select.val(actual);
+    }
+
+    async function cargarEmpleados(usuario) {
+        poblarEmpleados(usuario, null);
+        $('#ayudaEmpleado').text(TEXTO_AYUDA_EMPLEADO);
+        let lista = null;
+        try {
+            const respuesta = await $.ajax({ url: '/Empleados/Selector', dataType: 'json' });
+            if (respuesta && respuesta.resultado && Array.isArray(respuesta.dato)) lista = respuesta.dato;
+        } catch { /* se informa abajo */ }
+        // El modal pudo cerrarse o abrirse para otro usuario mientras llegaba la lista.
+        if (($('#usuarioIdActual').val() || '') !== String(usuario?.id ?? '')) return;
+        if (lista) {
+            poblarEmpleados(usuario, lista);
+        } else {
+            $('#CodigoEmpleado').prop('disabled', true);
+            $('#ayudaEmpleado').text('No se pudo cargar la lista de empleados; se conserva el actual.');
+        }
+    }
+
+    function abrirModal(usuario) {
+        $('#CodigoEmpleado').prop('disabled', false);
+        cargarEmpleados(usuario);
         $('#Password, #ConfirmarPassword').val('');
         // Pie de auditoría del usuario abierto (vacío = nuevo, oculto). Se fuerza la consulta porque reabrir el mismo
         // usuario después de guardarlo no cambia data-id.
@@ -49,7 +101,7 @@ $(function () {
         $('#formUsuario')[0].reset();
         $('#Codigo').prop('readonly', false);
         $('#ayudaPasswordEdicion').addClass('d-none');
-        abrirModal();
+        abrirModal(null);
     });
 
     $('#tblUsuarios').on('click', '.btn-editar', function () {
@@ -63,7 +115,7 @@ $(function () {
         $('#SuperUsuario').prop('checked', usuario.superUsuario === 'S');
         $('#Bloqueado').prop('checked', usuario.bloqueado === 'S');
         $('#ayudaPasswordEdicion').removeClass('d-none');
-        abrirModal();
+        abrirModal(usuario);
     });
 
     $('#tblUsuarios').on('click', '.btn-eliminar', async function () {
@@ -111,6 +163,7 @@ $(function () {
             Codigo: codigo,
             Nombre: nombre,
             Email: email || null,
+            CodigoEmpleado: $('#CodigoEmpleado').val() || null,
             SuperUsuario: $('#SuperUsuario').is(':checked') ? 'S' : 'N',
             Bloqueado: $('#Bloqueado').is(':checked') ? 'S' : 'N'
         };

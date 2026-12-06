@@ -29,7 +29,6 @@ namespace Web.ApiClient.Dtos.Empleado
         /// <summary>Solo la fecha (columna DATE).</summary>
         public DateTime? FechaInicio { get; set; }
         public string? Estado { get; set; }
-        public int? UsuarioId { get; set; }
         public string? Comentarios { get; set; }
         public string? NombreDepartamento { get; set; }
         public string? CodigoUsuario { get; set; }

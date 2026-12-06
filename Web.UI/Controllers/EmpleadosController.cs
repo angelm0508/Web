@@ -13,7 +13,6 @@ namespace Web.UI.Controllers
     {
         private readonly IEmpleadoApiClient _empleados;
         private readonly IDepartamentoEmpleadoApiClient _departamentosEmpleado;
-        private readonly IUsuarioApiClient _usuarios;
         private readonly IPaisApiClient _paises;
         private readonly IDepartamentoApiClient _departamentos;
         private readonly IMunicipioApiClient _municipios;
@@ -21,14 +20,12 @@ namespace Web.UI.Controllers
         public EmpleadosController(
             IEmpleadoApiClient empleados,
             IDepartamentoEmpleadoApiClient departamentosEmpleado,
-            IUsuarioApiClient usuarios,
             IPaisApiClient paises,
             IDepartamentoApiClient departamentos,
             IMunicipioApiClient municipios)
         {
             _empleados = empleados;
             _departamentosEmpleado = departamentosEmpleado;
-            _usuarios = usuarios;
             _paises = paises;
             _departamentos = departamentos;
             _municipios = municipios;
@@ -110,7 +107,6 @@ namespace Web.UI.Controllers
                 CasaCodMunicipio = e.CasaCodMunicipio,
                 FechaInicio = e.FechaInicio,
                 Estado = e.Estado,
-                UsuarioId = e.UsuarioId,
                 Comentarios = e.Comentarios
             };
 
@@ -168,7 +164,6 @@ namespace Web.UI.Controllers
                 CasaCodMunicipio = dto.CasaCodMunicipio,
                 FechaInicio = dto.FechaInicio,
                 Estado = dto.Estado,
-                UsuarioId = dto.UsuarioId,
                 Comentarios = dto.Comentarios
             };
 
@@ -192,7 +187,7 @@ namespace Web.UI.Controllers
         }
 
         /// <summary>
-        /// Carga las listas del formulario (departamentos de empleados, usuarios, país/departamento/municipio). Devuelve el
+        /// Carga las listas del formulario (departamentos de empleados, país/departamento/municipio) y el usuario enlazado (solo lectura). Devuelve el
         /// mensaje de error si faltan los catálogos de ubicación (sin ellos el guardado borraría la dirección guardada).
         /// </summary>
         private async Task<string?> PrepararFormularioAsync(EmpleadoCrearDTO dto, string? nombreDepartamentoActual, string? codigoUsuarioActual)
@@ -223,23 +218,8 @@ namespace Web.UI.Controllers
                 items.Add(new SelectListItem(nombreDepartamentoActual ?? $"#{actual}", actual.ToString()));
             ViewBag.DepartamentosEmpleado = items;
 
-            // Usuarios: solo con el módulo Usuarios (Ver). Sin él, o si la consulta falla, el campo se oculta en la vista y
-            // el formulario conserva el usuario enlazado actual en un campo oculto.
-            List<SelectListItem>? usuarios = null;
-            if (User.TienePermiso("Usuarios", Accion.Ver))
-            {
-                var lista = await _usuarios.ObtenerTodoAsync();
-                if (lista.Resultado && lista.Dato is not null)
-                {
-                    usuarios = lista.Dato
-                        .OrderBy(u => u.Codigo)
-                        .Select(u => new SelectListItem(string.IsNullOrWhiteSpace(u.Nombre) ? u.Codigo : $"{u.Codigo} - {u.Nombre}", u.Id.ToString()))
-                        .ToList();
-                    if (dto.UsuarioId is int usuarioActual && usuarios.All(i => i.Value != usuarioActual.ToString()))
-                        usuarios.Add(new SelectListItem(codigoUsuarioActual ?? $"#{usuarioActual}", usuarioActual.ToString()));
-                }
-            }
-            ViewBag.Usuarios = usuarios;
+            // El usuario enlazado solo se muestra (se elige desde Usuarios).
+            ViewBag.CodigoUsuario = codigoUsuarioActual;
 
             return null;
         }

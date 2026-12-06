@@ -3,8 +3,8 @@
 @{
     bool esEdicion = ViewBag.EsEdicion ?? false;
     var opcionesJson = new JsonSerializerOptions(JsonSerializerDefaults.Web);
-    // null = sin el módulo Usuarios (o la lista falló): el campo se oculta y se conserva el usuario enlazado actual.
-    var usuarios = ViewBag.Usuarios as IEnumerable<Microsoft.AspNetCore.Mvc.Rendering.SelectListItem>;
+    // El enlace con el usuario se elige desde la pantalla de Usuarios (campo Empleado); aquí solo se muestra.
+    var codigoUsuario = ViewBag.CodigoUsuario as string;
 }
 
 <div class="modal-header">
@@ -76,20 +76,11 @@
                         <input asp-for="TelefonoCasa" class="form-control" maxlength="20" />
                     </div>
 
-                    @if (usuarios is not null)
-                    {
-                        <div class="col-md-6">
-                            <label asp-for="UsuarioId" class="form-label">Usuario enlazado</label>
-                            <select asp-for="UsuarioId" class="form-select" asp-items="usuarios">
-                                <option value="">-- Sin usuario --</option>
-                            </select>
-                            <span class="form-text">Un usuario solo puede estar enlazado a un empleado.</span>
-                        </div>
-                    }
-                    else
-                    {
-                        <input type="hidden" name="UsuarioId" value="@Model.UsuarioId" />
-                    }
+                    <div class="col-md-6">
+                        <label class="form-label" for="usuarioEnlazado">Usuario enlazado</label>
+                        <input id="usuarioEnlazado" class="form-control" value="@(string.IsNullOrWhiteSpace(codigoUsuario) ? "Sin usuario" : codigoUsuario)" readonly tabindex="-1" />
+                        <span class="form-text">Se enlaza desde Usuarios, eligiendo el empleado en el usuario.</span>
+                    </div>
                     <div class="col-md-2">
                         <label asp-for="Activo" class="form-label"></label>
                         <select asp-for="Activo" class="form-select">

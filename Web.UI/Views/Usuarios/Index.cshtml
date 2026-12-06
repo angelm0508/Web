@@ -17,6 +17,7 @@
                     <tr>
                         <th>Código</th>
                         <th>Nombre</th>
+                        <th>Empleado</th>
                         <th>Superusuario</th>
                         <th>Estado</th>
                         <th class="text-end">Acciones</th>
@@ -49,6 +50,15 @@
                     <div class="mb-3">
                         <label class="form-label" for="Email">Correo</label>
                         <input name="Email" id="Email" type="email" class="form-control" maxlength="75" />
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label" for="CodigoEmpleado">Empleado</label>
+                        <select name="CodigoEmpleado" id="CodigoEmpleado" class="form-select">
+                            <option value="">-- Sin empleado --</option>
+                        </select>
+                        <div class="form-text" id="ayudaEmpleado">
+                            Se preselecciona en los documentos que cree este usuario. Un empleado solo puede estar enlazado a un usuario.
+                        </div>
                     </div>
                     <div class="mb-3">
                         <label class="form-label" for="Password">Contraseña</label>

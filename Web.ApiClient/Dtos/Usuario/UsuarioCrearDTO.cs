@@ -8,5 +8,6 @@ namespace Web.ApiClient.Dtos.Usuario
         public string? Email { get; set; }
         public string? SuperUsuario { get; set; }
         public string? Bloqueado { get; set; }
+        public string? CodigoEmpleado { get; set; }
     }
 }
