@@ -1,0 +1,20 @@
+@model EmpleadoDocumentoVm
+@* Lo completa wwwroot/js/empleado-documento.js. Al crear, el select (name="CodigoEmpleado") viaja con el resto del formulario.
+   Al editar no lleva "name": el empleado de un documento ya creado solo cambia con el botón «Guardar empleado»
+   (PUT /DocumentoEmpleado/{tipo}/{entry}), nunca con el payload del documento. Cancelado, cerrado o sin permiso: deshabilitado. *@
+@{
+    bool editable = !Model.EsEdicion || (Model.Abierto && Model.PuedeActualizar);
+    bool hayValor = !string.IsNullOrWhiteSpace(Model.Codigo);
+}
+<div class="col-md-4">
+    <label class="form-label" for="CodigoEmpleado">Empleado</label>
+    <select id="CodigoEmpleado" name="@(Model.EsEdicion ? null : "CodigoEmpleado")" class="form-select"
+            data-tipo="@Model.Tipo" data-entry="@Model.Entry" data-valor="@Model.Codigo" data-edicion="@Model.EsEdicion.ToString().ToLower()"
+            disabled="@(!editable)">
+        <option value="">— Sin empleado —</option>
+        @if (hayValor)
+        {
+            <option value="@Model.Codigo" selected>@(string.IsNullOrWhiteSpace(Model.Nombre) ? Model.Codigo : Model.Nombre)</option>
+        }
+    </select>
+</div>

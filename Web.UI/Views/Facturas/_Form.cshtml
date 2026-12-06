@@ -94,6 +94,8 @@
                 <label class="form-label">Fecha emisión</label>
                 <input type="date" name="FechaEmision" id="FechaEmision" class="form-control" value="@Model.FechaEmision?.ToString("yyyy-MM-dd")" readonly="@esEdicion" />
             </div>
+            @await Html.PartialAsync("_EmpleadoDocumento", new EmpleadoDocumentoVm("facturas", (int?)ViewBag.EntryActual, Model.CodigoEmpleado, Model.NombreEmpleado, esEdicion,
+                (Model.Cancelado ?? "N") != "S" && Model.EstadoDoc != "C", User.TienePermiso("Facturas", Accion.Actualizar)))
 
             @{
                 var condicionesPago = ViewBag.CondicionesPago as IEnumerable<Web.ApiClient.Dtos.CondicionPago.CondicionPagoDTO> ?? [];

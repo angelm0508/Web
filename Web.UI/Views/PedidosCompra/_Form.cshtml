@@ -81,6 +81,8 @@
                 <label class="form-label">Fecha emisión</label>
                 <input type="date" name="FechaEmision" id="FechaEmision" class="form-control" value="@Model.FechaEmision?.ToString("yyyy-MM-dd")" />
             </div>
+            @await Html.PartialAsync("_EmpleadoDocumento", new EmpleadoDocumentoVm("pedidos-compra", (int?)ViewBag.EntryActual, Model.CodigoEmpleado, Model.NombreEmpleado, esEdicion,
+                (Model.Cancelado ?? "N") != "S" && Model.EstadoDoc != "C", User.TienePermiso("PedidosCompra", Accion.Actualizar)))
 
             <div class="col-md-3">
                 <label asp-for="PrctjeDesc" class="form-label">% Descuento</label>

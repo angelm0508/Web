@@ -25,6 +25,10 @@ namespace Web.ApiClient.Dtos.Factura
         public string? NombreSn { get; set; }
         public string? Direccion { get; set; }
         public string? Nit { get; set; }
+        /// <summary>Empleado del documento (opcional); debe estar activo. Solo al crear: el cambio posterior va por api/DocumentoEmpleado.</summary>
+        public string? CodigoEmpleado { get; set; }
+        /// <summary>Solo para mostrar el empleado guardado en el formulario; la API lo ignora.</summary>
+        public string? NombreEmpleado { get; set; }
         public string? MonedaDoc { get; set; }
         public int? BaseTipo { get; set; }
         public int? BaseEntry { get; set; }

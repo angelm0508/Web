@@ -141,6 +141,8 @@ namespace Web.UI.Controllers
                 NombreSn = respuesta.Dato.NombreSn,
                 Direccion = respuesta.Dato.Direccion,
                 Nit = respuesta.Dato.Nit,
+                CodigoEmpleado = respuesta.Dato.CodigoEmpleado,
+                NombreEmpleado = respuesta.Dato.NombreEmpleado,
                 MonedaDoc = respuesta.Dato.MonedaDoc,
                 BaseTipo = respuesta.Dato.BaseTipo,
                 BaseEntry = respuesta.Dato.BaseEntry,

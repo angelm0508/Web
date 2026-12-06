@@ -100,6 +100,7 @@ namespace Web.UI.Controllers
                 dto.NombreSn = borrador.Cabecera.NombreSn;
                 dto.Direccion = borrador.Cabecera.Direccion;
                 dto.Nit = borrador.Cabecera.Nit;
+                dto.CodigoEmpleado = borrador.Cabecera.CodigoEmpleado;
                 dto.MonedaDoc = borrador.Cabecera.MonedaDoc;
                 dto.PrctjeDesc = borrador.Cabecera.PrctjeDesc;
                 dto.PrctjeImpuesto = borrador.Cabecera.PrctjeImpuesto;
@@ -138,6 +139,8 @@ namespace Web.UI.Controllers
                 NombreSn = respuesta.Dato.NombreSn,
                 Direccion = respuesta.Dato.Direccion,
                 Nit = respuesta.Dato.Nit,
+                CodigoEmpleado = respuesta.Dato.CodigoEmpleado,
+                NombreEmpleado = respuesta.Dato.NombreEmpleado,
                 MonedaDoc = respuesta.Dato.MonedaDoc,
                 PrctjeImpuesto = respuesta.Dato.PrctjeImpuesto,
                 TotalImp = respuesta.Dato.TotalImp,
