@@ -115,7 +115,7 @@ $(function () {
 
     $('#tblEmpleados').on('click', '.btn-eliminar', async function () {
         const codigo = $(this).data('codigo');
-        const confirmado = await App.confirmarEliminar(`Se eliminará el empleado "${codigo}". Si ya tiene documentos, la API no lo permitirá: márcalo como inactivo.`);
+        const confirmado = await App.confirmarEliminar(`Se eliminará el empleado "${codigo}". Si ya tiene documentos no se podrá eliminar: márquelo como inactivo.`);
         if (!confirmado) return;
 
         const respuesta = await App.eliminar(`/Empleados/Eliminar?codigo=${encodeURIComponent(codigo)}`);
