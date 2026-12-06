@@ -147,6 +147,12 @@
                 <button type="button" class="btn btn-sm btn-primary" id="btnGuardarLinea">Guardar línea</button>
             </div>
         </form>
+
+        @if (esEdicion)
+        {
+            @* La serie abierta en el panel la fija numeracionDocumento.js (data-id); vacío (serie nueva) = oculto. *@
+            @await Html.PartialAsync("_Auditoria", new AuditoriaPie("series-numeracion", string.Empty))
+        }
     </div>
 </div>
 <div class="modal-footer">

@@ -76,17 +76,11 @@ $(function () {
         return valor === '' ? null : valor;
     }
 
-    function formatearFecha(fecha) {
-        const dos = n => String(n).padStart(2, '0');
-        return `${dos(fecha.getDate())}/${dos(fecha.getMonth() + 1)}/${fecha.getFullYear()} ${dos(fecha.getHours())}:${dos(fecha.getMinutes())}`;
-    }
-
-    // Línea «Última actualización»: se arma con .text() (el usuario viene del servidor).
-    function marcarActualizacion() {
-        const usuario = $pagina.data('usuario');
-        let texto = `Última actualización: ${formatearFecha(new Date())}`;
-        if (usuario) texto += ` por ${usuario}`;
-        $('#empresaActualizacion').text(texto);
+    // Tras guardar, la página no se recarga: se vuelve a consultar el pie de auditoría. Con el primer guardado la empresa
+    // pasa a existir, así que se quita el aviso de «sin configurar» y el pie aparece.
+    function actualizarAuditoria() {
+        $('#empresaSinConfigurar').remove();
+        window.Auditoria.refrescar($pagina.find('[data-auditoria]').attr('data-id', '1'));
     }
 
     $('#btnGuardarEmpresa').on('click', async function () {
@@ -124,7 +118,7 @@ $(function () {
                 App.mostrarError(respuesta.mensaje);
                 return;
             }
-            marcarActualizacion();
+            actualizarAuditoria();
             App.mostrarExito('Datos de la empresa guardados correctamente.');
         } finally {
             $boton.prop('disabled', false);
@@ -200,7 +194,7 @@ $(function () {
             }
             $archivo.val('');
             mostrarLogo(true);
-            marcarActualizacion();
+            actualizarAuditoria();
             App.mostrarExito('Logo actualizado correctamente.');
         } finally {
             $boton.prop('disabled', false);
@@ -242,7 +236,7 @@ $(function () {
             quitado = true;
             $archivo.val('');
             mostrarLogo(false);
-            marcarActualizacion();
+            actualizarAuditoria();
             App.mostrarExito('Logo quitado correctamente.');
         } finally {
             // Tras quitarlo con éxito el botón queda deshabilitado (ya no hay logo); si falló, se puede reintentar.

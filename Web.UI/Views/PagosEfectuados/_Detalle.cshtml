@@ -69,6 +69,8 @@
             }
         </tbody>
     </table>
+
+    @await Html.PartialAsync("_Auditoria", new AuditoriaPie("pagos-efectuados", Model.Entry.ToString()))
 </div>
 <div class="modal-footer">
     @if (!cancelado && User.TienePermiso("PagosEfectuados", Accion.Eliminar))

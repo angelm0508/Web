@@ -71,6 +71,9 @@
                         <label class="form-check-label" for="Bloqueado">Bloqueado</label>
                     </div>
                 </form>
+
+                @* El usuario abierto lo fija usuarios.js (data-id); vacío (usuario nuevo) = oculto. *@
+                @await Html.PartialAsync("_Auditoria", new AuditoriaPie("usuarios", string.Empty))
             </div>
             <div class="modal-footer">
                 <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancelar</button>

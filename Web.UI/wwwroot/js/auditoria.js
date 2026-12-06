@@ -3,6 +3,8 @@
  * la página desde el principio o llegue dentro de un formulario cargado por AJAX. En un formulario fijo que JavaScript
  * rellena basta con cambiar el atributo (.attr('data-id', ...), no .data()): se vuelve a consultar, y con data-id vacío
  * (registro nuevo) el pie queda oculto.
+ * Si la pantalla guarda y sigue abierta (o reabre el mismo registro sin recargar el pie), data-id no cambia: hay que
+ * pedir la consulta con window.Auditoria.refrescar(pie o contenedor).
  * El permiso lo aplica la API: sin datos (sin permiso, sin registro, sin conexión) el pie se oculta sin mostrar error.
  */
 (function () {
@@ -66,6 +68,25 @@
     function revisarTodos() {
         document.querySelectorAll(SELECTOR).forEach(revisar);
     }
+
+    /**
+     * Vuelve a consultar aunque el registro sea el mismo. Recibe el pie o un contenedor que lo tenga dentro (elemento
+     * del DOM o jQuery); sin argumento, todos los de la página.
+     */
+    function refrescar(objetivo) {
+        let raices = [document.body];
+        if (objetivo) raices = objetivo.jquery ? objetivo.toArray() : [objetivo];
+        raices.forEach(raiz => {
+            const pies = Array.from(raiz.querySelectorAll(SELECTOR));
+            if (raiz.matches(SELECTOR)) pies.push(raiz);
+            pies.forEach(pie => {
+                consultas.delete(pie); // olvida la consulta anterior: su respuesta, si aún no llegó, ya no se pinta
+                revisar(pie);
+            });
+        });
+    }
+
+    window.Auditoria = { refrescar };
 
     new MutationObserver(revisarTodos).observe(document.body, {
         childList: true,

@@ -87,6 +87,7 @@ $(function () {
             if (!respuestaAlmacenes.resultado) {
                 // No se cierra el modal ni se deshace el artículo: el usuario corrige y vuelve a guardar.
                 recargarTabla();
+                window.Auditoria.refrescar($('#contenidoModal')); // el artículo sí cambió y el pie sigue a la vista
                 App.mostrarError(`El artículo se guardó, pero no se pudo guardar el inventario por almacén: ${respuestaAlmacenes.mensaje}`);
                 return;
             }

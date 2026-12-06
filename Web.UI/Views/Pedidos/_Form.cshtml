@@ -237,6 +237,12 @@
             </script>
         }
     }
+
+    @if (esEdicion)
+    {
+        int entryAuditoria = ViewBag.EntryActual;
+        @await Html.PartialAsync("_Auditoria", new AuditoriaPie("pedidos", entryAuditoria.ToString()))
+    }
 </div>
 <div class="modal-footer">
     <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancelar</button>

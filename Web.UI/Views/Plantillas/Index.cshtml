@@ -38,6 +38,9 @@
                     <label class="form-label">Nombre</label>
                     <input name="Nombre" id="Nombre" class="form-control" required />
                 </form>
+
+                @* La plantilla abierta la fija plantillas.js (data-id); vacío (plantilla nueva) = oculto. *@
+                @await Html.PartialAsync("_Auditoria", new AuditoriaPie("plantillas", string.Empty))
             </div>
             <div class="modal-footer">
                 <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancelar</button>

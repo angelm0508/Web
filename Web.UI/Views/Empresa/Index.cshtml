@@ -1,5 +1,4 @@
 @model Web.ApiClient.Dtos.Empresa.EmpresaDTO
-@using System.Globalization
 @using System.Text.Json
 @{
     ViewData["Title"] = "Empresa";
@@ -10,6 +9,8 @@
     // Sin los datos actuales no se edita ni se guarda: un PUT con los campos vacíos borraría los datos reales de la empresa.
     var deshabilitado = !puedeEditar;
     var versionLogo = Model.FechaActualizacion?.Ticks ?? 0;
+    // Con datos guardados la empresa ya existe: solo entonces hay pie de auditoría (si falló la carga no hay fecha).
+    var configurada = Model.FechaActualizacion is not null;
 }
 
 <div class="d-flex justify-content-between align-items-center mb-3">
@@ -39,7 +40,7 @@ else if (!puedeEditar)
     <div class="text-muted small mb-2">Solo tienes permiso de consulta: los campos no se pueden modificar.</div>
 }
 
-<div id="empresaPagina" data-puede-editar="@(puedeEditar ? "true" : "false")" data-usuario="@User.Identity!.Name">
+<div id="empresaPagina" data-puede-editar="@(puedeEditar ? "true" : "false")">
     <form id="formEmpresa" novalidate>
         <div class="card card-modulo mb-3">
             <div class="card-header fw-semibold">Identidad</div>
@@ -164,20 +165,13 @@ else if (!puedeEditar)
         </div>
     </div>
 
-    <p class="text-muted small" id="empresaActualizacion">
-        @if (Model.FechaActualizacion is not null)
-        {
-            <span>Última actualización: @Model.FechaActualizacion.Value.ToString("dd/MM/yyyy HH:mm", CultureInfo.InvariantCulture)</span>
-            if (!string.IsNullOrWhiteSpace(Model.UsuarioActualizacion))
-            {
-                <span> por @Model.UsuarioActualizacion</span>
-            }
-        }
-        else if (!hayErrorCarga)
-        {
-            <span>La empresa todavía no se ha configurado.</span>
-        }
-    </p>
+    @if (!configurada && !hayErrorCarga)
+    {
+        <p class="text-muted small" id="empresaSinConfigurar">La empresa todavía no se ha configurado.</p>
+    }
+
+    @* data-id vacío (sin configurar o sin cargar) = oculto; empresa.js lo fija tras guardar. *@
+    @await Html.PartialAsync("_Auditoria", new AuditoriaPie("empresa", configurada ? "1" : string.Empty))
 </div>
 
 <script id="datosUbicacionEmpresa" type="application/json">

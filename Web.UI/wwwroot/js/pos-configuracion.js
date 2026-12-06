@@ -73,6 +73,7 @@ $(function () {
                 return;
             }
             mostrarFaltantes(respuesta.dato ? respuesta.dato.faltantes : []);
+            window.Auditoria.refrescar(); // la página no se recarga; tras el primer guardado el pie aparece
             App.mostrarExito('Configuración del POS guardada correctamente.');
         } finally {
             $boton.prop('disabled', false);

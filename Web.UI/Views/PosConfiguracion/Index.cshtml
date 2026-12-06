@@ -148,6 +148,12 @@ else
     </div>
 </div>
 
+@if (!hayErrorCarga)
+{
+    @* Fila única (Id 1). Mientras no se haya guardado nunca, la consulta no la encuentra y el pie queda oculto. *@
+    @await Html.PartialAsync("_Auditoria", new AuditoriaPie("configuracion-pos", "1"))
+}
+
 @section Scripts {
     <script src="~/js/pos-configuracion.js" asp-append-version="true"></script>
 }

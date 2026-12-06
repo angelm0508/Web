@@ -183,6 +183,13 @@ $(function () {
         $('#detFinCadena').val('');
         $('#detComentario').val('');
         serieOriginalEnEdicion = null;
+        mostrarAuditoriaSerie('');
+    }
+
+    // Pie de auditoría de la serie abierta en el panel (solo existe al editar la numeración); vacío = oculto. Se fuerza
+    // la consulta porque reabrir la misma serie después de guardarla no cambia data-id.
+    function mostrarAuditoriaSerie(serie) {
+        window.Auditoria.refrescar($('#panelLineaDetalle [data-auditoria]').attr('data-id', serie));
     }
 
     $(document).on('click', '#btnNuevaLinea', function () {
@@ -226,6 +233,7 @@ $(function () {
         $('#detIniCadena').val(linea.iniCadena ?? linea.IniCadena ?? '');
         $('#detFinCadena').val(linea.finCadena ?? linea.FinCadena ?? '');
         $('#detComentario').val(linea.comentario ?? linea.Comentario ?? '');
+        mostrarAuditoriaSerie(clave); // en edición la clave es el número de serie
 
         $('#panelLineaDetalle').removeClass('d-none');
     });
@@ -243,6 +251,7 @@ $(function () {
                 return;
             }
             App.mostrarExito('Línea eliminada correctamente.');
+            if (serieOriginalEnEdicion === clave) mostrarAuditoriaSerie(''); // la serie del panel ya no existe
             cargarDetalleRemoto();
         } else {
             lineasLocales = lineasLocales.filter(l => l._id !== clave);

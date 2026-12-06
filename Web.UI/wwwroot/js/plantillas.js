@@ -17,11 +17,19 @@ $(function () {
 
     function recargarTabla() { tabla.ajax.reload(null, false); }
 
+    function abrirModal() {
+        // Pie de auditoría de la plantilla abierta (vacío = nueva, oculto). Se fuerza la consulta porque reabrir la misma
+        // plantilla después de guardarla no cambia data-id.
+        const $pie = $('#modalFormulario [data-auditoria]').attr('data-id', $('#plantillaIdActual').val());
+        window.Auditoria.refrescar($pie);
+        new bootstrap.Modal('#modalFormulario').show();
+    }
+
     $('#btnNuevo').on('click', function () {
         $('#tituloModal').text('Nueva plantilla');
         $('#plantillaIdActual').val('');
         $('#formPlantilla')[0].reset();
-        new bootstrap.Modal('#modalFormulario').show();
+        abrirModal();
     });
 
     $('#tblPlantillas').on('click', '.btn-editar', async function () {
@@ -31,7 +39,7 @@ $(function () {
         $('#tituloModal').text('Editar plantilla');
         $('#plantillaIdActual').val(id);
         $('#Nombre').val(plantilla ? (plantilla.nombre ?? plantilla.Nombre) : '');
-        new bootstrap.Modal('#modalFormulario').show();
+        abrirModal();
     });
 
     $('#tblPlantillas').on('click', '.btn-eliminar', async function () {
