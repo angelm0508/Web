@@ -2,6 +2,7 @@ using System.Diagnostics;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Web.ApiClient.Clientes;
+using Web.UI.Authorization;
 using Web.UI.Models;
 using Web.UI.Models.Home;
 
@@ -115,6 +116,7 @@ namespace Web.UI.Controllers
         }
 
         [AllowAnonymous]
+        [PermiteCambioPassword]
         [ResponseCache(Duration = 0, Location = ResponseCacheLocation.None, NoStore = true)]
         public IActionResult Error()
         {

@@ -1,5 +1,6 @@
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Authentication.Cookies;
+using System.Security.Claims;
 using System.Text.Json.Serialization;
 using Web.ApiClient.Autenticacion;
 using Web.ApiClient.Clientes;
@@ -181,11 +182,13 @@ builder.Services.AddAuthentication(AuthConstants.EsquemaCookie)
         options.AccessDeniedPath = "/Cuenta/AccesoDenegado";
         options.ExpireTimeSpan = TimeSpan.FromMinutes(60);
         options.SlidingExpiration = true;
-        // Las sesiones emitidas antes de los permisos por usuario no traen el claim SuperUsuario:
-        // se rechazan para forzar un nuevo login que incluya los claims de autorización.
+        // Las sesiones emitidas antes de los permisos por usuario no traen el claim SuperUsuario, y las
+        // emitidas antes del cambio de contraseña obligatorio no traen el Id del usuario (NameIdentifier)
+        // ni la marca de cambio de contraseña: se rechazan para forzar un nuevo login con esos claims.
         options.Events.OnValidatePrincipal = async context =>
         {
-            if (context.Principal?.FindFirst("SuperUsuario") is null)
+            if (context.Principal?.FindFirst("SuperUsuario") is null
+                || context.Principal.FindFirst(ClaimTypes.NameIdentifier) is null)
             {
                 context.RejectPrincipal();
                 await context.HttpContext.SignOutAsync(AuthConstants.EsquemaCookie);

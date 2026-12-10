@@ -88,6 +88,7 @@ $(function () {
         $('#CodigoEmpleado').prop('disabled', false);
         cargarEmpleados(usuario);
         $('#Password, #ConfirmarPassword').val('');
+        $('#Password').data('previo', '');
         // Pie de auditoría del usuario abierto (vacío = nuevo, oculto). Se fuerza la consulta porque reabrir el mismo
         // usuario después de guardarlo no cambia data-id.
         const $pie = $('#modalFormulario [data-auditoria]').attr('data-id', $('#usuarioIdActual').val());
@@ -120,11 +121,16 @@ $(function () {
     });
 
     // Como SAP B1: al ponerle una contraseña nueva a otro usuario, se le exige cambiarla al entrar
-    // (se puede desmarcar). Al editarse a uno mismo no se marca sola.
+    // (se puede desmarcar). Al editarse a uno mismo no se marca sola. Solo se marca cuando el campo
+    // pasa de vacío a tener texto, para no volver a marcarla en cada tecla si el admin la desmarcó.
     $('#Password').on('input', function () {
+        const valor = $(this).val() || '';
+        const previo = $(this).data('previo') || '';
+        $(this).data('previo', valor);
+        if (!valor || previo) return;
         const id = $('#usuarioIdActual').val();
         const esUnoMismo = id && id === ($('#usuarioSesionId').val() || '');
-        if ($(this).val() && !esUnoMismo) $('#CambiarPassword').prop('checked', true);
+        if (!esUnoMismo) $('#CambiarPassword').prop('checked', true);
     });
 
     $('#tblUsuarios').on('click', '.btn-eliminar', async function () {

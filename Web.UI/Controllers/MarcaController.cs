@@ -1,12 +1,14 @@
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.Net.Http.Headers;
+using Web.UI.Authorization;
 using Web.UI.Services;
 
 namespace Web.UI.Controllers
 {
     /// <summary>Logo público de la empresa (lo usan el login y el menú, también sin sesión). Sale de la caché de <see cref="IMarcaEmpresa"/>.</summary>
     [AllowAnonymous]
+    [PermiteCambioPassword]
     public class MarcaController : Controller
     {
         private readonly IMarcaEmpresa _marca;
