@@ -4,6 +4,7 @@ using System.Text.Json.Serialization;
 using Web.ApiClient.Autenticacion;
 using Web.ApiClient.Clientes;
 using Web.ApiClient.Configuracion;
+using Web.UI.Authorization;
 using Web.UI.Services;
 
 var builder = WebApplication.CreateBuilder(args);
@@ -11,7 +12,7 @@ var builder = WebApplication.CreateBuilder(args);
 // Los formularios envían todos sus campos como texto (incluidos los numéricos, vía
 // App.recolectarFormulario); sin esto, System.Text.Json rechaza un "10.50" entre comillas
 // para una propiedad decimal/int del lado del servidor.
-builder.Services.AddControllersWithViews()
+builder.Services.AddControllersWithViews(options => options.Filters.Add(new CambioPasswordObligatorioFilter()))
     .AddJsonOptions(options => options.JsonSerializerOptions.NumberHandling = JsonNumberHandling.AllowReadingFromString);
 
 builder.Services.Configure<ApiSettings>(builder.Configuration.GetSection(ApiSettings.SeccionConfiguracion));
@@ -26,8 +27,10 @@ builder.Services.AddMemoryCache();
 builder.Services.AddScoped<IMarcaEmpresa, MarcaEmpresaServicio>();
 builder.Services.AddTransient<JwtAuthorizationHandler>();
 
-// Cliente de autenticación: NO lleva el handler de JWT porque el login es anónimo.
-builder.Services.AddHttpClient<IAuthApiClient, AuthApiClient>(c => c.BaseAddress = new Uri(apiBaseUrl));
+// Cliente de autenticación: el handler solo adjunta el JWT si hay sesión (el login sigue siendo anónimo);
+// cambiar la contraseña sí lo necesita.
+builder.Services.AddHttpClient<IAuthApiClient, AuthApiClient>(c => c.BaseAddress = new Uri(apiBaseUrl))
+    .AddHttpMessageHandler<JwtAuthorizationHandler>();
 
 // Clientes de recurso: todos reenvían el JWT de la sesión actual.
 builder.Services.AddHttpClient<IArticuloApiClient, ArticuloApiClient>(c => c.BaseAddress = new Uri(apiBaseUrl))

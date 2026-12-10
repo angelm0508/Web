@@ -7,5 +7,6 @@ namespace Web.ApiClient.Dtos.Autenticacion
         public string? Token { get; set; }
         public string? UsuarioNombre { get; set; }
         public DateTime? ExpirasEn { get; set; }
+        public bool DebeCambiarPassword { get; set; }
     }
 }

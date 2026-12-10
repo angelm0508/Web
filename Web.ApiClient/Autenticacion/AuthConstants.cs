@@ -4,5 +4,6 @@ namespace Web.ApiClient.Autenticacion
     {
         public const string EsquemaCookie = "WebCookieAuth";
         public const string ClaimJwtToken = "JwtToken";
+        public const string ClaimCambiarPassword = "CambiarPassword";
     }
 }

@@ -23,6 +23,7 @@
     bool MuestraAdministracion = Puede("Usuarios") || Puede("Empresa") || Puede("Empleados") || Puede("DepartamentosEmpleado");
     bool MuestraReportes = new[] { "ReportesVentas", "ReportesCompras", "ReportesInventario", "ReportesCobrosPagos" }.Any(Puede);
     var csrfToken = Antiforgery.GetAndStoreTokens(Context).RequestToken;
+    var debeCambiarPassword = User.FindFirst(Web.ApiClient.Autenticacion.AuthConstants.ClaimCambiarPassword)?.Value == "S";
 }
 <!DOCTYPE html>
 <html lang="es">
@@ -52,7 +53,7 @@
     @await RenderSectionAsync("Styles", required: false)
 </head>
 <body>
-    @if (User.Identity?.IsAuthenticated == true)
+    @if (User.Identity?.IsAuthenticated == true && !debeCambiarPassword)
     {
         <div class="app-shell">
             <aside class="sidebar" id="sidebar">
@@ -415,6 +416,9 @@
                             <i class="fa-solid fa-moon" id="iconoTema"></i>
                         </button>
                         <span class="text-muted"><i class="fa-solid fa-circle-user me-1"></i>@User.Identity!.Name</span>
+                        <a asp-controller="Cuenta" asp-action="CambiarContrasena" class="btn btn-sm btn-outline-secondary" title="Cambiar contraseña">
+                            <i class="fa-solid fa-key me-1"></i>Cambiar contraseña
+                        </a>
                         <form asp-controller="Cuenta" asp-action="Logout" method="post" class="m-0">
                             @Html.AntiForgeryToken()
                             <button type="submit" class="btn btn-sm btn-outline-danger">
@@ -446,6 +450,10 @@
     <script src="~/js/auditoria.js" asp-append-version="true"></script>
     <script src="~/js/empleado-documento.js" asp-append-version="true"></script>
     <script src="~/js/direccionFacturacion.js" asp-append-version="true"></script>
+    @if (TempData["MensajeExito"] is string mensajeExito)
+    {
+        <script>App.mostrarExito(@Json.Serialize(mensajeExito));</script>
+    }
     @await RenderSectionAsync("Scripts", required: false)
 </body>
 </html>
