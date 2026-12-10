@@ -114,8 +114,17 @@ $(function () {
         $('#Email').val(usuario.email ?? '');
         $('#SuperUsuario').prop('checked', usuario.superUsuario === 'S');
         $('#Bloqueado').prop('checked', usuario.bloqueado === 'S');
+        $('#CambiarPassword').prop('checked', usuario.cambiarPassword === 'S');
         $('#ayudaPasswordEdicion').removeClass('d-none');
         abrirModal(usuario);
+    });
+
+    // Como SAP B1: al ponerle una contraseña nueva a otro usuario, se le exige cambiarla al entrar
+    // (se puede desmarcar). Al editarse a uno mismo no se marca sola.
+    $('#Password').on('input', function () {
+        const id = $('#usuarioIdActual').val();
+        const esUnoMismo = id && id === ($('#usuarioSesionId').val() || '');
+        if ($(this).val() && !esUnoMismo) $('#CambiarPassword').prop('checked', true);
     });
 
     $('#tblUsuarios').on('click', '.btn-eliminar', async function () {
@@ -165,7 +174,8 @@ $(function () {
             Email: email || null,
             CodigoEmpleado: $('#CodigoEmpleado').val() || null,
             SuperUsuario: $('#SuperUsuario').is(':checked') ? 'S' : 'N',
-            Bloqueado: $('#Bloqueado').is(':checked') ? 'S' : 'N'
+            Bloqueado: $('#Bloqueado').is(':checked') ? 'S' : 'N',
+            CambiarPassword: $('#CambiarPassword').is(':checked') ? 'S' : 'N'
         };
         if (password) datos.Password = password;
 

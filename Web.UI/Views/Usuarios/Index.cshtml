@@ -39,6 +39,8 @@
             <div class="modal-body">
                 <form id="formUsuario" autocomplete="off" novalidate>
                     <input type="hidden" id="usuarioIdActual" />
+                    @* Usuario de la sesión: al editarse a sí mismo, la casilla de cambio de contraseña no se marca sola. *@
+                    <input type="hidden" id="usuarioSesionId" value="@User.FindFirst(System.Security.Claims.ClaimTypes.NameIdentifier)?.Value" />
                     <div class="mb-3">
                         <label class="form-label" for="Codigo">Código</label>
                         <input name="Codigo" id="Codigo" class="form-control" maxlength="25" required />
@@ -79,6 +81,10 @@
                     <div class="form-check">
                         <input class="form-check-input" type="checkbox" id="Bloqueado" />
                         <label class="form-check-label" for="Bloqueado">Bloqueado</label>
+                    </div>
+                    <div class="form-check">
+                        <input class="form-check-input" type="checkbox" id="CambiarPassword" checked />
+                        <label class="form-check-label" for="CambiarPassword">Cambiar contraseña en el próximo inicio de sesión</label>
                     </div>
                 </form>
 
