@@ -12,6 +12,7 @@ $(function () {
         ajax: { url: '/NotasCredito/ObtenerTodos', dataSrc: App.dataSrcTabla },
         columns: [
             { data: 'numDoc' },
+            { data: 'docType', render: d => d === 'I' ? 'Artículos' : 'Concepto' },
             { data: 'nombreSn', render: (d, t, row) => esc(d || row.codigoSn || '') },
             { data: 'fechaDoc', render: d => d ? new Date(d).toLocaleDateString() : '' },
             {
@@ -41,12 +42,60 @@ $(function () {
         inicializarSerie();
         inicializarBuscadorSocio();
         inicializarDetalle();
+        aplicarModo();
         cargarFacturasBase();
     }
 
     function cerrarModal() {
         bootstrap.Modal.getOrCreateInstance(document.getElementById('modalFormulario')).hide();
     }
+
+    // --- Tipo de nota: por artículos (I, mueve inventario) o por concepto (S) ---
+
+    function porArticulos() {
+        return $('#DocType').val() === 'I';
+    }
+
+    // Muestra u oculta lo propio de cada modo: columnas y panel de artículo, aviso de inventario y etiqueta.
+    function aplicarModo() {
+        const art = porArticulos();
+        $('.col-articulo').toggleClass('d-none', !art);
+        $('#grupoArticulo').toggleClass('d-none', !art);
+        $('#avisoInventario').toggleClass('d-none', !art);
+        $('#lblDetDescripcion').text(art ? 'Descripción (opcional)' : 'Descripción del concepto');
+    }
+
+    $(document).on('change', '#DocType', async function () {
+        if (esEdicionDetalle()) return;
+        const nuevo = $('#DocType').val();
+
+        if (lineasLocales.length > 0) {
+            const ok = await Swal.fire({
+                icon: 'question',
+                title: '¿Cambiar el tipo de nota?',
+                text: 'Se quitarán las líneas ya cargadas.',
+                showCancelButton: true,
+                confirmButtonText: 'Cambiar',
+                cancelButtonText: 'Cancelar'
+            }).then(r => r.isConfirmed);
+            if (!ok) {
+                $('#DocType').val(nuevo === 'I' ? 'S' : 'I');
+                return;
+            }
+            lineasLocales = [];
+            lineaEnEdicionId = null;
+            $('#panelLineaDetalle').addClass('d-none');
+            // Las líneas de la factura base eran del modo anterior: se descarta la referencia.
+            if (hayFacturaBase()) quitarFacturaBase();
+        } else {
+            // Sin líneas: lo que haya quedado a medias en el panel era del modo anterior.
+            limpiarPanelLinea();
+            $('#panelLineaDetalle').addClass('d-none');
+        }
+
+        aplicarModo();
+        pintarDetalle();
+    });
 
     // --- Socio de negocio ---
 
@@ -65,6 +114,8 @@ $(function () {
                 App.direccionFacturacion.aplicar(s ? (s.codigo ?? s.Codigo) : '', $('#Direccion'));
                 // NIT del socio: sugerido al elegirlo; el usuario puede cambiarlo al crear (queda fijo al editar: el campo es de solo lectura).
                 if (!$('#Nit').prop('readonly')) $('#Nit').val(s ? (s.nit ?? s.Nit ?? '') : '');
+                // La lista de precio del socio se usa al elegir artículos (modo por artículos).
+                listaPrecioSocio = s ? (s.numLstPrecio ?? s.NumLstPrecio ?? null) : null;
                 // La factura base pertenece al socio anterior: se descarta y se recarga la lista del nuevo.
                 if (hayFacturaBase()) quitarFacturaBase();
                 cargarFacturasBase();
@@ -101,7 +152,10 @@ $(function () {
 
     $(document).on('click', '#btnCancelarDocNotaCredito', async function () {
         const entry = $(this).data('entry');
-        const confirmado = await App.confirmarEliminar('Se cancelará este documento. Esta acción no se puede deshacer.');
+        const mensaje = porArticulos()
+            ? 'Se cancelará este documento y el inventario se revertirá. Esta acción no se puede deshacer.'
+            : 'Se cancelará este documento. Esta acción no se puede deshacer.';
+        const confirmado = await App.confirmarEliminar(mensaje);
         if (!confirmado) return;
 
         const $btn = $(this).prop('disabled', true);
@@ -202,6 +256,10 @@ $(function () {
             App.mostrarError('Debes seleccionar una serie.');
             return;
         }
+        if (!$('#DocType').val()) {
+            App.mostrarError('Selecciona el tipo de nota.');
+            return;
+        }
         if (!$('#CodigoSn').val()) {
             App.mostrarError('Selecciona un socio de negocio.');
             return;
@@ -214,10 +272,15 @@ $(function () {
             App.mostrarError('Agrega al menos una línea al documento.');
             return;
         }
+        if (porArticulos() && lineasLocales.some(l => !(l.CodArticulo && l.CodAlmacen))) {
+            App.mostrarError('Todas las líneas de una nota por artículos deben tener artículo y almacén.');
+            return;
+        }
 
         // El número de documento no se pide para series no manuales: el servidor lo calcula al registrar.
         const datos = App.recolectarFormulario('#formNotaCredito');
         datos.Serie = $('#selectSerieNotaCredito').val();
+        datos.DocType = $('#DocType').val();
 
         const baseEntry = Number($('#baseEntry').val()) || null;
         datos.BaseTipo = baseEntry ? TIPO_BASE : -1;
@@ -228,7 +291,7 @@ $(function () {
         datos.TotalDesc = totales.totalDesc;
         datos.TotalImp = totales.totalImp;
         datos.TotalDoc = totales.totalDoc;
-        datos.Lineas = lineasLocales.map(({ _id, ...linea }) => linea);
+        datos.Lineas = lineasLocales.map(App.sinCamposInternos);
 
         $boton.prop('disabled', true);
         try {
@@ -353,17 +416,23 @@ $(function () {
         if (factura.direccion) $('#Direccion').val(factura.direccion);
         if (factura.nit && !$('#Nit').prop('readonly')) $('#Nit').val(factura.nit);   // la nota lleva el NIT de la factura que acredita o debita
 
-        lineasLocales = (factura.lineas || []).map(l => ({
-            Descripcion: l.descripcion,
-            Cantidad: l.cantidad,
-            Precio: l.precio,
-            PrecioBruto: l.precioBruto,
-            PrctjeDesc: l.prctjeDesc ?? 0,
-            CodigoImpuesto: l.codigoImpuesto,
-            Impuesto: l.impuesto,
-            TotalLinea: l.totalLinea,
-            _id: proximoIdLocal++
-        }));
+        // Por artículos: las líneas conservan artículo, almacén y unidad de la factura (las de concepto de la base se omiten).
+        // Por concepto: solo el texto y los importes.
+        const art = porArticulos();
+        lineasLocales = (factura.lineas || [])
+            .filter(l => !art || (l.codArticulo && l.codAlmacen))
+            .map(l => ({
+                ...(art ? { CodArticulo: l.codArticulo, CodAlmacen: l.codAlmacen, UomEntry: l.uomEntry } : {}),
+                Descripcion: l.descripcion,
+                Cantidad: l.cantidad,
+                Precio: l.precio,
+                PrecioBruto: l.precioBruto,
+                PrctjeDesc: l.prctjeDesc ?? 0,
+                CodigoImpuesto: l.codigoImpuesto,
+                Impuesto: l.impuesto,
+                TotalLinea: l.totalLinea,
+                _id: proximoIdLocal++
+            }));
         lineaEnEdicionId = null;
         $('#panelLineaDetalle').addClass('d-none');
         pintarDetalle();
@@ -379,6 +448,9 @@ $(function () {
     let lineaEnEdicionId = null;
     let tasaImpuestoSeleccionado = 0;
     let buscadorImpuesto;
+    let buscadorArticuloCod, buscadorArticuloDesc, buscadorAlmacen, selectorUnidad;
+    let sincronizandoArticulo = false;
+    let listaPrecioSocio = null;
 
     function esEdicionDetalle() {
         const v = $('#tblDetalleNotaCredito').data('es-edicion');
@@ -391,8 +463,14 @@ $(function () {
         proximoIdLocal = 1;
         lineaEnEdicionId = null;
         tasaImpuestoSeleccionado = 0;
+        listaPrecioSocio = null;
 
         if ($('#tblDetalleNotaCredito').length === 0) return;
+
+        const codSnActual = $('#CodigoSn').val();
+        if (codSnActual) {
+            App.obtenerListaDeSocio(codSnActual).then(n => { listaPrecioSocio = n; });
+        }
 
         buscadorImpuesto = App.autocompletar({
             texto: $('#detCodigoImpuestoTexto'), oculto: $('#detCodigoImpuesto'),
@@ -406,6 +484,39 @@ $(function () {
                 recalcularLinea();
             }
         });
+
+        if ($('#detArtCodTexto').length > 0) {
+            buscadorArticuloCod = App.autocompletar({
+                texto: $('#detArtCodTexto'), oculto: $('#detCodArticulo'),
+                lista: $('#detArtCodResultados'), error: $('#detArtCodError'),
+                endpoint: '/NotasCredito/BuscarArticulosPorCodigo',
+                obtenerCodigo: a => a.codigo ?? a.Codigo,
+                obtenerEtiqueta: a => `${a.codigo ?? a.Codigo} - ${a.nombre ?? a.Nombre}`,
+                onSeleccion: a => aplicarArticuloSeleccionado(a, 'cod')
+            });
+            buscadorArticuloDesc = App.autocompletar({
+                texto: $('#detArtDescTexto'), oculto: $('#detCodArticulo'),
+                lista: $('#detArtDescResultados'), error: $('#detArtDescError'),
+                endpoint: '/NotasCredito/BuscarArticulos',
+                obtenerCodigo: a => a.codigo ?? a.Codigo,
+                obtenerEtiqueta: a => `${a.nombre ?? a.Nombre} (${a.codigo ?? a.Codigo})`,
+                onSeleccion: a => aplicarArticuloSeleccionado(a, 'desc')
+            });
+            selectorUnidad = App.unidadesLinea({
+                select: $('#detUomEntry'),
+                textoBase: $('#detCantidadBaseTexto'),
+                inputCantidad: $('#detCantidad'),
+                inputPrecio: $('#detPrecio'),
+                onCambio: recalcularLinea
+            });
+            buscadorAlmacen = App.autocompletar({
+                texto: $('#detCodAlmacenTexto'), oculto: $('#detCodAlmacen'),
+                lista: $('#detCodAlmacenResultados'), error: $('#detCodAlmacenError'),
+                endpoint: '/NotasCredito/BuscarAlmacenes',
+                obtenerCodigo: al => al.codigo ?? al.Codigo,
+                obtenerEtiqueta: al => `${al.codigo ?? al.Codigo} - ${al.nombre ?? al.Nombre}`
+            });
+        }
 
         if (esEdicionDetalle()) {
             cargarDetalleRemoto();
@@ -452,6 +563,7 @@ $(function () {
         if ($tbody.length === 0) return;
 
         const lista = esEdicionDetalle() ? lineasRemotas : lineasLocales;
+        const art = porArticulos();
 
         if (esEdicionDetalle()) {
             // Ver/editar: los totales del encabezado son los guardados (vienen del modelo); no se recalculan en el cliente.
@@ -468,11 +580,13 @@ $(function () {
         actualizarAlertaExceso();
 
         if (lista.length === 0) {
-            $tbody.html('<tr><td colspan="7" class="text-center text-muted">Sin líneas de detalle</td></tr>');
+            $tbody.html(`<tr><td colspan="${art ? 9 : 7}" class="text-center text-muted">Sin líneas de detalle</td></tr>`);
             return;
         }
 
         $tbody.html(lista.map(linea => {
+            const codArticulo = linea.codArticulo ?? linea.CodArticulo;
+            const codAlmacen = linea.codAlmacen ?? linea.CodAlmacen;
             const descripcion = linea.descripcion ?? linea.Descripcion;
             const cantidad = linea.cantidad ?? linea.Cantidad;
             const precio = linea.precio ?? linea.Precio;
@@ -483,9 +597,15 @@ $(function () {
             const acciones = esEdicionDetalle() ? '' : `
                         <button type="button" class="btn btn-sm btn-outline-primary btn-editar-linea" data-id="${linea._id}"><i class="fa-solid fa-pen"></i></button>
                         <button type="button" class="btn btn-sm btn-outline-danger btn-eliminar-linea" data-id="${linea._id}"><i class="fa-solid fa-trash"></i></button>`;
+            const celdaArticulo = art
+                ? `<td>${esc(codArticulo)}${codAlmacen ? ` <span class="text-muted small">(${esc(codAlmacen)})</span>` : ''}</td>`
+                : '';
+            const celdaUnidad = art ? `<td>${App.celdaUnidadLinea(linea)}</td>` : '';
             return `
                 <tr>
+                    ${celdaArticulo}
                     <td>${esc(descripcion)}</td>
+                    ${celdaUnidad}
                     <td>${cantidad ?? ''}</td>
                     <td>${precio != null ? Number(precio).toFixed(2) : ''}</td>
                     <td>${prctjeDesc ?? 0}</td>
@@ -497,8 +617,66 @@ $(function () {
         }).join(''));
     }
 
+    // --- Artículo y almacén (modo por artículos) ---
+
+    // Sincroniza las dos cajas de artículo sin re-disparar onSeleccion (establecer() lo haría).
+    function setArticuloEnAmbasCajas(item) {
+        if (!buscadorArticuloCod) return;
+        sincronizandoArticulo = true;
+        try {
+            buscadorArticuloCod.establecer(item || null);
+            buscadorArticuloDesc.establecer(item || null);
+            $('#detCodArticulo').val(item ? (item.codigo ?? item.Codigo) : '');
+        } finally {
+            sincronizandoArticulo = false;
+        }
+    }
+
+    // Handler de selección del usuario en cualquiera de las dos cajas.
+    function aplicarArticuloSeleccionado(a, origen) {
+        if (sincronizandoArticulo) return; // corta la recursión de establecer()
+        sincronizandoArticulo = true;
+        try {
+            $('#detCodArticulo').val(a ? (a.codigo ?? a.Codigo) : '');
+            if (origen !== 'cod')  buscadorArticuloCod.establecer(a || null);
+            if (origen !== 'desc') buscadorArticuloDesc.establecer(a || null);
+        } finally {
+            sincronizandoArticulo = false;
+        }
+        if (!a) { buscadorAlmacen.establecer(null); if (selectorUnidad) selectorUnidad.limpiar(); return; }
+        $('#detDescripcion').val(a.nombre ?? a.Nombre ?? '');
+        aplicarPrecioDeArticulo(a);
+        aplicarAlmacenDefectoDeArticulo(a);
+        recalcularLinea();
+    }
+
+    // Coloca en #detPrecio el precio de lista del socio, o el PrecioUnitario base si no hay lista.
+    async function aplicarPrecioDeArticulo(a) {
+        const base = a.precioUnitario ?? a.PrecioUnitario ?? 0;
+        const codArt = a.codigo ?? a.Codigo;
+        const pLista = await App.resolverPrecioLista(codArt, listaPrecioSocio);
+        const precioBase = pLista != null ? pLista : base;
+        $('#detPrecio').val(precioBase);
+        if (selectorUnidad) {
+            await selectorUnidad.cargarParaArticulo(codArt, { precioUnitarioBase: precioBase });
+        }
+        recalcularLinea();
+    }
+
+    async function aplicarAlmacenDefectoDeArticulo(a) {
+        const cod = a.almacenDefecto ?? a.AlmacenDefecto ?? '';
+        if (!cod) { buscadorAlmacen.establecer(null); return; }
+        const r = await $.get('/NotasCredito/ObtenerAlmacenPorCodigo', { codigo: cod });
+        buscadorAlmacen.establecer(r.resultado && r.dato ? r.dato : { codigo: cod, nombre: cod });
+    }
+
     function limpiarPanelLinea() {
         buscadorImpuesto.establecer(null);
+        if (buscadorArticuloCod) {
+            setArticuloEnAmbasCajas(null);
+            buscadorAlmacen.establecer(null);
+            if (selectorUnidad) selectorUnidad.limpiar();
+        }
         tasaImpuestoSeleccionado = 0;
         $('#detDescripcion').val('');
         $('#detCantidad').val('1');
@@ -545,6 +723,18 @@ $(function () {
         limpiarPanelLinea();
         lineaEnEdicionId = id;
 
+        if (porArticulos()) {
+            const codArticulo = linea.CodArticulo ?? linea.codArticulo ?? '';
+            const codAlmacen = linea.CodAlmacen ?? linea.codAlmacen ?? '';
+            setArticuloEnAmbasCajas(codArticulo ? { codigo: codArticulo, nombre: linea.Descripcion ?? linea.descripcion ?? '' } : null);
+            if (codAlmacen) {
+                const respuestaAlmacen = await $.get('/NotasCredito/ObtenerAlmacenPorCodigo', { codigo: codAlmacen });
+                buscadorAlmacen.establecer(respuestaAlmacen.resultado && respuestaAlmacen.dato ? respuestaAlmacen.dato : { codigo: codAlmacen, nombre: codAlmacen });
+            } else {
+                buscadorAlmacen.establecer(null);
+            }
+        }
+
         const codigoImpuesto = linea.CodigoImpuesto ?? linea.codigoImpuesto ?? '';
         if (codigoImpuesto) {
             const respuestaImpuesto = await $.get('/NotasCredito/ObtenerImpuestoPorCodigo', { codigo: codigoImpuesto });
@@ -560,6 +750,19 @@ $(function () {
         $('#detCantidad').val(linea.Cantidad ?? linea.cantidad ?? 1);
         $('#detPrecio').val(linea.Precio ?? linea.precio ?? '');
         $('#detPrctjeDesc').val(linea.PrctjeDesc ?? linea.prctjeDesc ?? 0);
+
+        if (porArticulos() && selectorUnidad) {
+            const codArt = linea.CodArticulo ?? linea.codArticulo ?? '';
+            if (codArt) {
+                const factorLinea = Number(linea._factorUom ?? linea.factorUom ?? linea.FactorUom ?? 1) || 1;
+                const precioLinea = Number(linea.Precio ?? linea.precio ?? 0);
+                await selectorUnidad.cargarParaArticulo(codArt, {
+                    uomEntryInicial: linea.UomEntry ?? linea.uomEntry,
+                    precioUnitarioBase: factorLinea > 0 ? precioLinea / factorLinea : precioLinea,
+                    recalcularPrecio: false
+                });
+            }
+        }
 
         recalcularLinea();
         $('#panelLineaDetalle').removeClass('d-none');
@@ -578,13 +781,25 @@ $(function () {
     });
 
     $(document).on('click', '#btnGuardarLinea', function () {
+        const art = porArticulos();
         const descripcion = ($('#detDescripcion').val() || '').trim();
+        const codArticulo = $('#detCodArticulo').val() || '';
+        const codAlmacen = $('#detCodAlmacen').val() || '';
         const codigoImpuesto = $('#detCodigoImpuesto').val() || '';
         const cantidad = Number($('#detCantidad').val());
         const precioTexto = $('#detPrecio').val();
         const prctjeDesc = Number($('#detPrctjeDesc').val()) || 0;
 
-        if (!descripcion) {
+        if (art) {
+            if (!codArticulo) {
+                App.mostrarError('Selecciona un artículo.');
+                return;
+            }
+            if (!codAlmacen) {
+                App.mostrarError('Selecciona un almacén.');
+                return;
+            }
+        } else if (!descripcion) {
             App.mostrarError('Escribe la descripción del concepto.');
             return;
         }
@@ -608,6 +823,7 @@ $(function () {
         recalcularLinea();
         const precio = Number(precioTexto);
         const linea = {
+            ...(art ? { CodArticulo: codArticulo, CodAlmacen: codAlmacen, ...(selectorUnidad ? selectorUnidad.leer() : {}) } : {}),
             Descripcion: descripcion,
             Cantidad: cantidad,
             Precio: precio,
