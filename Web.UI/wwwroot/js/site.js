@@ -726,7 +726,7 @@ App.selectorSocios = function (opciones) {
         $(window).off('focus.selectorSocios');
         $modal.off('hide.bs.modal.selectorSocios');
         $capa.remove();
-        if (devolverFoco && opciones.devolverFoco) opciones.devolverFoco.trigger('focus');
+        if (devolverFoco && opciones.devolverFoco) opciones.devolverFoco[0]?.focus();
     }
 
     function elegir() {
