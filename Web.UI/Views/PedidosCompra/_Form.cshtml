@@ -48,10 +48,16 @@
 
             <div class="col-md-4 position-relative">
                 <label asp-for="CodigoSn" class="form-label">Socio de negocio</label>
-                <input type="text" id="CodigoSnTexto" class="form-control" placeholder="Buscar por código o nombre..." autocomplete="off"
-                       value="@(esEdicion && !string.IsNullOrEmpty(Model.CodigoSn) ? $"{Model.CodigoSn} - {Model.NombreSn}" : "")" />
+                <div class="input-group has-validation">
+                    <input type="text" id="CodigoSnTexto" class="form-control" placeholder="Buscar por código o nombre..." autocomplete="off"
+                           value="@(esEdicion && !string.IsNullOrEmpty(Model.CodigoSn) ? $"{Model.CodigoSn} - {Model.NombreSn}" : "")" />
+                    @if (!esEdicion)
+                    {
+                        @await Html.PartialAsync("_BotonListaSocios", new BotonListaSociosVm("PedidosCompra", "P"))
+                    }
+                    <div class="invalid-feedback" id="CodigoSnError">Selecciona una opción de la lista o borra el texto.</div>
+                </div>
                 <input type="hidden" asp-for="CodigoSn" />
-                <div class="invalid-feedback" id="CodigoSnError">Selecciona una opción de la lista o borra el texto.</div>
                 <ul class="list-group position-absolute w-100 shadow-sm d-none" style="z-index: 1055; max-height: 220px; overflow-y: auto;" id="CodigoSnResultados"></ul>
             </div>
             <div class="col-md-4">

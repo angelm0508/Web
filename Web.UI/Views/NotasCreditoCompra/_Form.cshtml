@@ -63,9 +63,12 @@
                 }
                 else
                 {
-                    <input type="text" id="CodigoSnTexto" class="form-control" placeholder="Buscar por código o nombre..." autocomplete="off" />
+                    <div class="input-group has-validation">
+                        <input type="text" id="CodigoSnTexto" class="form-control" placeholder="Buscar por código o nombre..." autocomplete="off" />
+                        @await Html.PartialAsync("_BotonListaSocios", new BotonListaSociosVm("NotasCreditoCompra", "P"))
+                        <div class="invalid-feedback" id="CodigoSnError">Selecciona una opción de la lista o borra el texto.</div>
+                    </div>
                     <input type="hidden" asp-for="CodigoSn" />
-                    <div class="invalid-feedback" id="CodigoSnError">Selecciona una opción de la lista o borra el texto.</div>
                     <ul class="list-group position-absolute w-100 shadow-sm d-none" style="z-index: 1055; max-height: 220px; overflow-y: auto;" id="CodigoSnResultados"></ul>
                 }
             </div>
