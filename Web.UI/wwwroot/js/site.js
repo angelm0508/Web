@@ -633,7 +633,7 @@ const App = {
             }
         });
 
-        return {
+        const api = {
             establecer: function (item) {
                 if (item) {
                     elegir(item);
@@ -642,6 +642,9 @@ const App = {
                 }
             }
         };
+        // El botón «Lista de socios de negocio» (App.selectorSocios) localiza aquí el buscador de su campo.
+        $texto.data('autocompletar', api);
+        return api;
     }
 };
 
@@ -664,3 +667,155 @@ App.seleccionarMonedaUnica = function (contexto) {
 };
 $(document).on('show.bs.modal shown.bs.modal', '.modal', function () { App.seleccionarMonedaUnica(this); });
 $(function () { App.seleccionarMonedaUnica(document); });
+
+// Ventana «Lista de socios de negocio» (como SAP B1): tabla filtrable de clientes o proveedores que se abre sobre el
+// formulario de un documento. Se dibuja DENTRO del .modal del formulario y no como un segundo modal de Bootstrap:
+// el bloqueo de foco del primer modal le quitaría el teclado al buscador. Esc cierra solo la lista.
+// opciones: { modal: jQuery del .modal del formulario, endpoint: URL de BuscarSocios (responde Respuesta<T[]>),
+//             urlNuevo: URL de «Socios de negocio → Crear» o null (sin botón «Nuevo»), onElegir: socio => void }
+App.selectorSocios = function (opciones) {
+    const $modal = opciones.modal;
+    if ($modal.length === 0 || $modal.children('.selector-socios').length > 0) return;
+
+    const maxFilas = 200;
+    let socios = [];
+    let visibles = [];
+    let activo = 0;
+    let errorCarga = false;
+
+    const codigoDe = s => s.codigo ?? s.Codigo ?? '';
+    const nombreDe = s => s.nombre ?? s.Nombre ?? '';
+    const nitDe = s => s.nit ?? s.Nit ?? '';
+    const escapar = t => String(t ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+    const normalizar = t => String(t ?? '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+
+    const $capa = $(`
+        <div class="selector-socios" role="dialog" aria-modal="true" aria-label="Lista de socios de negocio" tabindex="-1">
+            <div class="selector-socios__panel modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title">Lista de socios de negocio</h5>
+                    <button type="button" class="btn-close" data-accion="cancelar" aria-label="Cerrar"></button>
+                </div>
+                <div class="modal-body">
+                    <input type="text" class="form-control mb-2" data-campo="buscar" placeholder="Buscar por código, nombre o NIT..." autocomplete="off" />
+                    <div class="selector-socios__tabla">
+                        <table class="table table-sm table-hover align-middle mb-0">
+                            <thead><tr><th>Código SN</th><th>Nombre SN</th><th>NIT</th></tr></thead>
+                            <tbody></tbody>
+                        </table>
+                    </div>
+                    <div class="form-text" data-campo="resumen" aria-live="polite"></div>
+                </div>
+                <div class="modal-footer">
+                    ${opciones.urlNuevo ? '<button type="button" class="btn btn-outline-secondary me-auto" data-accion="nuevo"><i class="fa-solid fa-plus me-1"></i>Nuevo</button>' : ''}
+                    <button type="button" class="btn btn-secondary" data-accion="cancelar">Cancelar</button>
+                    <button type="button" class="btn btn-primary" data-accion="seleccionar" disabled>Seleccionar</button>
+                </div>
+            </div>
+        </div>`);
+    const $buscar = $capa.find('[data-campo="buscar"]');
+    const $cuerpo = $capa.find('tbody');
+    const $resumen = $capa.find('[data-campo="resumen"]');
+    const $seleccionar = $capa.find('[data-accion="seleccionar"]');
+
+    function cerrar() {
+        $(window).off('focus.selectorSocios');
+        $modal.off('hide.bs.modal.selectorSocios');
+        $capa.remove();
+    }
+
+    function elegir() {
+        const socio = visibles[activo];
+        if (!socio) return;
+        cerrar();
+        opciones.onElegir(socio);
+    }
+
+    function marcarActivo() {
+        const $fila = $cuerpo.children().removeClass('activa').eq(activo).addClass('activa');
+        if ($fila.length) $fila[0].scrollIntoView({ block: 'nearest' });
+    }
+
+    function pintar(total) {
+        $cuerpo.html(visibles.map((s, i) => `<tr data-indice="${i}"><td>${escapar(codigoDe(s))}</td><td>${escapar(nombreDe(s))}</td><td>${escapar(nitDe(s))}</td></tr>`).join(''));
+        $seleccionar.prop('disabled', visibles.length === 0);
+        $resumen.text(errorCarga ? 'No se pudo cargar la lista de socios.'
+            : total === 0 ? 'Sin resultados.'
+            : total > maxFilas ? `Mostrando ${maxFilas} de ${total}; escribe para afinar la búsqueda.`
+            : `${total} socio${total === 1 ? '' : 's'}`);
+        marcarActivo();
+    }
+
+    function filtrar() {
+        const q = normalizar($buscar.val()).trim();
+        const coincidencias = q === '' ? socios : socios.filter(s => normalizar(`${codigoDe(s)} ${nombreDe(s)} ${nitDe(s)}`).includes(q));
+        visibles = coincidencias.slice(0, maxFilas);
+        activo = 0;
+        pintar(coincidencias.length);
+    }
+
+    async function cargar() {
+        try {
+            const r = await $.ajax({ url: opciones.endpoint, method: 'GET', data: { texto: '' }, cache: false });
+            errorCarga = !(r && r.resultado);
+            socios = errorCarga ? [] : (r.dato ?? []);
+        } catch (e) {
+            errorCarga = true;
+            socios = [];
+        }
+        filtrar();
+    }
+
+    $buscar.on('input', filtrar);
+    $capa.on('click', '[data-accion="cancelar"]', cerrar);
+    $capa.on('click', '[data-accion="seleccionar"]', elegir);
+    $capa.on('click', '[data-accion="nuevo"]', function () {
+        window.open(opciones.urlNuevo, '_blank');
+        // Al volver a esta pestaña, la lista se recarga (conserva el texto de búsqueda) para mostrar el socio recién creado.
+        $(window).off('focus.selectorSocios').on('focus.selectorSocios', cargar);
+    });
+    $capa.on('click', 'tbody tr', function () { activo = Number($(this).data('indice')); marcarActivo(); });
+    $capa.on('dblclick', 'tbody tr', function () { activo = Number($(this).data('indice')); elegir(); });
+    $capa.on('click', function (e) { if (e.target === $capa[0]) cerrar(); });
+    $capa.on('keydown', function (e) {
+        if (e.key === 'Escape') {
+            e.preventDefault();
+            e.stopPropagation(); // que el Esc no cierre también el formulario
+            cerrar();
+        } else if (e.key === 'ArrowDown') {
+            e.preventDefault();
+            activo = Math.min(activo + 1, visibles.length - 1);
+            marcarActivo();
+        } else if (e.key === 'ArrowUp') {
+            e.preventDefault();
+            activo = Math.max(activo - 1, 0);
+            marcarActivo();
+        } else if (e.key === 'Enter' && (e.target === $buscar[0] || e.target === $capa[0])) {
+            e.preventDefault();
+            elegir();
+        }
+    });
+    $modal.on('hide.bs.modal.selectorSocios', cerrar);
+
+    $modal.append($capa);
+    $buscar.trigger('focus');
+    cargar();
+};
+
+// Botón «Lista de socios de negocio» de los formularios de documentos (parcial Views/Shared/_BotonListaSocios.cshtml).
+// mousedown sin efecto: así el clic no le quita el foco al campo de texto del socio antes de abrir la lista.
+$(document).on('mousedown', '.btn-lista-socios', function (e) { e.preventDefault(); });
+$(document).on('click', '.btn-lista-socios', function () {
+    const $boton = $(this);
+    const $texto = $($boton.data('para'));
+    const buscador = $texto.data('autocompletar');
+    if (!buscador || $texto.prop('readonly') || $texto.prop('disabled')) return;
+    // Texto escrito sin elegir opción: se descarta para que el blur del campo no le quite el foco a la lista.
+    if ($texto.val() !== '' && !$('#CodigoSn').val()) buscador.establecer(null);
+    App.selectorSocios({
+        modal: $boton.closest('.modal'),
+        endpoint: $boton.data('endpoint'),
+        urlNuevo: $boton.data('puede-crear') ? $boton.data('url-nuevo') : null,
+        onElegir: socio => buscador.establecer(socio)
+    });
+});

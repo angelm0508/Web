@@ -638,3 +638,42 @@ html[data-theme="dark"] .btn-close {
   .app-content, .content-area { margin: 0 !important; padding: 0 !important; width: 100% !important; }
   .card-modulo { border: 0 !important; box-shadow: none !important; }
 }
+
+/* Ventana «Lista de socios de negocio» (App.selectorSocios): capa sobre el .modal del formulario, no un segundo modal. */
+.selector-socios {
+  outline: none;
+  position: fixed;
+  inset: 0;
+  z-index: 5;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 1rem;
+  background: rgba(0, 0, 0, .45);
+}
+
+.selector-socios__panel {
+  width: min(720px, 100%);
+  max-height: 90vh;
+}
+
+.selector-socios__tabla {
+  max-height: 45vh;
+  overflow-y: auto;
+  border: 1px solid var(--color-border);
+  border-radius: 6px;
+}
+
+.selector-socios__tabla thead th {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+}
+
+.selector-socios__tabla tbody tr {
+  cursor: pointer;
+}
+
+.selector-socios__tabla tbody tr.activa > * {
+  background-color: var(--color-accent-soft);
+}
