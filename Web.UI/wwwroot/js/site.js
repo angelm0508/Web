@@ -555,6 +555,8 @@ const App = {
         }
 
         function limpiar() {
+            clearTimeout(temporizador);
+            ultimaBusqueda++;
             $texto.val('');
             $oculto.val('').trigger('change');
             marcarResuelto(true);
