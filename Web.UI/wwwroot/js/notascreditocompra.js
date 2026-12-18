@@ -406,6 +406,17 @@ $(function () {
         }
 
         const factura = respuesta.dato;
+
+        // Por artículos: las líneas conservan artículo, almacén y unidad de la factura (las de concepto de la base se omiten).
+        // Por concepto: solo el texto y los importes.
+        const art = porArticulos();
+        const lineasBase = (factura.lineas || []).filter(l => !art || (l.codArticulo && l.codAlmacen));
+        if (art && lineasBase.length === 0) {
+            // Solo trae conceptos: no se deja una referencia base sin líneas.
+            App.mostrarError('La factura de compra base no tiene líneas de artículo: use una nota por concepto o elija otra factura.');
+            return;
+        }
+
         $('#baseEntry').val(factura.entry);
         baseDisponible = Number(factura.disponible ?? 0);
         $('#textoFacturaBase').text(`Basada en la factura de compra o nota de débito #${factura.numDoc}. Disponible para acreditar: ${baseDisponible.toFixed(2)}. Puedes ajustar las líneas antes de guardar.`);
@@ -416,11 +427,7 @@ $(function () {
         if (factura.direccion) $('#Direccion').val(factura.direccion);
         if (factura.nit && !$('#Nit').prop('readonly')) $('#Nit').val(factura.nit);   // la nota lleva el NIT de la factura que acredita o debita
 
-        // Por artículos: las líneas conservan artículo, almacén y unidad de la factura (las de concepto de la base se omiten).
-        // Por concepto: solo el texto y los importes.
-        const art = porArticulos();
-        lineasLocales = (factura.lineas || [])
-            .filter(l => !art || (l.codArticulo && l.codAlmacen))
+        lineasLocales = lineasBase
             .map(l => ({
                 ...(art ? { CodArticulo: l.codArticulo, CodAlmacen: l.codAlmacen, UomEntry: l.uomEntry } : {}),
                 Descripcion: l.descripcion,
