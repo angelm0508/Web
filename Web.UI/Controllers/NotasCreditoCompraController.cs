@@ -15,6 +15,8 @@ namespace Web.UI.Controllers
         private readonly ISocioNegocioApiClient _socios;
         private readonly IMonedaApiClient _monedas;
         private readonly IImpuestoApiClient _impuestos;
+        private readonly IArticuloApiClient _articulos;
+        private readonly IAlmacenApiClient _almacenes;
         private readonly INumeracionDocumentoDetApiClient _series;
         private readonly INumeracionDocumentoApiClient _numeracion;
 
@@ -30,6 +32,8 @@ namespace Web.UI.Controllers
             ISocioNegocioApiClient socios,
             IMonedaApiClient monedas,
             IImpuestoApiClient impuestos,
+            IArticuloApiClient articulos,
+            IAlmacenApiClient almacenes,
             INumeracionDocumentoDetApiClient series,
             INumeracionDocumentoApiClient numeracion)
         {
@@ -37,6 +41,8 @@ namespace Web.UI.Controllers
             _socios = socios;
             _monedas = monedas;
             _impuestos = impuestos;
+            _articulos = articulos;
+            _almacenes = almacenes;
             _series = series;
             _numeracion = numeracion;
         }
@@ -72,6 +78,7 @@ namespace Web.UI.Controllers
             {
                 EstadoDoc = "A",
                 TipoObjeto = CodigoObjNotaCreditoCompra,
+                DocType = "S",
                 FechaDoc = hoy,
                 FechaEmision = hoy,
                 PrctjeDesc = 0,
@@ -100,6 +107,7 @@ namespace Web.UI.Controllers
                 Serie = respuesta.Dato.Serie,
                 Cancelado = respuesta.Dato.Cancelado,
                 EstadoDoc = respuesta.Dato.Cancelado == "S" ? "C" : respuesta.Dato.EstadoDoc,
+                DocType = respuesta.Dato.DocType,
                 TipoObjeto = respuesta.Dato.TipoObjeto,
                 FechaDoc = respuesta.Dato.FechaDoc,
                 FechaEmision = respuesta.Dato.FechaEmision,
@@ -186,6 +194,44 @@ namespace Web.UI.Controllers
             var respuesta = string.IsNullOrEmpty(texto)
                 ? await _socios.ObtenerTodoAsync(TipoSocio)
                 : await _socios.ObtenerContenganNombreAsync(texto, TipoSocio);
+            return Json(respuesta);
+        }
+
+        [HttpGet]
+        [RequierePermiso("NotasCreditoCompra", Accion.Ver)]
+        public async Task<IActionResult> BuscarArticulos(string texto)
+        {
+            var respuesta = string.IsNullOrEmpty(texto)
+                ? await _articulos.ObtenerTodoAsync()
+                : await _articulos.ObtenerContenganNombreAsync(texto);
+            return Json(respuesta);
+        }
+
+        [HttpGet]
+        [RequierePermiso("NotasCreditoCompra", Accion.Ver)]
+        public async Task<IActionResult> BuscarArticulosPorCodigo(string texto)
+        {
+            var respuesta = string.IsNullOrEmpty(texto)
+                ? await _articulos.ObtenerTodoAsync()
+                : await _articulos.ObtenerContenganCodigoAsync(texto);
+            return Json(respuesta);
+        }
+
+        [HttpGet]
+        [RequierePermiso("NotasCreditoCompra", Accion.Ver)]
+        public async Task<IActionResult> BuscarAlmacenes(string texto)
+        {
+            var respuesta = string.IsNullOrEmpty(texto)
+                ? await _almacenes.ObtenerTodoAsync()
+                : await _almacenes.ObtenerContenganNombreAsync(texto);
+            return Json(respuesta);
+        }
+
+        [HttpGet]
+        [RequierePermiso("NotasCreditoCompra", Accion.Ver)]
+        public async Task<IActionResult> ObtenerAlmacenPorCodigo(string codigo)
+        {
+            var respuesta = await _almacenes.ObtenerAsync(codigo);
             return Json(respuesta);
         }
 

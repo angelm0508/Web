@@ -15,6 +15,8 @@ namespace Web.ApiClient.Dtos.NotaCreditoCompra
         public string? NumManual { get; set; }
         public string? Imprimido { get; set; }
         public string? EstadoDoc { get; set; }
+        /// <summary>"S" = nota por concepto; "I" = nota por artículos (la API inicializa "S" si viene vacío).</summary>
+        public string? DocType { get; set; }
         public string? TipoObjeto { get; set; }
         public DateTime? FechaDoc { get; set; }
         public DateTime? FechaEmision { get; set; }
