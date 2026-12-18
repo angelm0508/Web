@@ -104,7 +104,7 @@ namespace Web.UI.Controllers
             {
                 EstadoDoc = "A",
                 TipoObjeto = CodigoObjNotaDebitoCompra,
-                DocType = "S",
+                DocType = "I",
                 FechaDoc = hoy,
                 FechaEmision = hoy,
                 PrctjeDesc = 0,
