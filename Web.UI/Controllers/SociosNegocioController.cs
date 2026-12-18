@@ -106,12 +106,13 @@ namespace Web.UI.Controllers
 
         [HttpGet]
         [RequierePermiso("SociosNegocio", Accion.Agregar)]
-        public async Task<IActionResult> Crear()
+        public async Task<IActionResult> Crear(string? tipo = null)
         {
             await CargarDropdownsAsync();
             await CargarUbicacionesAsync();
             await CargarSeriesAsync();
-            return View(new SocioNegocioCrearDTO { Activo = "S", BloquearSiVencido = "N" });
+            // Desde la lista de socios de un documento («Nuevo») llega el tipo: C cliente, P proveedor.
+            return View(new SocioNegocioCrearDTO { Activo = "S", BloquearSiVencido = "N", TipoSn = tipo is "C" or "P" ? tipo : null });
         }
 
         [HttpGet]

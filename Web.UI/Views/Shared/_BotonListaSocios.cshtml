@@ -1,0 +1,12 @@
+@model BotonListaSociosVm
+@* Botón «Lista de socios de negocio» (como SAP B1) junto al campo Socio de negocio de los formularios de documentos.
+   Lo atiende el manejador delegado de site.js (App.selectorSocios). Va dentro de un .input-group, a la derecha de #CodigoSnTexto.
+   «Nuevo» solo se ofrece con permiso Agregar en Socios de negocio. *@
+<button type="button" class="btn btn-outline-secondary btn-lista-socios" id="btnListaSocios"
+        title="Lista de socios de negocio" aria-label="Lista de socios de negocio"
+        data-para="#CodigoSnTexto"
+        data-endpoint="@Url.Action("BuscarSocios", Model.Controlador)"
+        data-puede-crear="@(User.TienePermiso("SociosNegocio", Accion.Agregar) ? "true" : "false")"
+        data-url-nuevo="@Url.Action("Crear", "SociosNegocio", new { tipo = Model.Tipo })">
+    <i class="fa-solid fa-list" aria-hidden="true"></i>
+</button>
