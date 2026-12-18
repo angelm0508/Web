@@ -413,6 +413,31 @@ const App = {
         return Object.fromEntries(Object.entries(linea).filter(([clave]) => !clave.startsWith('_')));
     },
 
+    /**
+     * Completa código y factor de la unidad de medida en líneas cargadas de una factura base (la API solo trae UomEntry).
+     * Por cada artículo distinto consulta sus unidades una vez; la línea toma la unidad con su UomEntry o, si no hay
+     * UomEntry o no coincide, la base (o la primera). No inventa UomEntry. Si la consulta falla las líneas quedan igual.
+     */
+    completarUnidadesLineas: async function (lineas) {
+        try {
+            const codigos = [...new Set((lineas || []).map(l => l.CodArticulo).filter(Boolean))];
+            if (codigos.length === 0) return;
+            const listas = await Promise.all(codigos.map(c => App.obtenerUnidadesArticulo(c)));
+            const porArticulo = new Map(codigos.map((c, i) => [c, listas[i]]));
+            lineas.forEach(l => {
+                if (!l.CodArticulo) return;
+                const unidades = porArticulo.get(l.CodArticulo);
+                if (!unidades || unidades.length === 0) return;
+                const uom = l.UomEntry != null ? Number(l.UomEntry) : null;
+                const unidad = (uom != null && unidades.find(u => u.uomEntry === uom))
+                    || unidades.find(u => u.esBase) || unidades[0];
+                l._uomCodigo = unidad.codigo;
+                l._factorUom = unidad.factor;
+                l._cantidadBase = Number((Number(l.Cantidad ?? 0) * unidad.factor).toFixed(6));
+            });
+        } catch (e) { /* deja las líneas como estaban */ }
+    },
+
     /** Si la URL trae ?baseTipo=&baseEntry= (viene de "Copiar a"), limpia la URL y llama a abrir(baseTipo, baseEntry). */
     abrirCopiaSiCorresponde: function (abrir) {
         const q = new URLSearchParams(window.location.search);

@@ -441,6 +441,8 @@ $(function () {
                 TotalLinea: l.totalLinea,
                 _id: proximoIdLocal++
             }));
+        // La factura base solo trae UomEntry: se completan código y factor de la UM (para la columna UM y el precio al editar).
+        if (art) await App.completarUnidadesLineas(lineasLocales);
         lineaEnEdicionId = null;
         $('#panelLineaDetalle').addClass('d-none');
         pintarDetalle();
@@ -585,10 +587,12 @@ $(function () {
             const celdaArticulo = art
                 ? `<td>${esc(codArticulo)}${codAlmacen ? ` <span class="text-muted small">(${esc(codAlmacen)})</span>` : ''}</td>`
                 : '';
+            const celdaUnidad = art ? `<td>${App.celdaUnidadLinea(linea)}</td>` : '';
             return `
                 <tr>
                     ${celdaArticulo}
                     <td>${esc(descripcion)}</td>
+                    ${celdaUnidad}
                     <td>${cantidad ?? ''}</td>
                     <td>${precio != null ? Number(precio).toFixed(2) : ''}</td>
                     <td>${prctjeDesc ?? 0}</td>

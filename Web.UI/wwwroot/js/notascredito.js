@@ -433,6 +433,8 @@ $(function () {
                 TotalLinea: l.totalLinea,
                 _id: proximoIdLocal++
             }));
+        // La factura base solo trae UomEntry: se completan código y factor de la UM (para la columna UM y el precio al editar).
+        if (art) await App.completarUnidadesLineas(lineasLocales);
         lineaEnEdicionId = null;
         $('#panelLineaDetalle').addClass('d-none');
         pintarDetalle();
