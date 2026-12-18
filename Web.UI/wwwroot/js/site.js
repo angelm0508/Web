@@ -674,7 +674,8 @@ $(function () { App.seleccionarMonedaUnica(document); });
 // formulario de un documento. Se dibuja DENTRO del .modal del formulario y no como un segundo modal de Bootstrap:
 // el bloqueo de foco del primer modal le quitaría el teclado al buscador. Esc cierra solo la lista.
 // opciones: { modal: jQuery del .modal del formulario, endpoint: URL de BuscarSocios (responde Respuesta<T[]>),
-//             urlNuevo: URL de «Socios de negocio → Crear» o null (sin botón «Nuevo»), onElegir: socio => void }
+//             urlNuevo: URL de «Socios de negocio → Crear» o null (sin botón «Nuevo»), onElegir: socio => void,
+//             devolverFoco: jQuery del botón que abrió la lista (recupera el foco al cerrarla) }
 App.selectorSocios = function (opciones) {
     const $modal = opciones.modal;
     if ($modal.length === 0 || $modal.children('.selector-socios').length > 0) return;
@@ -720,10 +721,12 @@ App.selectorSocios = function (opciones) {
     const $resumen = $capa.find('[data-campo="resumen"]');
     const $seleccionar = $capa.find('[data-accion="seleccionar"]');
 
-    function cerrar() {
+    // devolverFoco: los manejadores de clic pasan el evento (verdadero); solo el cierre del propio formulario pasa false.
+    function cerrar(devolverFoco = true) {
         $(window).off('focus.selectorSocios');
         $modal.off('hide.bs.modal.selectorSocios');
         $capa.remove();
+        if (devolverFoco && opciones.devolverFoco) opciones.devolverFoco.trigger('focus');
     }
 
     function elegir() {
@@ -778,9 +781,21 @@ App.selectorSocios = function (opciones) {
     });
     $capa.on('click', 'tbody tr', function () { activo = Number($(this).data('indice')); marcarActivo(); });
     $capa.on('dblclick', 'tbody tr', function () { activo = Number($(this).data('indice')); elegir(); });
-    $capa.on('click', function (e) { if (e.target === $capa[0]) cerrar(); });
+    // Cerrar al hacer clic en el fondo solo si el clic también empezó ahí (arrastrar desde el panel no cierra).
+    let downEnCapa = false;
+    $capa.on('mousedown', function (e) { downEnCapa = e.target === $capa[0]; });
+    $capa.on('click', function (e) { if (e.target === $capa[0] && downEnCapa) cerrar(); });
     $capa.on('keydown', function (e) {
-        if (e.key === 'Escape') {
+        if (e.key === 'Tab') {
+            // El foco no sale de la ventana: de la última pieza salta a la primera y viceversa.
+            const $enfocables = $capa.find('input, button:not(:disabled)');
+            const primero = $enfocables.first()[0];
+            const ultimo = $enfocables.last()[0];
+            if (e.shiftKey ? (e.target === primero || e.target === $capa[0]) : e.target === ultimo) {
+                e.preventDefault();
+                (e.shiftKey ? ultimo : primero).focus();
+            }
+        } else if (e.key === 'Escape') {
             e.preventDefault();
             e.stopPropagation(); // que el Esc no cierre también el formulario
             cerrar();
@@ -797,7 +812,7 @@ App.selectorSocios = function (opciones) {
             elegir();
         }
     });
-    $modal.on('hide.bs.modal.selectorSocios', cerrar);
+    $modal.on('hide.bs.modal.selectorSocios', () => cerrar(false));
 
     $modal.append($capa);
     $buscar.trigger('focus');
@@ -818,6 +833,7 @@ $(document).on('click', '.btn-lista-socios', function () {
         modal: $boton.closest('.modal'),
         endpoint: $boton.data('endpoint'),
         urlNuevo: $boton.data('puede-crear') ? $boton.data('url-nuevo') : null,
-        onElegir: socio => buscador.establecer(socio)
+        onElegir: socio => buscador.establecer(socio),
+        devolverFoco: $boton
     });
 });
