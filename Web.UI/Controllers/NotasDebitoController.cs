@@ -143,6 +143,8 @@ namespace Web.UI.Controllers
                 Nit = respuesta.Dato.Nit,
                 CodigoEmpleado = respuesta.Dato.CodigoEmpleado,
                 NombreEmpleado = respuesta.Dato.NombreEmpleado,
+                CodSucursal = respuesta.Dato.CodSucursal,
+                NombreSucursal = respuesta.Dato.NombreSucursal,
                 MonedaDoc = respuesta.Dato.MonedaDoc,
                 BaseTipo = respuesta.Dato.BaseTipo,
                 BaseEntry = respuesta.Dato.BaseEntry,
@@ -250,12 +252,12 @@ namespace Web.UI.Controllers
 
         [HttpGet]
         [RequierePermiso("NotasDebito", Accion.Ver)]
-        public async Task<IActionResult> BuscarAlmacenes(string texto)
+        public async Task<IActionResult> BuscarAlmacenes(string texto, string? sucursal)
         {
             var respuesta = string.IsNullOrEmpty(texto)
                 ? await _almacenes.ObtenerTodoAsync()
                 : await _almacenes.ObtenerContenganNombreAsync(texto);
-            return Json(respuesta);
+            return Json(FiltroSucursal.Almacenes(respuesta, sucursal));
         }
 
         [HttpGet]

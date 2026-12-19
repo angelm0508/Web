@@ -16,6 +16,15 @@ $(function () {
     let tasaImpuestoSeleccionado = 0;
     let buscadorImpuesto;
     let buscadorArticuloCod, buscadorArticuloDesc, buscadorAlmacen, selectorUnidad;
+
+    // Sucursal del documento: al cambiarla (no en el primer aviso) el almacén de la línea en edición puede quedar ajeno y se limpia.
+    let sucursalLinea = null;
+    $(document).on('sucursal-documento:cambio', (e, datos) => {
+        const codigo = (datos && datos.codigo) || '';
+        const cambio = sucursalLinea !== null && sucursalLinea !== codigo;
+        sucursalLinea = codigo;
+        if (cambio && buscadorAlmacen) buscadorAlmacen.establecer(null);
+    });
     let sincronizandoArticulo = false;
     let listaPrecioSocio = null;
 
@@ -61,6 +70,7 @@ $(function () {
 
     function abrirModal(html) {
         $('#contenidoModal').html(html);
+        sucursalLinea = null;
         $('#modalFormulario').off('.autocompletar'); // limpia los listeners de la apertura anterior antes de que los buscadores registren los suyos
         bootstrap.Modal.getOrCreateInstance(document.getElementById('modalFormulario')).show();
         inicializarSerie();
@@ -214,7 +224,7 @@ $(function () {
             const nombre = s.nombreSerie ?? s.NombreSerie;
             const manual = s.manual ?? s.Manual;
             const sigNumero = s.sigNumero ?? s.SigNumero;
-            $sel.append($('<option>').val(serie).text(nombre).attr('data-manual', manual).attr('data-sig-numero', sigNumero ?? ''));
+            $sel.append($('<option>').val(serie).text(nombre).attr('data-manual', manual).attr('data-sig-numero', sigNumero ?? '').attr('data-sucursal', s.codSucursal ?? s.CodSucursal ?? ''));
         });
 
         // Preselecciona la serie "por defecto" del objeto; si no esta entre las opciones, la primera.
@@ -513,6 +523,7 @@ $(function () {
                 texto: $('#detCodAlmacenTexto'), oculto: $('#detCodAlmacen'),
                 lista: $('#detCodAlmacenResultados'), error: $('#detCodAlmacenError'),
                 endpoint: '/NotasDebito/BuscarAlmacenes',
+                parametros: () => ({ sucursal: App.sucursalDocumento.actual() }),
                 obtenerCodigo: al => al.codigo ?? al.Codigo,
                 obtenerEtiqueta: al => `${al.codigo ?? al.Codigo} - ${al.nombre ?? al.Nombre}`
             });

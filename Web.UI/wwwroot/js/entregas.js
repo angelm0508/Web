@@ -35,6 +35,7 @@ $(function () {
 
     function abrirModal(html) {
         $('#contenidoModal').html(html);
+        sucursalLinea = null;
         $('#modalFormulario').off('.autocompletar'); // limpia los listeners de la apertura anterior antes de que los 4 buscadores registren los suyos
         new bootstrap.Modal('#modalFormulario').show();
         inicializarSerieEntrega();
@@ -128,6 +129,7 @@ $(function () {
             const manual = s.manual ?? s.Manual;
             const sigNumero = s.sigNumero ?? s.SigNumero;
             $sel.append(`<option value="${serie}" data-manual="${manual}" data-sig-numero="${sigNumero ?? ''}">${nombre}</option>`);
+            $sel.find('option').last().attr('data-sucursal', s.codSucursal ?? s.CodSucursal ?? '');
         });
 
         // Preselecciona la serie configurada como "por defecto" para este objeto en la pantalla
@@ -266,6 +268,15 @@ $(function () {
     let noLineaOriginalEnEdicion = null;
     let tasaImpuestoSeleccionado = 0;
     let buscadorArticuloCod, buscadorArticuloDesc, buscadorAlmacen, buscadorImpuesto, selectorUnidad;
+
+    // Sucursal del documento: al cambiarla (no en el primer aviso) el almacén de la línea en edición puede quedar ajeno y se limpia.
+    let sucursalLinea = null;
+    $(document).on('sucursal-documento:cambio', (e, datos) => {
+        const codigo = (datos && datos.codigo) || '';
+        const cambio = sucursalLinea !== null && sucursalLinea !== codigo;
+        sucursalLinea = codigo;
+        if (cambio && buscadorAlmacen) buscadorAlmacen.establecer(null);
+    });
     let sincronizandoArticulo = false;
     let listaPrecioSocio = null;
 
@@ -310,6 +321,7 @@ $(function () {
             texto: $('#detCodAlmacenTexto'), oculto: $('#detCodAlmacen'),
             lista: $('#detCodAlmacenResultados'), error: $('#detCodAlmacenError'),
             endpoint: '/Entregas/BuscarAlmacenes',
+            parametros: () => ({ sucursal: App.sucursalDocumento.actual() }),
             obtenerCodigo: al => al.codigo ?? al.Codigo,
             obtenerEtiqueta: al => `${al.codigo ?? al.Codigo} - ${al.nombre ?? al.Nombre}`
         });

@@ -29,6 +29,10 @@ namespace Web.ApiClient.Dtos.NotaDebito
         public string? CodigoEmpleado { get; set; }
         /// <summary>Solo para mostrar el empleado guardado en el formulario; la API lo ignora.</summary>
         public string? NombreEmpleado { get; set; }
+        /// <summary>Sucursal del documento (opcional al crear: la serie o la sucursal activa única la resuelven). Fija después de guardar.</summary>
+        public string? CodSucursal { get; set; }
+        /// <summary>Solo para mostrar la sucursal guardada en el formulario; la API lo ignora.</summary>
+        public string? NombreSucursal { get; set; }
         public string? MonedaDoc { get; set; }
         public int? BaseTipo { get; set; }
         public int? BaseEntry { get; set; }
