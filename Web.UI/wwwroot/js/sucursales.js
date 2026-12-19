@@ -6,9 +6,9 @@ $(function () {
         ajax: { url: '/Sucursales/ObtenerTodos', dataSrc: App.dataSrcTabla },
         columns: [
             { data: 'codigo' },
-            { data: 'nombre' },
-            { data: 'telefono' },
-            { data: 'municipio' },
+            { data: 'nombre', render: (d, tipo) => tipo === 'display' ? escapar(d) : d },
+            { data: 'telefono', render: (d, tipo) => tipo === 'display' ? escapar(d) : d },
+            { data: 'municipio', render: (d, tipo) => tipo === 'display' ? escapar(d) : d },
             { data: 'activa', render: d => d === 'S' ? '<span class="badge text-bg-success">Sí</span>' : '<span class="badge text-bg-secondary">No</span>' },
             {
                 data: 'codigo', orderable: false, className: 'text-end',
@@ -46,7 +46,7 @@ $(function () {
             $selectDepartamento.html('<option value="">-- Seleccione --</option>');
             departamentos
                 .filter(d => d.pais === codigoPais)
-                .forEach(d => $selectDepartamento.append(`<option value="${d.codigo}">${d.nombre ?? d.codigo}</option>`));
+                .forEach(d => $selectDepartamento.append($('<option>').val(d.codigo).text(d.nombre ?? d.codigo)));
             if (seleccionar) $selectDepartamento.val(seleccionar);
         }
 
@@ -54,7 +54,7 @@ $(function () {
             $selectMunicipio.html('<option value="">-- Seleccione --</option>');
             municipios
                 .filter(m => m.pais === codigoPais && m.departamento === codigoDepartamento)
-                .forEach(m => $selectMunicipio.append(`<option value="${m.codigo}">${m.nombre ?? m.codigo}</option>`));
+                .forEach(m => $selectMunicipio.append($('<option>').val(m.codigo).text(m.nombre ?? m.codigo)));
             if (seleccionar) $selectMunicipio.val(seleccionar);
         }
 
