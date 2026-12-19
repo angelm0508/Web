@@ -48,6 +48,8 @@ builder.Services.AddHttpClient<IUnidadMedidaArticuloApiClient, UnidadMedidaArtic
     .AddHttpMessageHandler<JwtAuthorizationHandler>();
 builder.Services.AddHttpClient<IAlmacenApiClient, AlmacenApiClient>(c => c.BaseAddress = new Uri(apiBaseUrl))
     .AddHttpMessageHandler<JwtAuthorizationHandler>();
+builder.Services.AddHttpClient<ISucursalApiClient, SucursalApiClient>(c => c.BaseAddress = new Uri(apiBaseUrl))
+    .AddHttpMessageHandler<JwtAuthorizationHandler>();
 builder.Services.AddHttpClient<ISocioNegocioApiClient, SocioNegocioApiClient>(c => c.BaseAddress = new Uri(apiBaseUrl))
     .AddHttpMessageHandler<JwtAuthorizationHandler>();
 builder.Services.AddHttpClient<IGrupoSnApiClient, GrupoSnApiClient>(c => c.BaseAddress = new Uri(apiBaseUrl))

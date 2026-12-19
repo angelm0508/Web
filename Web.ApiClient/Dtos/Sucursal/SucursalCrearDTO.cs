@@ -1,0 +1,36 @@
+using System.ComponentModel.DataAnnotations;
+
+namespace Web.ApiClient.Dtos.Sucursal
+{
+    public class SucursalCrearDTO
+    {
+        [Required(ErrorMessage = "El código es requerido.")]
+        [Display(Name = "Código")]
+        public string Codigo { get; set; } = null!;
+
+        [Display(Name = "Nombre")]
+        [Required(ErrorMessage = "El campo {0} es requerido.")]
+        public string Nombre { get; set; } = null!;
+
+        [Display(Name = "Activa")]
+        public string Activa { get; set; } = "S";
+
+        [Display(Name = "Calle")]
+        public string? Calle { get; set; }
+
+        [Display(Name = "Código postal")]
+        public string? CodigoPostal { get; set; }
+
+        [Display(Name = "País")]
+        public string? Pais { get; set; }
+
+        [Display(Name = "Departamento")]
+        public string? Departamento { get; set; }
+
+        [Display(Name = "Municipio")]
+        public string? Municipio { get; set; }
+
+        [Display(Name = "Teléfono")]
+        public string? Telefono { get; set; }
+    }
+}
