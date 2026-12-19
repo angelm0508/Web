@@ -50,5 +50,8 @@ namespace Web.ApiClient.Dtos.NumeracionDocumentoDet
 
         [Display(Name = "Manual")]
         public string? Manual { get; set; } = "N";
+
+        [Display(Name = "Sucursal")]
+        public string? CodSucursal { get; set; }
     }
 }

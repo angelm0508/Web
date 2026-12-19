@@ -16,5 +16,7 @@ namespace Web.ApiClient.Dtos.NumeracionDocumentoDet
         public string SubTipoDoc { get; set; } = string.Empty;
         public string TipoSerie { get; set; } = string.Empty;
         public string? Manual { get; set; }
+        public string? CodSucursal { get; set; }
+        public string? NombreSucursal { get; set; }
     }
 }

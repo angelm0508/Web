@@ -11,5 +11,7 @@ namespace Web.ApiClient.Dtos.Almacen
         public string? Municipio { get; set; }
         public string? Departamento { get; set; }
         public string? Bloqueado { get; set; }
+        public string? CodSucursal { get; set; }
+        public string? NombreSucursal { get; set; }
     }
 }

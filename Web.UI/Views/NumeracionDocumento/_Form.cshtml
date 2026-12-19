@@ -1,6 +1,7 @@
 @model Web.ApiClient.Dtos.NumeracionDocumento.NumeracionDocumentoCrearDTO
 @{
     bool esEdicion = ViewBag.EsEdicion ?? false;
+    bool muestraSucursal = ViewBag.MuestraSucursal ?? false;
 }
 
 <div class="modal-header">
@@ -54,13 +55,17 @@
     </div>
 
     <div class="table-responsive">
-        <table id="tblDetalleNumeracion" class="table table-sm table-hover align-middle w-100" data-codigo-obj="@Model.CodigoObj" data-es-edicion="@esEdicion.ToString().ToLower()">
+        <table id="tblDetalleNumeracion" class="table table-sm table-hover align-middle w-100" data-codigo-obj="@Model.CodigoObj" data-es-edicion="@esEdicion.ToString().ToLower()" data-varias-sucursales="@muestraSucursal.ToString().ToLower()">
             <thead>
                 <tr>
                     <th>Serie</th>
                     <th>Nombre serie</th>
                     <th>Subtipo</th>
                     <th>Tipo serie</th>
+                    @if (muestraSucursal)
+                    {
+                        <th>Sucursal</th>
+                    }
                     <th>Núm. inicial</th>
                     <th>Núm. final</th>
                     <th>Bloqueado</th>
@@ -140,6 +145,16 @@
                 <div class="col-md-4">
                     <label class="form-label">Comentario</label>
                     <input name="Comentario" id="detComentario" class="form-control" maxlength="5" />
+                </div>
+
+                @* Solo las series de documento (tipo D) pueden pertenecer a una sucursal; numeracionDocumento.js
+                   lo oculta y lo limpia para los demás tipos. Con una sola sucursal activa queda oculto siempre
+                   (conserva su valor para no quitarle la sucursal a una serie al editarla). *@
+                <div class="col-md-4 d-none" id="grupoSucursalSerie">
+                    <label class="form-label" for="selectSucursalSerie">Sucursal</label>
+                    <select id="selectSucursalSerie" name="CodSucursal" class="form-select" asp-items="ViewBag.Sucursales">
+                        <option value="">Compartida (todas las sucursales)</option>
+                    </select>
                 </div>
             </div>
             <div class="text-end mt-2">

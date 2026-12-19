@@ -1,11 +1,14 @@
 $(function () {
     const datosPermisosEl = document.getElementById('datosPermisosAlmacenes');
     const permisos = datosPermisosEl ? JSON.parse(datosPermisosEl.textContent) : { actualizar: true, eliminar: true };
+    // La columna Sucursal solo existe cuando el negocio tiene más de una sucursal activa (data- de la tabla).
+    const hayVariasSucursales = String($('#tblAlmacenes').data('varias-sucursales')) === 'true';
     const tabla = $('#tblAlmacenes').DataTable({
         ajax: { url: '/Almacenes/ObtenerTodos', dataSrc: App.dataSrcTabla },
         columns: [
             { data: 'codigo' },
             { data: 'nombre' },
+            ...(hayVariasSucursales ? [{ data: 'nombreSucursal', render: d => d ?? '' }] : []),
             { data: 'pais' },
             { data: 'municipio' },
             { data: 'activo', render: d => d === 'S' ? '<span class="badge text-bg-success">Sí</span>' : '<span class="badge text-bg-secondary">No</span>' },
@@ -106,6 +109,12 @@ $(function () {
         const $boton = $(this);
         const esEdicion = $boton.data('edicion') === true || $boton.data('edicion') === 'true';
         const codigo = $boton.data('codigo');
+
+        const $sucursal = $('#selectSucursalAlmacen');
+        if ($sucursal.length && !$sucursal.val()) {
+            App.mostrarError('Selecciona la sucursal del almacén.');
+            return;
+        }
 
         const datos = App.recolectarFormulario('#formAlmacen');
 

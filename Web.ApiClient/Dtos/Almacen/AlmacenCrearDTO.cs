@@ -31,6 +31,9 @@ namespace Web.ApiClient.Dtos.Almacen
         [Display(Name = "Departamento")]
         public string? Departamento { get; set; }
 
+        [Display(Name = "Sucursal")]
+        public string? CodSucursal { get; set; }
+
         [Display(Name = "Bloqueado")]
         public string? Bloqueado { get; set; } = "N";
     }

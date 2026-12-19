@@ -3,6 +3,7 @@
 @{
     bool esEdicion = ViewBag.EsEdicion ?? false;
     var opcionesJson = new JsonSerializerOptions(JsonSerializerDefaults.Web);
+    bool sucursalUnica = ViewBag.SucursalUnica ?? false;
 }
 
 <div class="modal-header">
@@ -14,15 +15,30 @@
         <div asp-validation-summary="ModelOnly" class="alert alert-danger py-2 px-3 small"></div>
 
         <div class="row g-3">
-            <div class="col-md-4">
+            <div class="col-md-3">
                 <label asp-for="Codigo" class="form-label"></label>
                 <input asp-for="Codigo" class="form-control" readonly="@esEdicion" />
                 <span asp-validation-for="Codigo" class="text-danger small"></span>
             </div>
-            <div class="col-md-6">
+            <div class="@(sucursalUnica ? "col-md-7" : "col-md-4")">
                 <label asp-for="Nombre" class="form-label"></label>
                 <input asp-for="Nombre" class="form-control" />
             </div>
+            @if (sucursalUnica)
+            {
+                @* Una sola sucursal activa: no hay nada que elegir, viaja oculta y preseleccionada. *@
+                <input type="hidden" asp-for="CodSucursal" />
+            }
+            else
+            {
+                <div class="col-md-3">
+                    <label asp-for="CodSucursal" class="form-label">Sucursal</label>
+                    <select asp-for="CodSucursal" class="form-select" asp-items="ViewBag.Sucursales" id="selectSucursalAlmacen" required>
+                        <option value="">-- Seleccione --</option>
+                    </select>
+                    <span asp-validation-for="CodSucursal" class="text-danger small"></span>
+                </div>
+            }
             <div class="col-md-2">
                 <label asp-for="Activo" class="form-label"></label>
                 <select asp-for="Activo" class="form-select">

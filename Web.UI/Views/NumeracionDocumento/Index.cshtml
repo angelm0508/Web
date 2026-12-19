@@ -1,5 +1,6 @@
 @{
     ViewData["Title"] = "Numeración de documentos";
+    bool muestraSucursal = ViewBag.MuestraSucursal ?? false;
 }
 
 <div class="d-flex justify-content-between align-items-center mb-3">
@@ -9,11 +10,15 @@
 <div class="card card-modulo">
     <div class="card-body">
         <div class="table-responsive">
-            <table id="tblNumeracionDocumento" class="table table-hover align-middle w-100">
+            <table id="tblNumeracionDocumento" class="table table-hover align-middle w-100" data-varias-sucursales="@muestraSucursal.ToString().ToLower()">
                 <thead>
                     <tr>
                         <th>Documento</th>
                         <th>Nombre serie defecto</th>
+                        @if (muestraSucursal)
+                        {
+                            <th>Sucursal</th>
+                        }
                         <th>Primer número</th>
                         <th>Número siguiente</th>
                         <th>Último número</th>

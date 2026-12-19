@@ -1,11 +1,14 @@
 $(function () {
     const datosPermisosEl = document.getElementById('datosPermisosNumeracionDocumento');
     const permisos = datosPermisosEl ? JSON.parse(datosPermisosEl.textContent) : { actualizar: true, eliminar: true };
+    // La columna y el selector de sucursal solo se muestran cuando hay más de una sucursal activa (data- de la tabla).
+    const hayVariasSucursales = String($('#tblNumeracionDocumento').data('varias-sucursales')) === 'true';
     const tabla = $('#tblNumeracionDocumento').DataTable({
         ajax: { url: '/NumeracionDocumento/ObtenerTodos', dataSrc: App.dataSrcTabla },
         columns: [
             { data: 'docAlias', render: d => d ?? '' },
             { data: 'nombreSerieDefecto', render: d => d ?? '' },
+            ...(hayVariasSucursales ? [{ data: 'nombreSucursal', render: (d, type, row) => row.tipoSerieDefecto === 'D' ? (d ?? 'Compartida') : '' }] : []),
             { data: 'iniNumero', render: d => d ?? '' },
             { data: 'sigNumero', render: d => d ?? '' },
             { data: 'finNumero', render: d => d ?? '' },
@@ -62,6 +65,30 @@ $(function () {
         return v === true || v === 'true';
     }
 
+    function detalleVariasSucursales() {
+        return String($('#tblDetalleNumeracion').data('varias-sucursales')) === 'true';
+    }
+
+    /**
+     * El selector de sucursal solo aplica a las series de documento (tipo D): para SN y A se oculta y se limpia.
+     * Con una sola sucursal activa el grupo queda oculto siempre, pero la serie conserva su valor al editarla.
+     */
+    function actualizarSucursalSerie() {
+        const esDocumento = $('#detTipoSerie').val() === 'D';
+        if (!esDocumento) $('#selectSucursalSerie').val('');
+        $('#grupoSucursalSerie').toggleClass('d-none', !(esDocumento && detalleVariasSucursales()));
+    }
+
+    // Selecciona la sucursal de la serie; si es una sucursal inactiva (no viene en el selector) se agrega
+    // como opción para que el guardado no se la quite.
+    function seleccionarSucursalSerie(codigo, nombre) {
+        const $select = $('#selectSucursalSerie');
+        if (codigo && $select.find('option').filter((_, o) => o.value === codigo).length === 0) {
+            $select.append($('<option></option>').val(codigo).text(`${nombre ?? codigo} (inactiva)`));
+        }
+        $select.val(codigo ?? '');
+    }
+
     function inicializarDetalle() {
         lineasLocales = [];
         lineasRemotas = [];
@@ -98,7 +125,7 @@ $(function () {
         actualizarComboSerieDfct(lista);
 
         if (lista.length === 0) {
-            $tbody.html('<tr><td colspan="8" class="text-center text-muted">Sin líneas de detalle para este subtipo</td></tr>');
+            $tbody.html(`<tr><td colspan="${detalleVariasSucursales() ? 9 : 8}" class="text-center text-muted">Sin líneas de detalle para este subtipo</td></tr>`);
             return;
         }
 
@@ -110,6 +137,9 @@ $(function () {
             const iniNumero = linea.iniNumero ?? linea.IniNumero;
             const finNumero = linea.finNumero ?? linea.FinNumero;
             const bloqueado = linea.bloqueado ?? linea.Bloqueado;
+            const sucursal = tipoSerie === 'D'
+                ? (linea.nombreSucursal ?? linea.NombreSucursal ?? linea.codSucursal ?? linea.CodSucursal ?? 'Compartida')
+                : '';
             const estaBloqueada = bloqueado === 'S';
             const clave = esEdicionDetalle() ? serie : linea._id;
             // En edición las líneas se guardan en vivo contra la API: editar requiere Actualizar y eliminar requiere Eliminar.
@@ -121,6 +151,7 @@ $(function () {
                     <td>${nombreSerie ?? ''}</td>
                     <td>${subTipoDoc ?? ''}</td>
                     <td>${tipoSerie ?? ''}</td>
+                    ${detalleVariasSucursales() ? `<td>${sucursal}</td>` : ''}
                     <td>${iniNumero ?? ''}</td>
                     <td>${finNumero ?? ''}</td>
                     <td>${estaBloqueada ? 'Sí' : 'No'}</td>
@@ -174,6 +205,8 @@ $(function () {
         $('#detNombreSerie').val('');
         $('#detSubTipoDoc').val($('#SubTipoDoc').val());
         $('#detTipoSerie').val('');
+        $('#selectSucursalSerie').val('');
+        actualizarSucursalSerie();
         $('#detIniNumero').val('');
         $('#detSigNumero').val('');
         $('#detFinNumero').val('');
@@ -204,6 +237,8 @@ $(function () {
         pintarDetalle();
     });
 
+    $(document).on('change', '#detTipoSerie', actualizarSucursalSerie);
+
     $(document).on('click', '#btnCancelarLinea', function () {
         $('#panelLineaDetalle').addClass('d-none');
     });
@@ -225,6 +260,8 @@ $(function () {
         $('#detNombreSerie').val(linea.nombreSerie ?? linea.NombreSerie ?? '');
         $('#detSubTipoDoc').val($('#SubTipoDoc').val());
         $('#detTipoSerie').val(linea.tipoSerie ?? linea.TipoSerie ?? '');
+        seleccionarSucursalSerie(linea.codSucursal ?? linea.CodSucursal ?? '', linea.nombreSucursal ?? linea.NombreSucursal);
+        actualizarSucursalSerie();
         $('#detIniNumero').val(linea.iniNumero ?? linea.IniNumero ?? '');
         $('#detSigNumero').val(linea.sigNumero ?? linea.SigNumero ?? '');
         $('#detFinNumero').val(linea.finNumero ?? linea.FinNumero ?? '');

@@ -1,5 +1,6 @@
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.Mvc.Rendering;
 using Web.ApiClient.Clientes;
 using Web.ApiClient.Dtos.NumeracionDocumento;
 using Web.ApiClient.Dtos.NumeracionDocumentoDet;
@@ -12,15 +13,25 @@ namespace Web.UI.Controllers
     {
         private readonly INumeracionDocumentoApiClient _numeraciones;
         private readonly INumeracionDocumentoDetApiClient _detalles;
+        private readonly ISucursalApiClient _sucursales;
 
-        public NumeracionDocumentoController(INumeracionDocumentoApiClient numeraciones, INumeracionDocumentoDetApiClient detalles)
+        public NumeracionDocumentoController(
+            INumeracionDocumentoApiClient numeraciones,
+            INumeracionDocumentoDetApiClient detalles,
+            ISucursalApiClient sucursales)
         {
             _numeraciones = numeraciones;
             _detalles = detalles;
+            _sucursales = sucursales;
         }
 
         [RequierePermiso("NumeracionDocumento", Accion.Ver)]
-        public IActionResult Index() => View();
+        public async Task<IActionResult> Index()
+        {
+            // La columna Sucursal solo se muestra cuando el negocio tiene más de una sucursal activa.
+            ViewBag.MuestraSucursal = (await ObtenerSucursalesActivasAsync()).Count > 1;
+            return View();
+        }
 
         [HttpGet]
         [RequierePermiso("NumeracionDocumento", Accion.Ver)]
@@ -52,7 +63,9 @@ namespace Web.UI.Controllers
                     nombreSerieDefecto = serieDefecto?.NombreSerie,
                     iniNumero = serieDefecto?.IniNumero,
                     sigNumero = serieDefecto?.SigNumero,
-                    finNumero = serieDefecto?.FinNumero
+                    finNumero = serieDefecto?.FinNumero,
+                    tipoSerieDefecto = serieDefecto?.TipoSerie,
+                    nombreSucursal = serieDefecto?.NombreSucursal
                 };
             }).ToList();
 
@@ -69,6 +82,12 @@ namespace Web.UI.Controllers
 
             ViewBag.EsEdicion = true;
             ViewBag.ClaveNumeracion = codigo;
+
+            // El selector de sucursal del panel de series solo ofrece las activas; si la sucursal actual de una
+            // serie está inactiva, numeracionDocumento.js la agrega al editar para no perderla al guardar.
+            var sucursales = await ObtenerSucursalesActivasAsync();
+            ViewBag.Sucursales = new SelectList(sucursales, "Codigo", "Nombre");
+            ViewBag.MuestraSucursal = sucursales.Count > 1;
 
             var dto = new NumeracionDocumentoCrearDTO
             {
@@ -116,6 +135,9 @@ namespace Web.UI.Controllers
         [RequierePermiso("NumeracionDocumento", Accion.Agregar)]
         public async Task<IActionResult> CrearLinea([FromBody] NumeracionDocumentoDetCrearDTO dto)
         {
+            // Solo las series de documento pueden pertenecer a una sucursal.
+            if (dto.TipoSerie != "D") dto.CodSucursal = null;
+
             var respuesta = await _detalles.InsertarAsync(dto);
             return Json(respuesta);
         }
@@ -132,6 +154,10 @@ namespace Web.UI.Controllers
 
             dto.Bloqueado = actual.Dato.Bloqueado;
 
+            // La API reemplaza la sucursal con lo recibido: el formulario envía siempre la actual.
+            // Solo las series de documento pueden pertenecer a una sucursal.
+            if (dto.TipoSerie != "D") dto.CodSucursal = null;
+
             var respuesta = await _detalles.ActualizarAsync(serie, dto);
             return Json(respuesta);
         }
@@ -143,6 +169,14 @@ namespace Web.UI.Controllers
         {
             var respuesta = await _detalles.EliminarAsync(serie);
             return Json(respuesta);
+        }
+
+        private async Task<List<Web.ApiClient.Dtos.Sucursal.SucursalSelectorDTO>> ObtenerSucursalesActivasAsync()
+        {
+            var respuesta = await _sucursales.ObtenerSelectorAsync();
+            return respuesta.Resultado && respuesta.Dato is not null
+                ? respuesta.Dato.ToList()
+                : new List<Web.ApiClient.Dtos.Sucursal.SucursalSelectorDTO>();
         }
     }
 }

@@ -3,6 +3,7 @@ using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.Rendering;
 using Web.ApiClient.Clientes;
 using Web.ApiClient.Dtos.Almacen;
+using Web.ApiClient.Dtos.Sucursal;
 using Web.UI.Authorization;
 
 namespace Web.UI.Controllers
@@ -14,21 +15,29 @@ namespace Web.UI.Controllers
         private readonly IPaisApiClient _paises;
         private readonly IDepartamentoApiClient _departamentos;
         private readonly IMunicipioApiClient _municipios;
+        private readonly ISucursalApiClient _sucursales;
 
         public AlmacenesController(
             IAlmacenApiClient almacenes,
             IPaisApiClient paises,
             IDepartamentoApiClient departamentos,
-            IMunicipioApiClient municipios)
+            IMunicipioApiClient municipios,
+            ISucursalApiClient sucursales)
         {
             _almacenes = almacenes;
             _paises = paises;
             _departamentos = departamentos;
             _municipios = municipios;
+            _sucursales = sucursales;
         }
 
         [RequierePermiso("Almacenes", Accion.Ver)]
-        public IActionResult Index() => View();
+        public async Task<IActionResult> Index()
+        {
+            // La columna Sucursal solo se muestra cuando el negocio tiene más de una sucursal activa.
+            ViewBag.MuestraSucursal = (await ObtenerSucursalesActivasAsync()).Count > 1;
+            return View();
+        }
 
         [HttpGet]
         [RequierePermiso("Almacenes", Accion.Ver)]
@@ -44,7 +53,9 @@ namespace Web.UI.Controllers
         {
             await CargarUbicacionesAsync();
             ViewBag.EsEdicion = false;
-            return PartialView("_Form", new AlmacenCrearDTO { Activo = "S" });
+            var nuevo = new AlmacenCrearDTO { Activo = "S" };
+            await CargarSucursalesAsync(nuevo, null);
+            return PartialView("_Form", nuevo);
         }
 
         [HttpGet]
@@ -67,8 +78,10 @@ namespace Web.UI.Controllers
                 CodigoPostal = respuesta.Dato.CodigoPostal,
                 Pais = respuesta.Dato.Pais,
                 Municipio = respuesta.Dato.Municipio,
-                Departamento = respuesta.Dato.Departamento
+                Departamento = respuesta.Dato.Departamento,
+                CodSucursal = respuesta.Dato.CodSucursal
             };
+            await CargarSucursalesAsync(dto, respuesta.Dato.NombreSucursal);
 
             return PartialView("_Form", dto);
         }
@@ -101,6 +114,7 @@ namespace Web.UI.Controllers
                 Pais = dto.Pais,
                 Municipio = dto.Municipio,
                 Departamento = dto.Departamento,
+                CodSucursal = dto.CodSucursal,
                 Bloqueado = actual.Dato.Bloqueado
             };
 
@@ -115,6 +129,40 @@ namespace Web.UI.Controllers
         {
             var respuesta = await _almacenes.EliminarAsync(codigo);
             return Json(respuesta);
+        }
+
+        private async Task<List<SucursalSelectorDTO>> ObtenerSucursalesActivasAsync()
+        {
+            var respuesta = await _sucursales.ObtenerSelectorAsync();
+            return respuesta.Resultado && respuesta.Dato is not null
+                ? respuesta.Dato.ToList()
+                : new List<SucursalSelectorDTO>();
+        }
+
+        /// <summary>
+        /// Arma la lista de sucursales del formulario. Con una sola sucursal activa el formulario no muestra
+        /// el selector: la sucursal viaja oculta y preseleccionada (ViewBag.SucursalUnica).
+        /// </summary>
+        private async Task CargarSucursalesAsync(AlmacenCrearDTO dto, string? nombreActual)
+        {
+            var sucursales = await ObtenerSucursalesActivasAsync();
+
+            // La sucursal actual puede estar inactiva (el selector solo trae activas): se agrega para que
+            // el formulario la conserve; el PUT de la API reemplaza la sucursal con lo que reciba.
+            if (!string.IsNullOrEmpty(dto.CodSucursal) && sucursales.All(s => s.Codigo != dto.CodSucursal))
+            {
+                sucursales.Add(new SucursalSelectorDTO
+                {
+                    Codigo = dto.CodSucursal,
+                    Nombre = $"{nombreActual ?? dto.CodSucursal} (inactiva)"
+                });
+            }
+
+            if (sucursales.Count == 1 && string.IsNullOrEmpty(dto.CodSucursal))
+                dto.CodSucursal = sucursales[0].Codigo;
+
+            ViewBag.Sucursales = new SelectList(sucursales, "Codigo", "Nombre");
+            ViewBag.SucursalUnica = sucursales.Count == 1;
         }
 
         private async Task CargarUbicacionesAsync()
