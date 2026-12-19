@@ -1,6 +1,7 @@
 $(function () {
     const datosPermisosEl = document.getElementById('datosPermisosNumeracionDocumento');
     const permisos = datosPermisosEl ? JSON.parse(datosPermisosEl.textContent) : { actualizar: true, eliminar: true };
+    const escapar = v => $('<div>').text(v ?? '').html().replace(/"/g, '&quot;');
     // La columna y el selector de sucursal solo se muestran cuando hay más de una sucursal activa (data- de la tabla).
     const hayVariasSucursales = String($('#tblNumeracionDocumento').data('varias-sucursales')) === 'true';
     const tabla = $('#tblNumeracionDocumento').DataTable({
@@ -8,7 +9,7 @@ $(function () {
         columns: [
             { data: 'docAlias', render: d => d ?? '' },
             { data: 'nombreSerieDefecto', render: d => d ?? '' },
-            ...(hayVariasSucursales ? [{ data: 'nombreSucursal', render: (d, type, row) => row.tipoSerieDefecto === 'D' ? (d ?? 'Compartida') : '' }] : []),
+            ...(hayVariasSucursales ? [{ data: 'nombreSucursal', render: (d, type, row) => row.tipoSerieDefecto === 'D' ? (type === 'display' ? escapar(d ?? 'Compartida') : (d ?? 'Compartida')) : '' }] : []),
             { data: 'iniNumero', render: d => d ?? '' },
             { data: 'sigNumero', render: d => d ?? '' },
             { data: 'finNumero', render: d => d ?? '' },
@@ -151,7 +152,7 @@ $(function () {
                     <td>${nombreSerie ?? ''}</td>
                     <td>${subTipoDoc ?? ''}</td>
                     <td>${tipoSerie ?? ''}</td>
-                    ${detalleVariasSucursales() ? `<td>${sucursal}</td>` : ''}
+                    ${detalleVariasSucursales() ? `<td>${escapar(sucursal)}</td>` : ''}
                     <td>${iniNumero ?? ''}</td>
                     <td>${finNumero ?? ''}</td>
                     <td>${estaBloqueada ? 'Sí' : 'No'}</td>

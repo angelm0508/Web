@@ -1,6 +1,7 @@
 $(function () {
     const datosPermisosEl = document.getElementById('datosPermisosAlmacenes');
     const permisos = datosPermisosEl ? JSON.parse(datosPermisosEl.textContent) : { actualizar: true, eliminar: true };
+    const escapar = v => $('<div>').text(v ?? '').html().replace(/"/g, '&quot;');
     // La columna Sucursal solo existe cuando el negocio tiene más de una sucursal activa (data- de la tabla).
     const hayVariasSucursales = String($('#tblAlmacenes').data('varias-sucursales')) === 'true';
     const tabla = $('#tblAlmacenes').DataTable({
@@ -8,7 +9,7 @@ $(function () {
         columns: [
             { data: 'codigo' },
             { data: 'nombre' },
-            ...(hayVariasSucursales ? [{ data: 'nombreSucursal', render: d => d ?? '' }] : []),
+            ...(hayVariasSucursales ? [{ data: 'nombreSucursal', render: (d, t) => t === 'display' ? escapar(d) : (d ?? '') }] : []),
             { data: 'pais' },
             { data: 'municipio' },
             { data: 'activo', render: d => d === 'S' ? '<span class="badge text-bg-success">Sí</span>' : '<span class="badge text-bg-secondary">No</span>' },
