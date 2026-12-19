@@ -2,7 +2,7 @@
 @* Lo completa wwwroot/js/sucursal-documento.js. Con una sola sucursal activa se oculta entero.
    Al crear, el select (name="CodSucursal") viaja con el resto del formulario; al editar la sucursal es fija: solo se muestra
    (el JS destapa el grupo solo si hay varias sucursales activas). *@
-<div class="col-md-3 d-none" data-grupo-sucursal-documento>
+<div class="@Model.Clase d-none" data-grupo-sucursal-documento>
     <label class="form-label" for="CodSucursal">Sucursal</label>
     @if (Model.EsEdicion)
     {
