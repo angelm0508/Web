@@ -62,13 +62,22 @@
         $grupo.removeClass('d-none');
 
         const $serie = serieDelFormulario($select);
+        // true mientras el valor del select viene de una serie con sucursal (no lo eligió el usuario).
+        let valorDeSerie = false;
         function aplicarSerie() {
             const deSerie = sucursalDeSerie($serie);
             if (deSerie) {
                 $select.val(deSerie).prop('disabled', true);
+                valorDeSerie = true;
             } else {
                 $select.prop('disabled', false);
-                if (!$select.val() && previo) $select.val(previo);
+                if (valorDeSerie) {
+                    // Venía fijo por la serie anterior: se restaura la sucursal inicial (la del documento base) o queda vacío.
+                    $select.val(previo || '');
+                    valorDeSerie = false;
+                } else if (!$select.val() && previo) {
+                    $select.val(previo);
+                }
             }
             avisar($select.val() || '');
         }
