@@ -672,8 +672,9 @@ $(function () { App.seleccionarMonedaUnica(document); });
 
 // Ventana «Lista de socios de negocio» (como SAP B1): tabla filtrable de clientes o proveedores que se abre sobre el
 // formulario de un documento. Se dibuja DENTRO del .modal del formulario y no como un segundo modal de Bootstrap:
-// el bloqueo de foco del primer modal le quitaría el teclado al buscador. Esc cierra solo la lista.
-// opciones: { modal: jQuery del .modal del formulario, endpoint: URL de BuscarSocios (responde Respuesta<T[]>),
+// el bloqueo de foco del primer modal le quitaría el teclado al buscador. En las pantallas de página completa (Pagos
+// recibidos/efectuados, sin .modal) se dibuja dentro de <body>. Esc cierra solo la lista.
+// opciones: { modal: jQuery del .modal del formulario (o de <body> si la pantalla no es un modal), endpoint: URL de BuscarSocios (responde Respuesta<T[]>),
 //             urlNuevo: URL de «Socios de negocio → Crear» o null (sin botón «Nuevo»), onElegir: socio => void,
 //             devolverFoco: jQuery del botón que abrió la lista (recupera el foco al cerrarla) }
 App.selectorSocios = function (opciones) {
@@ -812,7 +813,8 @@ App.selectorSocios = function (opciones) {
             elegir();
         }
     });
-    $modal.on('hide.bs.modal.selectorSocios', () => cerrar(false));
+    // Solo si el anfitrión es un modal: en <body> el evento burbujearía desde cualquier otro modal de la página.
+    if ($modal.is('.modal')) $modal.on('hide.bs.modal.selectorSocios', () => cerrar(false));
 
     $modal.append($capa);
     $buscar.trigger('focus');
@@ -829,8 +831,9 @@ $(document).on('click', '.btn-lista-socios', function () {
     if (!buscador || $texto.prop('readonly') || $texto.prop('disabled')) return;
     // Texto escrito sin elegir opción: se descarta para que el blur del campo no le quite el foco a la lista.
     if ($texto.val() !== '' && !$('#CodigoSn').val()) buscador.establecer(null);
+    const $modal = $boton.closest('.modal');
     App.selectorSocios({
-        modal: $boton.closest('.modal'),
+        modal: $modal.length ? $modal : $('body'),
         endpoint: $boton.data('endpoint'),
         urlNuevo: $boton.data('puede-crear') ? $boton.data('url-nuevo') : null,
         onElegir: socio => buscador.establecer(socio),
