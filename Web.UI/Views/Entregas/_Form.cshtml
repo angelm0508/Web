@@ -103,28 +103,6 @@
             @await Html.PartialAsync("_EmpleadoDocumento", new EmpleadoDocumentoVm("entregas", (int?)ViewBag.EntryActual, Model.CodigoEmpleado, Model.NombreEmpleado, esEdicion,
                 (Model.Cancelado ?? "N") != "S" && Model.EstadoDoc != "C", User.TienePermiso("Entregas", Accion.Actualizar)))
             @await Html.PartialAsync("_SucursalDocumento", new SucursalDocumentoVm(Model.CodSucursal, Model.NombreSucursal, esEdicion))
-
-            <div class="col-md-3">
-                <label asp-for="PrctjeDesc" class="form-label">% Descuento</label>
-                <input asp-for="PrctjeDesc" type="number" step="0.01" class="form-control" readonly="@esEdicion" />
-            </div>
-            <div class="col-md-3">
-                <label class="form-label">Total bruto</label>
-                <input id="TotalBruto" class="form-control" value="@Model.TotalBruto" disabled />
-            </div>
-            <div class="col-md-3">
-                <label class="form-label">Total impuesto</label>
-                <input id="TotalImp" class="form-control" value="@Model.TotalImp" disabled />
-            </div>
-            <div class="col-md-3">
-                <label class="form-label">Total documento</label>
-                <input id="TotalDoc" class="form-control" value="@Model.TotalDoc" disabled />
-            </div>
-
-            <div class="col-12">
-                <label asp-for="Comentario" class="form-label"></label>
-                <textarea asp-for="Comentario" class="form-control" rows="2"></textarea>
-            </div>
         </div>
     </form>
 
@@ -246,6 +224,30 @@
                 <button type="button" class="btn btn-sm btn-primary" id="btnGuardarLinea">Guardar línea</button>
             </div>
         </form>
+    </div>
+
+    <div class="row g-3 mb-3">
+        <div class="col-md-3">
+            <label asp-for="PrctjeDesc" class="form-label">% Descuento</label>
+            <input asp-for="PrctjeDesc" form="formEntrega" type="number" step="0.01" class="form-control" readonly="@esEdicion" />
+        </div>
+        <div class="col-md-3">
+            <label class="form-label">Total bruto</label>
+            <input id="TotalBruto" class="form-control" value="@Model.TotalBruto" disabled />
+        </div>
+        <div class="col-md-3">
+            <label class="form-label">Total impuesto</label>
+            <input id="TotalImp" class="form-control" value="@Model.TotalImp" disabled />
+        </div>
+        <div class="col-md-3">
+            <label class="form-label">Total documento</label>
+            <input id="TotalDoc" class="form-control" value="@Model.TotalDoc" disabled />
+        </div>
+
+        <div class="col-12">
+            <label asp-for="Comentario" class="form-label"></label>
+            <textarea asp-for="Comentario" form="formEntrega" class="form-control" rows="2"></textarea>
+        </div>
     </div>
 
     @if (ViewBag.CreditoDatos is string creditoDatos)
