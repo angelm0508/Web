@@ -70,12 +70,21 @@ $(function () {
         recargarTabla();
     });
 
+    // El formulario de edición tiene pestañas (General, Precios, Inventario): si un error quedó en una pestaña oculta, se abre esa.
+    function mostrarPestanaConError() {
+        const $panel = $('#formArticulo .tab-pane').has('.is-invalid').first();
+        if ($panel.length === 0 || $panel.hasClass('active')) return;
+        const boton = document.querySelector(`#pestanasArticulo [data-bs-target='#${$panel.attr('id')}']`);
+        if (boton) bootstrap.Tab.getOrCreateInstance(boton).show();
+    }
+
     $(document).on('click', '#btnGuardarArticulo', async function () {
         const codigo = $(this).data('codigo');
         const datos = aplicarCamposPos(App.recolectarFormulario('#formArticulo'), '#formArticulo');
 
         // Primero se validan las filas de inventario por almacén: si hay errores no se guarda nada.
         if (!ArticuloAlmacenes.validar()) {
+            mostrarPestanaConError(); // las filas con errores están en la pestaña Inventario, que puede estar oculta
             App.mostrarError('Revisa los datos de inventario por almacén: hay filas con errores.');
             return;
         }

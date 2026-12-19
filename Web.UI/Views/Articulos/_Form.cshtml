@@ -26,113 +26,135 @@
     <form id="formArticulo" novalidate>
         <div asp-validation-summary="ModelOnly" class="alert alert-danger py-2 px-3 small"></div>
 
-        <div class="row g-3">
-            <div class="col-md-6">
-                <label class="form-label">Serie</label>
-                <input class="form-control" value="@ViewBag.NombreSerieActual" disabled />
-            </div>
-            <div class="col-md-6">
-                <label asp-for="Codigo" class="form-label"></label>
-                <input asp-for="Codigo" class="form-control" readonly />
-            </div>
-            <div class="col-md-8">
-                <label asp-for="Nombre" class="form-label"></label>
-                <input asp-for="Nombre" class="form-control" />
-            </div>
-            <div class="col-md-4">
-                <label for="ArticuloInventario" class="form-label">Tipo</label>
-                <select asp-for="ArticuloInventario" class="form-select">
-                    <option value="S">Artículo (con inventario)</option>
-                    <option value="N">Servicio / mano de obra</option>
-                </select>
-                <span class="form-text">Un servicio no mueve inventario. Cambiar el tipo no ajusta las existencias ya registradas.</span>
-            </div>
+        <ul class="nav nav-tabs mb-3" id="pestanasArticulo">
+            <li class="nav-item"><button class="nav-link active" data-bs-toggle="tab" data-bs-target="#tabArtGeneral" type="button">General</button></li>
+            <li class="nav-item"><button class="nav-link" data-bs-toggle="tab" data-bs-target="#tabArtPrecios" type="button">Precios</button></li>
+            <li class="nav-item"><button class="nav-link" data-bs-toggle="tab" data-bs-target="#tabArtInventario" type="button">Inventario</button></li>
+        </ul>
 
-            <div class="col-md-6">
-                <label asp-for="FabricanteEntry" class="form-label"></label>
-                <select asp-for="FabricanteEntry" class="form-select" asp-items="ViewBag.Fabricantes">
-                </select>
-            </div>
-            <div class="col-md-6">
-                <label asp-for="CodigoGrupo" class="form-label"></label>
-                <select asp-for="CodigoGrupo" class="form-select" asp-items="ViewBag.Grupos">
-                </select>
-            </div>
-            <div class="col-md-6">
-                <label asp-for="CodigoGrpUnidadMedida" class="form-label"></label>
-                <select asp-for="CodigoGrpUnidadMedida" class="form-select" asp-items="ViewBag.GruposMedida">
-                </select>
-            </div>
-            <div class="col-md-6 position-relative">
-                <label asp-for="AlmacenDefecto" class="form-label"></label>
-                <input type="text" id="almacenDefectoTexto" class="form-control" placeholder="Buscar almacén..." autocomplete="off" />
-                <input asp-for="AlmacenDefecto" type="hidden" id="AlmacenDefecto" />
-                <div class="invalid-feedback" id="almacenDefectoError">Selecciona una opción de la lista o borra el texto.</div>
-                <ul class="list-group position-absolute w-100 shadow-sm d-none" style="z-index: 1055; max-height: 220px; overflow-y: auto;" id="almacenDefectoResultados"></ul>
-            </div>
-
-            <div class="col-md-4">
-                <label asp-for="PrecioUnitario" class="form-label"></label>
-                <input asp-for="PrecioUnitario" type="number" step="0.01" class="form-control" />
-            </div>
-            <div class="col-md-4">
-                <label asp-for="Minimo" class="form-label"></label>
-                <input asp-for="Minimo" type="number" step="0.01" class="form-control" />
-            </div>
-            <div class="col-md-4">
-                <label asp-for="Maximo" class="form-label"></label>
-                <input asp-for="Maximo" type="number" step="0.01" class="form-control" />
-            </div>
-            <div class="col-md-4">
-                <label asp-for="CantDisponible" class="form-label"></label>
-                <input asp-for="CantDisponible" type="number" step="0.01" class="form-control" readonly />
-            </div>
-            <div class="col-md-4">
-                <label asp-for="Activo" class="form-label"></label>
-                <select asp-for="Activo" class="form-select">
-                    <option value="S">Sí</option>
-                    <option value="N">No</option>
-                </select>
-            </div>
-            <div class="col-md-2">
-                <label asp-for="ArticuloCompra" class="form-label"></label>
-                <select asp-for="ArticuloCompra" class="form-select">
-                    <option value="S">Sí</option>
-                    <option value="N">No</option>
-                </select>
-            </div>
-            <div class="col-md-2">
-                <label asp-for="ArticuloVenta" class="form-label"></label>
-                <select asp-for="ArticuloVenta" class="form-select">
-                    <option value="S">Sí</option>
-                    <option value="N">No</option>
-                </select>
-            </div>
-
-            <div class="col-md-6">
-                <label asp-for="CodigoBarras" class="form-label"></label>
-                <input asp-for="CodigoBarras" class="form-control" maxlength="50" autocomplete="off" />
-                <span class="form-text">Lo lee el lector de barras del POS. No puede repetirse en otro artículo.</span>
-            </div>
-            <div class="col-md-6 d-flex align-items-center">
-                <div class="form-check form-switch mt-md-3">
-                    @* La casilla no lleva "name": el valor viaja en el campo oculto como "S"/"N" (lo sincroniza articulos.js). *@
-                    <input type="checkbox" class="form-check-input" id="MostrarEnPosCheck" checked="@(Model.MostrarEnPos == "S")" />
-                    <input type="hidden" id="MostrarEnPos" name="MostrarEnPos" value="@(Model.MostrarEnPos == "S" ? "S" : "N")" />
-                    <label class="form-check-label" for="MostrarEnPosCheck">Mostrar en el POS</label>
-                    <div class="form-text">Aparece en la cuadrícula de artículos rápidos del punto de venta.</div>
+        <div class="tab-content">
+            <div class="tab-pane fade show active" id="tabArtGeneral">
+                <h2 class="h6 mb-1">Identificación</h2>
+                <p class="small text-muted mb-3">Cómo se llama y cómo se encuentra este artículo en el sistema.</p>
+                <div class="row g-3">
+                    <div class="col-md-6">
+                        <label class="form-label">Serie</label>
+                        <input class="form-control" value="@ViewBag.NombreSerieActual" disabled />
+                    </div>
+                    <div class="col-md-6">
+                        <label asp-for="Codigo" class="form-label"></label>
+                        <input asp-for="Codigo" class="form-control" readonly />
+                    </div>
+                    <div class="col-md-8">
+                        <label asp-for="Nombre" class="form-label"></label>
+                        <input asp-for="Nombre" class="form-control" />
+                    </div>
+                    <div class="col-md-4">
+                        <label for="ArticuloInventario" class="form-label">Tipo</label>
+                        <select asp-for="ArticuloInventario" class="form-select">
+                            <option value="S">Artículo (con inventario)</option>
+                            <option value="N">Servicio / mano de obra</option>
+                        </select>
+                        <span class="form-text">Un servicio no mueve inventario. Cambiar el tipo no ajusta las existencias ya registradas.</span>
+                    </div>
+                    <div class="col-md-4">
+                        <label asp-for="FabricanteEntry" class="form-label"></label>
+                        <select asp-for="FabricanteEntry" class="form-select" asp-items="ViewBag.Fabricantes">
+                        </select>
+                    </div>
+                    <div class="col-md-4">
+                        <label asp-for="CodigoGrupo" class="form-label"></label>
+                        <select asp-for="CodigoGrupo" class="form-select" asp-items="ViewBag.Grupos">
+                        </select>
+                    </div>
+                    <div class="col-md-4">
+                        <label asp-for="CodigoGrpUnidadMedida" class="form-label"></label>
+                        <select asp-for="CodigoGrpUnidadMedida" class="form-select" asp-items="ViewBag.GruposMedida">
+                        </select>
+                    </div>
+                    <div class="col-md-6">
+                        <label asp-for="CodigoBarras" class="form-label"></label>
+                        <input asp-for="CodigoBarras" class="form-control" maxlength="50" autocomplete="off" />
+                        <span class="form-text">Lo lee el lector de barras del POS. No puede repetirse en otro artículo.</span>
+                    </div>
+                    <div class="col-md-6 d-flex align-items-center">
+                        <div class="form-check form-switch mt-md-3">
+                            @* La casilla no lleva "name": el valor viaja en el campo oculto como "S"/"N" (lo sincroniza articulos.js). *@
+                            <input type="checkbox" class="form-check-input" id="MostrarEnPosCheck" checked="@(Model.MostrarEnPos == "S")" />
+                            <input type="hidden" id="MostrarEnPos" name="MostrarEnPos" value="@(Model.MostrarEnPos == "S" ? "S" : "N")" />
+                            <label class="form-check-label" for="MostrarEnPosCheck">Mostrar en el POS</label>
+                            <div class="form-text">Aparece en la cuadrícula de artículos rápidos del punto de venta.</div>
+                        </div>
+                    </div>
+                    <div class="col-12">
+                        <label asp-for="Comentarios" class="form-label"></label>
+                        <textarea asp-for="Comentarios" class="form-control" rows="2"></textarea>
+                    </div>
                 </div>
             </div>
 
-            <div class="col-12">
-                <label asp-for="Comentarios" class="form-label"></label>
-                <textarea asp-for="Comentarios" class="form-control" rows="2"></textarea>
+            <div class="tab-pane fade" id="tabArtPrecios">
+                <h2 class="h6 mb-1">Precios</h2>
+                <p class="small text-muted mb-3">Precio de venta unitario del artículo.</p>
+                <div class="row g-3">
+                    <div class="col-md-4">
+                        <label asp-for="PrecioUnitario" class="form-label"></label>
+                        <input asp-for="PrecioUnitario" type="number" step="0.01" class="form-control" />
+                    </div>
+                </div>
+            </div>
+
+            <div class="tab-pane fade" id="tabArtInventario">
+                <h2 class="h6 mb-1">Inventario</h2>
+                <p class="small text-muted mb-3">Existencias, mínimos y máximos, almacén por defecto y estado del artículo.</p>
+                <div class="row g-3">
+                    <div class="col-md-3">
+                        <label asp-for="CantDisponible" class="form-label"></label>
+                        <input asp-for="CantDisponible" type="number" step="0.01" class="form-control" readonly />
+                    </div>
+                    <div class="col-md-3">
+                        <label asp-for="Minimo" class="form-label"></label>
+                        <input asp-for="Minimo" type="number" step="0.01" class="form-control" />
+                    </div>
+                    <div class="col-md-3">
+                        <label asp-for="Maximo" class="form-label"></label>
+                        <input asp-for="Maximo" type="number" step="0.01" class="form-control" />
+                    </div>
+                    <div class="col-md-3 position-relative">
+                        <label asp-for="AlmacenDefecto" class="form-label"></label>
+                        <input type="text" id="almacenDefectoTexto" class="form-control" placeholder="Buscar almacén..." autocomplete="off" />
+                        <input asp-for="AlmacenDefecto" type="hidden" id="AlmacenDefecto" />
+                        <div class="invalid-feedback" id="almacenDefectoError">Selecciona una opción de la lista o borra el texto.</div>
+                        <ul class="list-group position-absolute w-100 shadow-sm d-none" style="z-index: 1055; max-height: 220px; overflow-y: auto;" id="almacenDefectoResultados"></ul>
+                    </div>
+                    <div class="col-md-3">
+                        <label asp-for="Activo" class="form-label"></label>
+                        <select asp-for="Activo" class="form-select">
+                            <option value="S">Sí</option>
+                            <option value="N">No</option>
+                        </select>
+                    </div>
+                    <div class="col-md-3">
+                        <label asp-for="ArticuloCompra" class="form-label"></label>
+                        <select asp-for="ArticuloCompra" class="form-select">
+                            <option value="S">Sí</option>
+                            <option value="N">No</option>
+                        </select>
+                    </div>
+                    <div class="col-md-3">
+                        <label asp-for="ArticuloVenta" class="form-label"></label>
+                        <select asp-for="ArticuloVenta" class="form-select">
+                            <option value="S">Sí</option>
+                            <option value="N">No</option>
+                        </select>
+                    </div>
+                </div>
+
+                @* Sus campos no llevan "name" (no viajan con el formulario): se guardan aparte con ArticuloAlmacenes.guardar. *@
+                <partial name="_InventarioAlmacenes" />
             </div>
         </div>
     </form>
-
-    @* Fuera del <form>: sus campos no llevan "name" y se guardan aparte con ArticuloAlmacenes.guardar. *@
-    <partial name="_InventarioAlmacenes" />
 
     @if (ViewBag.EsEdicion == true)
     {
