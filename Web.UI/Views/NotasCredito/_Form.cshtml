@@ -15,117 +15,130 @@
         <div asp-validation-summary="ModelOnly" class="alert alert-danger py-2 px-3 small"></div>
 
         <div class="row g-3">
-            @if (!esEdicion)
-            {
-                <div class="col-md-3">
-                    <label class="form-label">Serie</label>
-                    <select id="selectSerieNotaCredito" class="form-select" data-serie-defecto="@ViewBag.SerieDefecto"></select>
-                    <span class="form-text">Si eliges una serie distinta de "Manual", el número se genera solo al guardar.</span>
-                </div>
-            }
-            else
-            {
-                <div class="col-md-3">
-                    <label class="form-label">Serie</label>
-                    <input class="form-control" value="@ViewBag.NombreSerieActual" disabled />
-                </div>
-            }
-            <div class="col-md-3">
-                <label asp-for="NumDoc" class="form-label">No. documento</label>
-                <input asp-for="NumDoc" type="number" class="form-control" readonly="@esEdicion" />
-                <span asp-validation-for="NumDoc" class="text-danger small"></span>
-            </div>
-            <div class="col-md-3">
-                <label asp-for="EstadoDoc" class="form-label">Estado</label>
-                <select asp-for="EstadoDoc" class="form-select" disabled="@esEdicion">
-                    <option value="A">Abierto</option>
-                    <option value="C">Cancelado</option>
-                </select>
-            </div>
-            <div class="col-md-3">
-                <label asp-for="DocType" class="form-label">Tipo de nota</label>
-                <select asp-for="DocType" class="form-select" disabled="@esEdicion">
-                    <option value="S">Concepto</option>
-                    <option value="I">Artículos</option>
-                </select>
-            </div>
-            <div class="col-md-3" hidden>
-                <label asp-for="TipoObjeto" class="form-label">Tipo</label>
-                <input asp-for="TipoObjeto" class="form-control" readonly="@esEdicion" />
-            </div>
-
-            <div class="col-md-4 position-relative">
-                <label asp-for="CodigoSn" class="form-label">Socio de negocio</label>
-                @if (esEdicion)
-                {
-                    <input class="form-control" value="@(!string.IsNullOrEmpty(Model.NombreSn) ? $"{Model.CodigoSn} - {Model.NombreSn}" : Model.CodigoSn)" disabled />
-                    <input type="hidden" asp-for="CodigoSn" />
-                }
-                else
-                {
-                    <div class="input-group has-validation">
-                        <input type="text" id="CodigoSnTexto" class="form-control" placeholder="Buscar por código o nombre..." autocomplete="off" />
-                        @await Html.PartialAsync("_BotonListaSocios", new BotonListaSociosVm("NotasCredito", "C"))
-                        <div class="invalid-feedback" id="CodigoSnError">Selecciona una opción de la lista o borra el texto.</div>
+            @* Encabezado en dos columnas: a la izquierda el socio de negocio, a la derecha los datos del documento. *@
+            <div class="col-md-6">
+                <div class="border rounded p-3 h-100">
+                    <h6 class="mb-3">Socio de negocio</h6>
+                    <div class="row g-3">
+                        <div class="col-12 position-relative">
+                            <label asp-for="CodigoSn" class="form-label">Socio de negocio</label>
+                            @if (esEdicion)
+                            {
+                                <input class="form-control" value="@(!string.IsNullOrEmpty(Model.NombreSn) ? $"{Model.CodigoSn} - {Model.NombreSn}" : Model.CodigoSn)" disabled />
+                                <input type="hidden" asp-for="CodigoSn" />
+                            }
+                            else
+                            {
+                                <div class="input-group has-validation">
+                                    <input type="text" id="CodigoSnTexto" class="form-control" placeholder="Buscar por código o nombre..." autocomplete="off" />
+                                    @await Html.PartialAsync("_BotonListaSocios", new BotonListaSociosVm("NotasCredito", "C"))
+                                    <div class="invalid-feedback" id="CodigoSnError">Selecciona una opción de la lista o borra el texto.</div>
+                                </div>
+                                <input type="hidden" asp-for="CodigoSn" />
+                                <ul class="list-group position-absolute w-100 shadow-sm d-none" style="z-index: 1055; max-height: 220px; overflow-y: auto;" id="CodigoSnResultados"></ul>
+                            }
+                        </div>
+                        <div class="col-12">
+                            <label asp-for="NombreSn" class="form-label">Nombre</label>
+                            <input asp-for="NombreSn" class="form-control" readonly="@esEdicion" />
+                        </div>
+                        <div class="col-12">
+                            <label asp-for="Nit" class="form-label">NIT</label>
+                            <input asp-for="Nit" class="form-control" maxlength="15" autocomplete="off" readonly="@esEdicion" />
+                        </div>
+                        <div class="col-12">
+                            <label asp-for="Direccion" class="form-label"></label>
+                            <input asp-for="Direccion" class="form-control" readonly="@esEdicion" />
+                        </div>
                     </div>
-                    <input type="hidden" asp-for="CodigoSn" />
-                    <ul class="list-group position-absolute w-100 shadow-sm d-none" style="z-index: 1055; max-height: 220px; overflow-y: auto;" id="CodigoSnResultados"></ul>
-                }
-            </div>
-            <div class="col-md-4">
-                <label asp-for="NombreSn" class="form-label">Nombre</label>
-                <input asp-for="NombreSn" class="form-control" readonly="@esEdicion" />
-            </div>
-            <div class="col-md-4">
-                <label asp-for="MonedaDoc" class="form-label">Moneda</label>
-                <select asp-for="MonedaDoc" class="form-select" asp-items="ViewBag.Monedas" disabled="@esEdicion">
-                    <option value="">-- Seleccione --</option>
-                </select>
+                </div>
             </div>
 
-            @if (!esEdicion)
-            {
-                <div class="col-12" id="bloqueFacturaBase">
-                    <label class="form-label">Basado en factura o nota de débito (opcional)</label>
-                    <div class="input-group">
-                        <select id="selectFacturaBase" class="form-select" disabled>
-                            <option value="">-- Selecciona un socio para ver sus facturas --</option>
-                        </select>
-                        <button type="button" class="btn btn-outline-primary" id="btnCargarFacturaBase" disabled>Cargar</button>
-                        <button type="button" class="btn btn-outline-secondary d-none" id="btnQuitarFacturaBase">Quitar</button>
+            <div class="col-md-6">
+                <div class="border rounded p-3 h-100">
+                    <h6 class="mb-3">Documento</h6>
+                    <div class="row g-3">
+                        @if (!esEdicion)
+                        {
+                            <div class="col-md-6">
+                                <label class="form-label">Serie</label>
+                                <select id="selectSerieNotaCredito" class="form-select" data-serie-defecto="@ViewBag.SerieDefecto"></select>
+                                <span class="form-text">Si eliges una serie distinta de "Manual", el número se genera solo al guardar.</span>
+                            </div>
+                        }
+                        else
+                        {
+                            <div class="col-md-6">
+                                <label class="form-label">Serie</label>
+                                <input class="form-control" value="@ViewBag.NombreSerieActual" disabled />
+                            </div>
+                        }
+                        <div class="col-md-6">
+                            <label asp-for="NumDoc" class="form-label">No. documento</label>
+                            <input asp-for="NumDoc" type="number" class="form-control" readonly="@esEdicion" />
+                            <span asp-validation-for="NumDoc" class="text-danger small"></span>
+                        </div>
+                        <div class="col-md-6">
+                            <label asp-for="EstadoDoc" class="form-label">Estado</label>
+                            <select asp-for="EstadoDoc" class="form-select" disabled="@esEdicion">
+                                <option value="A">Abierto</option>
+                                <option value="C">Cancelado</option>
+                            </select>
+                        </div>
+                        <div class="col-md-6">
+                            <label asp-for="MonedaDoc" class="form-label">Moneda</label>
+                            <select asp-for="MonedaDoc" class="form-select" asp-items="ViewBag.Monedas" disabled="@esEdicion">
+                                <option value="">-- Seleccione --</option>
+                            </select>
+                        </div>
+                        <div class="col-md-6">
+                            <label asp-for="DocType" class="form-label">Tipo de nota</label>
+                            <select asp-for="DocType" class="form-select" disabled="@esEdicion">
+                                <option value="S">Concepto</option>
+                                <option value="I">Artículos</option>
+                            </select>
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label">Fecha documento</label>
+                            <input type="date" name="FechaDoc" id="FechaDoc" class="form-control" value="@Model.FechaDoc?.ToString("yyyy-MM-dd")" readonly="@esEdicion" />
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label">Fecha emisión</label>
+                            <input type="date" name="FechaEmision" id="FechaEmision" class="form-control" value="@Model.FechaEmision?.ToString("yyyy-MM-dd")" readonly="@esEdicion" />
+                        </div>
+                        @await Html.PartialAsync("_EmpleadoDocumento", new EmpleadoDocumentoVm("notas-credito", (int?)ViewBag.EntryActual, Model.CodigoEmpleado, Model.NombreEmpleado, esEdicion,
+                            (Model.Cancelado ?? "N") != "S" && Model.EstadoDoc != "C", User.TienePermiso("NotasCredito", Accion.Actualizar), "col-md-6"))
+                        @await Html.PartialAsync("_SucursalDocumento", new SucursalDocumentoVm(Model.CodSucursal, Model.NombreSucursal, esEdicion, "col-md-6"))
+                        @if (!esEdicion)
+                        {
+                            <div class="col-12" id="bloqueFacturaBase">
+                                <label class="form-label">Basado en factura o nota de débito (opcional)</label>
+                                <div class="input-group">
+                                    <select id="selectFacturaBase" class="form-select" disabled>
+                                        <option value="">-- Selecciona un socio para ver sus facturas --</option>
+                                    </select>
+                                    <button type="button" class="btn btn-outline-primary" id="btnCargarFacturaBase" disabled>Cargar</button>
+                                    <button type="button" class="btn btn-outline-secondary d-none" id="btnQuitarFacturaBase">Quitar</button>
+                                </div>
+                                <span class="form-text" id="textoFacturaBase">Sin factura base: puedes crear la nota libremente.</span>
+                                <div id="alertaExcedeBase" class="alert alert-warning py-2 px-3 small mt-2 d-none"></div>
+                                <input type="hidden" id="baseEntry" value="" />
+                            </div>
+                        }
+                        else if (Model.BaseTipo == 6 && Model.BaseEntry.HasValue)
+                        {
+                            <div class="col-12">
+                                <label class="form-label">Documento base</label>
+                                <input class="form-control" value="Factura o nota de débito (entrada @Model.BaseEntry)" disabled />
+                            </div>
+                        }
+                        <div class="col-md-3" hidden>
+                            <label asp-for="TipoObjeto" class="form-label">Tipo</label>
+                            <input asp-for="TipoObjeto" class="form-control" readonly="@esEdicion" />
+                        </div>
                     </div>
-                    <span class="form-text" id="textoFacturaBase">Sin factura base: puedes crear la nota libremente.</span>
-                    <div id="alertaExcedeBase" class="alert alert-warning py-2 px-3 small mt-2 d-none"></div>
-                    <input type="hidden" id="baseEntry" value="" />
                 </div>
-            }
-            else if (Model.BaseTipo == 6 && Model.BaseEntry.HasValue)
-            {
-                <div class="col-12">
-                    <label class="form-label">Documento base</label>
-                    <input class="form-control" value="Factura o nota de débito (entrada @Model.BaseEntry)" disabled />
-                </div>
-            }
-
-            <div class="col-md-4">
-                <label asp-for="Direccion" class="form-label"></label>
-                <input asp-for="Direccion" class="form-control" readonly="@esEdicion" />
             </div>
-            <div class="col-md-4">
-                <label asp-for="Nit" class="form-label">NIT</label>
-                <input asp-for="Nit" class="form-control" maxlength="15" autocomplete="off" readonly="@esEdicion" />
-            </div>
-            <div class="col-md-4">
-                <label class="form-label">Fecha documento</label>
-                <input type="date" name="FechaDoc" id="FechaDoc" class="form-control" value="@Model.FechaDoc?.ToString("yyyy-MM-dd")" readonly="@esEdicion" />
-            </div>
-            <div class="col-md-4">
-                <label class="form-label">Fecha emisión</label>
-                <input type="date" name="FechaEmision" id="FechaEmision" class="form-control" value="@Model.FechaEmision?.ToString("yyyy-MM-dd")" readonly="@esEdicion" />
-            </div>
-            @await Html.PartialAsync("_EmpleadoDocumento", new EmpleadoDocumentoVm("notas-credito", (int?)ViewBag.EntryActual, Model.CodigoEmpleado, Model.NombreEmpleado, esEdicion,
-                (Model.Cancelado ?? "N") != "S" && Model.EstadoDoc != "C", User.TienePermiso("NotasCredito", Accion.Actualizar)))
-            @await Html.PartialAsync("_SucursalDocumento", new SucursalDocumentoVm(Model.CodSucursal, Model.NombreSucursal, esEdicion))
         </div>
     </form>
 
