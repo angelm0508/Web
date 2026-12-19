@@ -128,6 +128,15 @@ $(function () {
         abrirModal(html);
     });
 
+    // Enlace desde los documentos (flecha junto al socio): /SociosNegocio?abrir=<código> abre ese socio.
+    const codigoAbrir = new URLSearchParams(window.location.search).get('abrir');
+    if (codigoAbrir) {
+        history.replaceState(null, '', window.location.pathname);
+        $.get('/SociosNegocio/FormularioEditar', { codigo: codigoAbrir })
+            .done(html => abrirModal(html))
+            .fail(() => App.mostrarError('No se encontró el socio de negocio o no tienes permiso para verlo.'));
+    }
+
     $('#tblSociosNegocio').on('click', '.btn-eliminar', async function () {
         const codigo = $(this).data('codigo');
         const confirmado = await App.confirmarEliminar(`Se eliminará el socio de negocio "${codigo}".`);

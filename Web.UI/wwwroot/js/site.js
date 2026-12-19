@@ -656,6 +656,32 @@ $(document).on('click', '.btn-copiar-a', function (e) {
     window.location.href = `${$(this).data('url')}?baseTipo=${$(this).data('tipo')}&baseEntry=${$(this).data('entry')}`;
 });
 
+// Flecha de enlace al registro maestro (como en SAP B1): abre en una pestaña nueva la pantalla del socio o del artículo con su
+// formulario de edición ya abierto (parámetro ?abrir=<código>, que atienden sociosNegocio.js y articulos.js).
+// Dos formas: con data-codigo fijo (filas de la tabla del detalle) o con data-origen, selector del campo que guarda el código
+// (se habilita o deshabilita solo cuando ese campo cambia).
+App.rutasMaestros = {
+    socio: { url: '/SociosNegocio', etiqueta: 'Ir al socio de negocio' },
+    articulo: { url: '/Articulos', etiqueta: 'Ir al artículo' }
+};
+App.enlaceMaestroHtml = function (tipo, codigo) {
+    const ruta = App.rutasMaestros[tipo];
+    if (!ruta || codigo === null || codigo === undefined || codigo === '') return '';
+    return `<button type="button" class="btn btn-link btn-sm p-0 me-1 align-baseline btn-ir-maestro" data-tipo="${tipo}" data-codigo="${$('<div>').text(codigo).html()}" title="${ruta.etiqueta}" aria-label="${ruta.etiqueta}"><i class="fa-solid fa-arrow-right text-warning" aria-hidden="true"></i></button>`;
+};
+$(document).on('click', '.btn-ir-maestro', function () {
+    const $boton = $(this);
+    const ruta = App.rutasMaestros[$boton.data('tipo')];
+    const origen = $boton.data('origen');
+    const codigo = origen ? $(origen).val() : $boton.attr('data-codigo');
+    if (!ruta || !codigo) return;
+    window.open(`${ruta.url}?abrir=${encodeURIComponent(codigo)}`, '_blank', 'noopener');
+});
+$(document).on('change', '#CodigoSn, #detCodArticulo', function () {
+    const $campo = $(this);
+    $(`.btn-ir-maestro[data-origen="#${$campo.attr('id')}"]`).prop('disabled', !$campo.val());
+});
+
 // Moneda por defecto: en un documento nuevo, si el selector de moneda esta vacio y solo hay una moneda
 // disponible, se selecciona sola. Con varias monedas no adivina. Los selects deshabilitados (documentos
 // ya creados) y los que ya traen valor (p. ej. "Copiar a") no se tocan.

@@ -47,6 +47,15 @@ $(function () {
         abrirModal(html, codigo);
     });
 
+    // Enlace desde los documentos (flecha del artículo): /Articulos?abrir=<código> abre ese artículo.
+    const codigoAbrir = new URLSearchParams(window.location.search).get('abrir');
+    if (codigoAbrir) {
+        history.replaceState(null, '', window.location.pathname);
+        $.get('/Articulos/FormularioEditar', { codigo: codigoAbrir })
+            .done(html => abrirModal(html, codigoAbrir))
+            .fail(() => App.mostrarError('No se encontró el artículo o no tienes permiso para editarlo.'));
+    }
+
     $('#tblArticulos').on('click', '.btn-eliminar', async function () {
         const codigo = $(this).data('codigo');
         const confirmado = await App.confirmarEliminar(`Se eliminará el artículo "${codigo}".`);
