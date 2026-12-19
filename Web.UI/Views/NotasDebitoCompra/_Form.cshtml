@@ -220,8 +220,11 @@
                     <div class="row g-2">
                         <div class="col-md-3 position-relative">
                             <label class="form-label">Código de artículo</label>
-                            <input type="text" id="detArtCodTexto" class="form-control" placeholder="Buscar por código..." autocomplete="off" />
-                            <div class="invalid-feedback" id="detArtCodError">Selecciona una opción de la lista o borra el texto.</div>
+                            <div class="input-group has-validation">
+                                <input type="text" id="detArtCodTexto" class="form-control" placeholder="Buscar por código..." autocomplete="off" />
+                                @await Html.PartialAsync("_BotonListaCatalogo", new BotonListaCatalogoVm("articulo", "NotasDebitoCompra"))
+                                <div class="invalid-feedback" id="detArtCodError">Selecciona una opción de la lista o borra el texto.</div>
+                            </div>
                             <ul class="list-group position-absolute w-100 shadow-sm d-none" style="z-index: 1055; max-height: 220px; overflow-y: auto;" id="detArtCodResultados"></ul>
                         </div>
                         <div class="col-md-3 position-relative">
@@ -233,9 +236,12 @@
                         </div>
                         <div class="col-md-3 position-relative">
                             <label class="form-label">Almacén</label>
-                            <input type="text" id="detCodAlmacenTexto" class="form-control" placeholder="Buscar por código o nombre..." autocomplete="off" />
+                            <div class="input-group has-validation">
+                                <input type="text" id="detCodAlmacenTexto" class="form-control" placeholder="Buscar por código o nombre..." autocomplete="off" />
+                                @await Html.PartialAsync("_BotonListaCatalogo", new BotonListaCatalogoVm("almacen", "NotasDebitoCompra"))
+                                <div class="invalid-feedback" id="detCodAlmacenError">Selecciona una opción de la lista o borra el texto.</div>
+                            </div>
                             <input type="hidden" id="detCodAlmacen" />
-                            <div class="invalid-feedback" id="detCodAlmacenError">Selecciona una opción de la lista o borra el texto.</div>
                             <ul class="list-group position-absolute w-100 shadow-sm d-none" style="z-index: 1055; max-height: 220px; overflow-y: auto;" id="detCodAlmacenResultados"></ul>
                         </div>
                         <div class="col-md-3">
@@ -254,9 +260,12 @@
                 </div>
                 <div class="col-md-4 position-relative">
                     <label class="form-label">Impuesto</label>
-                    <input type="text" id="detCodigoImpuestoTexto" class="form-control" placeholder="Buscar por nombre..." autocomplete="off" />
+                    <div class="input-group has-validation">
+                        <input type="text" id="detCodigoImpuestoTexto" class="form-control" placeholder="Buscar por nombre..." autocomplete="off" />
+                        @await Html.PartialAsync("_BotonListaCatalogo", new BotonListaCatalogoVm("impuesto", "NotasDebitoCompra"))
+                        <div class="invalid-feedback" id="detCodigoImpuestoError">Selecciona una opción de la lista o borra el texto.</div>
+                    </div>
                     <input type="hidden" id="detCodigoImpuesto" />
-                    <div class="invalid-feedback" id="detCodigoImpuestoError">Selecciona una opción de la lista o borra el texto.</div>
                     <ul class="list-group position-absolute w-100 shadow-sm d-none" style="z-index: 1055; max-height: 220px; overflow-y: auto;" id="detCodigoImpuestoResultados"></ul>
                 </div>
 

@@ -670,14 +670,19 @@ App.seleccionarMonedaUnica = function (contexto) {
 $(document).on('show.bs.modal shown.bs.modal', '.modal', function () { App.seleccionarMonedaUnica(this); });
 $(function () { App.seleccionarMonedaUnica(document); });
 
-// Ventana «Lista de socios de negocio» (como SAP B1): tabla filtrable de clientes o proveedores que se abre sobre el
-// formulario de un documento. Se dibuja DENTRO del .modal del formulario y no como un segundo modal de Bootstrap:
+// Ventana de lista filtrable (como SAP B1) que se abre sobre el formulario de un documento: socios de negocio, artículos,
+// almacenes e impuestos. Se dibuja DENTRO del .modal del formulario y no como un segundo modal de Bootstrap:
 // el bloqueo de foco del primer modal le quitaría el teclado al buscador. En las pantallas de página completa (Pagos
 // recibidos/efectuados, sin .modal) se dibuja dentro de <body>. Esc cierra solo la lista.
-// opciones: { modal: jQuery del .modal del formulario (o de <body> si la pantalla no es un modal), endpoint: URL de BuscarSocios (responde Respuesta<T[]>),
-//             urlNuevo: URL de «Socios de negocio → Crear» o null (sin botón «Nuevo»), onElegir: socio => void,
+// opciones: { modal: jQuery del .modal del formulario (o de <body> si la pantalla no es un modal),
+//             endpoint: URL de la búsqueda (responde Respuesta<T[]>; se pide con texto vacío para traer todo),
+//             parametros: objeto o función que devuelve parámetros extra de la petición (opcional),
+//             titulo: texto de la cabecera, placeholder: texto del buscador,
+//             columnas: [{ titulo, valor: item => texto, clase }] (el buscador filtra por todas las columnas),
+//             singular/plural: nombre de lo que se lista, para el resumen ("3 socios"),
+//             urlNuevo: URL del botón «Nuevo» o null (sin botón), onElegir: item => void,
 //             devolverFoco: jQuery del botón que abrió la lista (recupera el foco al cerrarla) }
-App.selectorSocios = function (opciones) {
+App.selectorLista = function (opciones) {
     const $modal = opciones.modal;
     if ($modal.length === 0 || $modal.children('.selector-socios').length > 0) return;
 
@@ -687,24 +692,23 @@ App.selectorSocios = function (opciones) {
     let activo = 0;
     let errorCarga = false;
 
-    const codigoDe = s => s.codigo ?? s.Codigo ?? '';
-    const nombreDe = s => s.nombre ?? s.Nombre ?? '';
-    const nitDe = s => s.nit ?? s.Nit ?? '';
+    const columnas = opciones.columnas;
+    const textoDe = s => columnas.map(c => c.valor(s)).join(' ');
     const escapar = t => String(t ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
     const normalizar = t => String(t ?? '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
 
     const $capa = $(`
-        <div class="selector-socios" role="dialog" aria-modal="true" aria-label="Lista de socios de negocio" tabindex="-1">
+        <div class="selector-socios" role="dialog" aria-modal="true" aria-label="${escapar(opciones.titulo)}" tabindex="-1">
             <div class="selector-socios__panel modal-content">
                 <div class="modal-header">
-                    <h5 class="modal-title">Lista de socios de negocio</h5>
+                    <h5 class="modal-title">${escapar(opciones.titulo)}</h5>
                     <button type="button" class="btn-close" data-accion="cancelar" aria-label="Cerrar"></button>
                 </div>
                 <div class="modal-body">
-                    <input type="text" class="form-control mb-2" data-campo="buscar" placeholder="Buscar por código, nombre o NIT..." autocomplete="off" />
+                    <input type="text" class="form-control mb-2" data-campo="buscar" placeholder="${escapar(opciones.placeholder)}" autocomplete="off" />
                     <div class="selector-socios__tabla">
                         <table class="table table-sm table-hover align-middle mb-0">
-                            <thead><tr><th>Código SN</th><th>Nombre SN</th><th>NIT</th></tr></thead>
+                            <thead><tr>${columnas.map(c => `<th class="${c.clase ?? ''}">${escapar(c.titulo)}</th>`).join('')}</tr></thead>
                             <tbody></tbody>
                         </table>
                     </div>
@@ -731,10 +735,10 @@ App.selectorSocios = function (opciones) {
     }
 
     function elegir() {
-        const socio = visibles[activo];
-        if (!socio) return;
+        const elegido = visibles[activo];
+        if (!elegido) return;
         cerrar();
-        opciones.onElegir(socio);
+        opciones.onElegir(elegido);
     }
 
     function marcarActivo() {
@@ -743,18 +747,18 @@ App.selectorSocios = function (opciones) {
     }
 
     function pintar(total) {
-        $cuerpo.html(visibles.map((s, i) => `<tr data-indice="${i}"><td>${escapar(codigoDe(s))}</td><td>${escapar(nombreDe(s))}</td><td>${escapar(nitDe(s))}</td></tr>`).join(''));
+        $cuerpo.html(visibles.map((s, i) => `<tr data-indice="${i}">${columnas.map(c => `<td class="${c.clase ?? ''}">${escapar(c.valor(s))}</td>`).join('')}</tr>`).join(''));
         $seleccionar.prop('disabled', visibles.length === 0);
-        $resumen.text(errorCarga ? 'No se pudo cargar la lista de socios.'
+        $resumen.text(errorCarga ? `No se pudo cargar la lista de ${opciones.plural}.`
             : total === 0 ? 'Sin resultados.'
             : total > maxFilas ? `Mostrando ${maxFilas} de ${total}; escribe para afinar la búsqueda.`
-            : `${total} socio${total === 1 ? '' : 's'}`);
+            : `${total} ${total === 1 ? opciones.singular : opciones.plural}`);
         marcarActivo();
     }
 
     function filtrar() {
         const q = normalizar($buscar.val()).trim();
-        const coincidencias = q === '' ? socios : socios.filter(s => normalizar(`${codigoDe(s)} ${nombreDe(s)} ${nitDe(s)}`).includes(q));
+        const coincidencias = q === '' ? socios : socios.filter(s => normalizar(textoDe(s)).includes(q));
         visibles = coincidencias.slice(0, maxFilas);
         activo = 0;
         pintar(coincidencias.length);
@@ -762,7 +766,8 @@ App.selectorSocios = function (opciones) {
 
     async function cargar() {
         try {
-            const r = await $.ajax({ url: opciones.endpoint, method: 'GET', data: { texto: '' }, cache: false });
+            const extra = typeof opciones.parametros === 'function' ? opciones.parametros() : (opciones.parametros ?? {});
+            const r = await $.ajax({ url: opciones.endpoint, method: 'GET', data: { texto: '', ...extra }, cache: false });
             errorCarga = !(r && r.resultado);
             socios = errorCarga ? [] : (r.dato ?? []);
         } catch (e) {
@@ -821,6 +826,52 @@ App.selectorSocios = function (opciones) {
     cargar();
 };
 
+// Ventana «Lista de socios de negocio»: columnas Código SN, Nombre SN y NIT sobre App.selectorLista.
+// opciones: { modal, endpoint (BuscarSocios), urlNuevo, onElegir: socio => void, devolverFoco }
+App.selectorSocios = function (opciones) {
+    const codigoDe = s => s.codigo ?? s.Codigo ?? '';
+    const nombreDe = s => s.nombre ?? s.Nombre ?? '';
+    const nitDe = s => s.nit ?? s.Nit ?? '';
+    App.selectorLista({
+        ...opciones,
+        titulo: 'Lista de socios de negocio',
+        placeholder: 'Buscar por código, nombre o NIT...',
+        columnas: [
+            { titulo: 'Código SN', valor: codigoDe },
+            { titulo: 'Nombre SN', valor: nombreDe },
+            { titulo: 'NIT', valor: nitDe }
+        ],
+        singular: 'socio',
+        plural: 'socios'
+    });
+};
+
+// Catálogos del detalle de los documentos (artículo, almacén e impuesto) que atiende el botón .btn-lista-catalogo.
+App.catalogosLinea = {
+    articulo: {
+        titulo: 'Lista de artículos', placeholder: 'Buscar por código o descripción...', singular: 'artículo', plural: 'artículos',
+        columnas: [
+            { titulo: 'Código', valor: a => a.codigo ?? a.Codigo ?? '' },
+            { titulo: 'Descripción', valor: a => a.nombre ?? a.Nombre ?? '' }
+        ]
+    },
+    almacen: {
+        titulo: 'Lista de almacenes', placeholder: 'Buscar por código o nombre...', singular: 'almacén', plural: 'almacenes',
+        columnas: [
+            { titulo: 'Código', valor: a => a.codigo ?? a.Codigo ?? '' },
+            { titulo: 'Nombre', valor: a => a.nombre ?? a.Nombre ?? '' }
+        ]
+    },
+    impuesto: {
+        titulo: 'Lista de impuestos', placeholder: 'Buscar por código o nombre...', singular: 'impuesto', plural: 'impuestos',
+        columnas: [
+            { titulo: 'Código', valor: i => i.codigo ?? i.Codigo ?? '' },
+            { titulo: 'Nombre', valor: i => i.nombre ?? i.Nombre ?? '' },
+            { titulo: 'Tasa %', clase: 'text-end', valor: i => String(i.tasa ?? i.Tasa ?? 0) }
+        ]
+    }
+};
+
 // Botón «Lista de socios de negocio» de los formularios de documentos (parcial Views/Shared/_BotonListaSocios.cshtml).
 // mousedown sin efecto: así el clic no le quita el foco al campo de texto del socio antes de abrir la lista.
 $(document).on('mousedown', '.btn-lista-socios', function (e) { e.preventDefault(); });
@@ -837,6 +888,30 @@ $(document).on('click', '.btn-lista-socios', function () {
         endpoint: $boton.data('endpoint'),
         urlNuevo: $boton.data('puede-crear') ? $boton.data('url-nuevo') : null,
         onElegir: socio => buscador.establecer(socio),
+        devolverFoco: $boton
+    });
+});
+
+// Botón de lista junto a «Código de artículo», «Almacén» e «Impuesto» del detalle (parcial Views/Shared/_BotonListaCatalogo.cshtml).
+// data-tipo: articulo | almacen | impuesto (App.catalogosLinea); data-para: campo de texto; data-oculto: campo con el código elegido.
+// data-con-sucursal: el almacén se lista solo de la sucursal del documento (igual que su autocompletar).
+$(document).on('mousedown', '.btn-lista-catalogo', function (e) { e.preventDefault(); });
+$(document).on('click', '.btn-lista-catalogo', function () {
+    const $boton = $(this);
+    const $texto = $($boton.data('para'));
+    const $oculto = $($boton.data('oculto'));
+    const buscador = $texto.data('autocompletar');
+    const catalogo = App.catalogosLinea[$boton.data('tipo')];
+    if (!buscador || !catalogo || $texto.prop('readonly') || $texto.prop('disabled')) return;
+    // Texto escrito sin elegir opción: se descarta para que el blur del campo no le quite el foco a la lista.
+    if ($texto.val() !== '' && !$oculto.val()) buscador.establecer(null);
+    const $modal = $boton.closest('.modal');
+    App.selectorLista({
+        ...catalogo,
+        modal: $modal.length ? $modal : $('body'),
+        endpoint: $boton.data('endpoint'),
+        parametros: () => $boton.data('con-sucursal') ? { sucursal: App.sucursalDocumento.actual() } : {},
+        onElegir: item => buscador.establecer(item),
         devolverFoco: $boton
     });
 });
