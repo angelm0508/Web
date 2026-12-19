@@ -51,6 +51,7 @@
                 <label class="form-label">Total documento</label>
                 <input id="TotalDoc" class="form-control" value="" disabled />
             </div>
+            @await Html.PartialAsync("_SucursalDocumento", new SucursalDocumentoVm(Model.CodSucursal, Model.NombreSucursal, esEdicion))
 
             <div class="col-12">
                 <label asp-for="Comentario" class="form-label">Comentario</label>

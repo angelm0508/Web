@@ -263,6 +263,8 @@ $(function () {
             NumDoc: manual ? Number($('#NumDoc').val() || 0) : 0,
             FechaDoc: $('#FechaDoc').val() || null,
             CodigoSn: $('#CodigoSn').val(),
+            // Sucursal: con una serie propia el select va deshabilitado y manda la serie; con una compartida viaja la elegida.
+            CodSucursal: $('#CodSucursal').length && !$('#CodSucursal').prop('disabled') ? ($('#CodSucursal').val() || null) : null,
             Comentario: ($('#Comentario').val() || '').trim() || null,
             Facturas: facturas,
             Medios: medios

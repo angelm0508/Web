@@ -27,7 +27,7 @@
     }
 
     function serieDelFormulario($select) {
-        return $select.closest('form, .modal-content, body').find('select[id^="selectSerie"]').first();
+        return $select.closest('form, .modal-content, body').find('select[id^="selectSerie"], select#Serie').first();
     }
 
     function sucursalDeSerie($serie) {

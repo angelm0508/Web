@@ -124,6 +124,7 @@
             </div>
             @await Html.PartialAsync("_EmpleadoDocumento", new EmpleadoDocumentoVm("notas-debito-compra", (int?)ViewBag.EntryActual, Model.CodigoEmpleado, Model.NombreEmpleado, esEdicion,
                 (Model.Cancelado ?? "N") != "S" && Model.EstadoDoc != "C", User.TienePermiso("NotasDebitoCompra", Accion.Actualizar)))
+            @await Html.PartialAsync("_SucursalDocumento", new SucursalDocumentoVm(Model.CodSucursal, Model.NombreSucursal, esEdicion))
 
             @{
                 var condicionesPago = ViewBag.CondicionesPago as IEnumerable<Web.ApiClient.Dtos.CondicionPago.CondicionPagoDTO> ?? [];

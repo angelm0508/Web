@@ -32,5 +32,7 @@ namespace Web.ApiClient.Dtos.OrdenServicio
         public decimal? TotalImp { get; set; }
         public decimal? TotalDoc { get; set; }
         public string? Comentario { get; set; }
+        public string? CodSucursal { get; set; }
+        public string? NombreSucursal { get; set; }
     }
 }

@@ -120,6 +120,7 @@
                 <label class="form-label">Fecha promesa de entrega</label>
                 <input type="date" name="FechaPromesa" id="FechaPromesa" class="form-control" value="@Model.FechaPromesa?.ToString("yyyy-MM-dd")" readonly="@cabeceraBloqueada" />
             </div>
+            @await Html.PartialAsync("_SucursalDocumento", new SucursalDocumentoVm(Model.CodSucursal, Model.NombreSucursal, esEdicion))
 
             <div class="col-md-6">
                 <label asp-for="FallaReportada" class="form-label">Falla reportada por el cliente</label>

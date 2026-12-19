@@ -125,6 +125,7 @@
             </div>
             @await Html.PartialAsync("_EmpleadoDocumento", new EmpleadoDocumentoVm("notas-credito-compra", (int?)ViewBag.EntryActual, Model.CodigoEmpleado, Model.NombreEmpleado, esEdicion,
                 (Model.Cancelado ?? "N") != "S" && Model.EstadoDoc != "C", User.TienePermiso("NotasCreditoCompra", Accion.Actualizar)))
+            @await Html.PartialAsync("_SucursalDocumento", new SucursalDocumentoVm(Model.CodSucursal, Model.NombreSucursal, esEdicion))
 
             <div class="col-md-3">
                 <label asp-for="PrctjeDesc" class="form-label">% Descuento</label>

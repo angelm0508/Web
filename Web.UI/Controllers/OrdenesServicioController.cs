@@ -151,6 +151,8 @@ namespace Web.UI.Controllers
                 FallaReportada = o.FallaReportada,
                 Diagnostico = o.Diagnostico,
                 Observaciones = o.Observaciones,
+                CodSucursal = o.CodSucursal,
+                NombreSucursal = o.NombreSucursal,
                 Comentario = o.Comentario
             };
             return PartialView("_Form", dto);
@@ -267,12 +269,12 @@ namespace Web.UI.Controllers
 
         [HttpGet]
         [RequierePermiso("OrdenesServicio", Accion.Ver)]
-        public async Task<IActionResult> BuscarAlmacenes(string texto)
+        public async Task<IActionResult> BuscarAlmacenes(string texto, string? sucursal)
         {
             var respuesta = string.IsNullOrEmpty(texto)
                 ? await _almacenes.ObtenerTodoAsync()
                 : await _almacenes.ObtenerContenganNombreAsync(texto);
-            return Json(respuesta);
+            return Json(FiltroSucursal.Almacenes(respuesta, sucursal));
         }
 
         [HttpGet]

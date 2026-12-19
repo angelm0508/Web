@@ -10,6 +10,8 @@ namespace Web.ApiClient.Dtos.EntradaMercancia
         public DateTime? FechaContab { get; set; }
         public string? Referencia { get; set; }
         public string? Comentario { get; set; }
+        public string? CodSucursal { get; set; }
+        public string? NombreSucursal { get; set; }
         public string? Cancelado { get; set; }
         public string? EstadoDoc { get; set; }
         public string? EstadoInv { get; set; }

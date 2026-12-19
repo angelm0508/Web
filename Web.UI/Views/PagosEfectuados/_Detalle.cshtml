@@ -24,6 +24,7 @@
         <div class="col-md-4"><div class="small text-muted">Fecha</div>@Model.FechaDoc?.ToString("dd/MM/yyyy")</div>
         <div class="col-md-5"><div class="small text-muted">Proveedor</div>@Model.CodigoSn - @Model.NombreSn</div>
         <div class="col-md-3"><div class="small text-muted">Total</div><strong>@Model.TotalPago.ToString("0.00")</strong></div>
+        @await Html.PartialAsync("_SucursalDocumento", new SucursalDocumentoVm(Model.CodSucursal, Model.NombreSucursal, true))
         @if (cancelado)
         {
             <div class="col-md-4"><div class="small text-muted">Cancelado el</div>@Model.FechaCancelado?.ToString("dd/MM/yyyy HH:mm")</div>

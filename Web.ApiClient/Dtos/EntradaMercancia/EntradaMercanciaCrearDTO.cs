@@ -17,6 +17,10 @@ namespace Web.ApiClient.Dtos.EntradaMercancia
         public DateTime? FechaContab { get; set; }
         public string? Referencia { get; set; }
         public string? Comentario { get; set; }
+        /// <summary>Sucursal del documento (opcional al crear: la serie o la sucursal activa única la resuelven). Fija después de guardar.</summary>
+        public string? CodSucursal { get; set; }
+        /// <summary>Solo para mostrar la sucursal guardada en el formulario; la API lo ignora.</summary>
+        public string? NombreSucursal { get; set; }
         public string? Cancelado { get; set; }
         public List<EntradaMercanciaDetalleCrearDTO> Lineas { get; set; } = new();
     }

@@ -6,6 +6,8 @@ namespace Web.ApiClient.Dtos.PagoRecibido
         public int NumDoc { get; set; }
         public DateTime? FechaDoc { get; set; }
         public string? CodigoSn { get; set; }
+        /// <summary>Sucursal del pago (opcional al crear: la serie o la sucursal activa única la resuelven). Fija después de guardar.</summary>
+        public string? CodSucursal { get; set; }
         public string? Comentario { get; set; }
         public List<PagoRecibidoFacturaCrearDTO> Facturas { get; set; } = new();
         public List<PagoRecibidoMedioCrearDTO> Medios { get; set; } = new();

@@ -88,6 +88,8 @@ namespace Web.UI.Controllers
                 FechaContab = respuesta.Dato.FechaContab,
                 Referencia = respuesta.Dato.Referencia,
                 Comentario = respuesta.Dato.Comentario,
+                CodSucursal = respuesta.Dato.CodSucursal,
+                NombreSucursal = respuesta.Dato.NombreSucursal,
                 Cancelado = respuesta.Dato.Cancelado
             };
 
@@ -167,12 +169,12 @@ namespace Web.UI.Controllers
 
         [HttpGet]
         [RequierePermiso("SalidasMercancia", Accion.Ver)]
-        public async Task<IActionResult> BuscarAlmacenes(string texto)
+        public async Task<IActionResult> BuscarAlmacenes(string texto, string? sucursal)
         {
             var respuesta = string.IsNullOrEmpty(texto)
                 ? await _almacenes.ObtenerTodoAsync()
                 : await _almacenes.ObtenerContenganNombreAsync(texto);
-            return Json(respuesta);
+            return Json(FiltroSucursal.Almacenes(respuesta, sucursal));
         }
 
         [HttpGet]

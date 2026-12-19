@@ -40,10 +40,11 @@
                 <select id="Serie" class="form-select">
                     @foreach (var s in series)
                     {
-                        <option value="@s.Serie" data-manual="@s.Manual" selected="@(serieDefecto == s.Serie)">@s.NombreSerie</option>
+                        <option value="@s.Serie" data-manual="@s.Manual" data-sucursal="@s.CodSucursal" selected="@(serieDefecto == s.Serie)">@s.NombreSerie</option>
                     }
                 </select>
             </div>
+            @await Html.PartialAsync("_SucursalDocumento", new SucursalDocumentoVm(null, null, false))
             <div class="col-md-2 d-none" id="grupoNumDoc">
                 <label for="NumDoc" class="form-label">No. de documento</label>
                 <input id="NumDoc" type="number" min="1" class="form-control" />

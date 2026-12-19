@@ -20,6 +20,8 @@ namespace Web.ApiClient.Dtos.NotaDebitoCompra
         public string? Nit { get; set; }
         public string? CodigoEmpleado { get; set; }
         public string? NombreEmpleado { get; set; }
+        public string? CodSucursal { get; set; }
+        public string? NombreSucursal { get; set; }
         public string? MonedaDoc { get; set; }
         public int? BaseTipo { get; set; }
         public int? BaseEntry { get; set; }

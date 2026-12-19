@@ -99,6 +99,7 @@ $(function () {
 
     function abrirModal(html) {
         $('#contenidoModal').html(html);
+        sucursalLinea = null;
         $('#modalFormulario').off('.autocompletar'); // limpia los listeners de la apertura anterior antes de que los buscadores registren los suyos
         new bootstrap.Modal('#modalFormulario').show();
         inicializarSerieOrden();
@@ -216,6 +217,7 @@ $(function () {
                 .val(s.serie ?? s.Serie)
                 .attr('data-manual', s.manual ?? s.Manual)
                 .attr('data-sig-numero', sigNumero ?? '')
+                .attr('data-sucursal', s.codSucursal ?? s.CodSucursal ?? '')
                 .text(s.nombreSerie ?? s.NombreSerie));
         });
 
@@ -374,6 +376,15 @@ $(function () {
     let noLineaOriginalEnEdicion = null;
     let tasaImpuestoSeleccionado = 0;
     let buscadorArticuloCod, buscadorArticuloDesc, buscadorAlmacen, buscadorImpuesto, selectorUnidad;
+
+    // Sucursal del documento: al cambiarla (no en el primer aviso) el almacén de la línea en edición puede quedar ajeno y se limpia.
+    let sucursalLinea = null;
+    $(document).on('sucursal-documento:cambio', (e, datos) => {
+        const codigo = (datos && datos.codigo) || '';
+        const cambio = sucursalLinea !== null && sucursalLinea !== codigo;
+        sucursalLinea = codigo;
+        if (cambio && buscadorAlmacen) buscadorAlmacen.establecer(null);
+    });
     let sincronizandoArticulo = false;
     let listaPrecioSocio = null;
     let tipoLineaActual = 'I';   // 'I' = insumo (inventario), 'S' = servicio: decide qué artículos ofrece el buscador y si pide almacén
@@ -436,6 +447,7 @@ $(function () {
                 texto: $('#detCodAlmacenTexto'), oculto: $('#detCodAlmacen'),
                 lista: $('#detCodAlmacenResultados'), error: $('#detCodAlmacenError'),
                 endpoint: '/OrdenesServicio/BuscarAlmacenes',
+                parametros: () => ({ sucursal: App.sucursalDocumento.actual() }),
                 obtenerCodigo: al => al.codigo ?? al.Codigo,
                 obtenerEtiqueta: al => `${al.codigo ?? al.Codigo} - ${al.nombre ?? al.Nombre}`
             });

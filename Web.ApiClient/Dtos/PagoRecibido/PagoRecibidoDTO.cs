@@ -12,6 +12,8 @@ namespace Web.ApiClient.Dtos.PagoRecibido
         public DateTime? FechaCancelado { get; set; }
         public string? CodigoSn { get; set; }
         public string? NombreSn { get; set; }
+        public string? CodSucursal { get; set; }
+        public string? NombreSucursal { get; set; }
         public decimal TotalPago { get; set; }
         public string? Comentario { get; set; }
     }
