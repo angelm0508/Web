@@ -437,6 +437,7 @@ $(function () {
         $tbody.html(lista.map(linea => {
             const noLinea = linea.noLinea ?? linea.NoLinea;
             const codArticulo = linea.codArticulo ?? linea.CodArticulo;
+            const verArticulos = $('#tblDetallePedido').data('ver-articulos') === true;
             const descripcion = linea.descripcion ?? linea.Descripcion;
             const cantidad = linea.cantidad ?? linea.Cantidad;
             const precio = linea.precio ?? linea.Precio;
@@ -446,7 +447,7 @@ $(function () {
             const clave = esEdicionDetalle() ? noLinea : linea._id;
             return `
                 <tr>
-                    <td>${codArticulo ?? ''}</td>
+                    <td>${verArticulos ? App.enlaceMaestroHtml('articulo', codArticulo) : ''}${codArticulo ?? ''}</td>
                     <td>${descripcion ?? ''}${linea._baseTexto ? `<div class="small text-muted">${linea._baseTexto}</div>` : ''}</td>
                     <td>${App.celdaUnidadLinea(linea)}</td>
                     <td>${cantidad ?? ''}</td>
@@ -469,7 +470,7 @@ $(function () {
         try {
             buscadorArticuloCod.establecer(item || null);
             buscadorArticuloDesc.establecer(item || null);
-            $('#detCodArticulo').val(item ? (item.codigo ?? item.Codigo) : '');
+            $('#detCodArticulo').val(item ? (item.codigo ?? item.Codigo) : '').trigger('change');
         } finally {
             sincronizandoArticulo = false;
         }
@@ -480,7 +481,7 @@ $(function () {
         if (sincronizandoArticulo) return; // corta la recursión de establecer()
         sincronizandoArticulo = true;
         try {
-            $('#detCodArticulo').val(a ? (a.codigo ?? a.Codigo) : '');
+            $('#detCodArticulo').val(a ? (a.codigo ?? a.Codigo) : '').trigger('change');
             if (origen !== 'cod')  buscadorArticuloCod.establecer(a || null);
             if (origen !== 'desc') buscadorArticuloDesc.establecer(a || null);
         } finally {

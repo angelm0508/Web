@@ -606,6 +606,7 @@ $(function () {
 
         $tbody.html(lista.map(linea => {
             const codArticulo = linea.codArticulo ?? linea.CodArticulo;
+            const verArticulos = $('#tblDetalleNotaCreditoCompra').data('ver-articulos') === true;
             const codAlmacen = linea.codAlmacen ?? linea.CodAlmacen;
             const descripcion = linea.descripcion ?? linea.Descripcion;
             const cantidad = linea.cantidad ?? linea.Cantidad;
@@ -618,7 +619,7 @@ $(function () {
                         <button type="button" class="btn btn-sm btn-outline-primary btn-editar-linea" data-id="${linea._id}"><i class="fa-solid fa-pen"></i></button>
                         <button type="button" class="btn btn-sm btn-outline-danger btn-eliminar-linea" data-id="${linea._id}"><i class="fa-solid fa-trash"></i></button>`;
             const celdaArticulo = art
-                ? `<td>${esc(codArticulo)}${codAlmacen ? ` <span class="text-muted small">(${esc(codAlmacen)})</span>` : ''}</td>`
+                ? `<td>${verArticulos ? App.enlaceMaestroHtml('articulo', codArticulo) : ''}${esc(codArticulo)}${codAlmacen ? ` <span class="text-muted small">(${esc(codAlmacen)})</span>` : ''}</td>`
                 : '';
             const celdaUnidad = art ? `<td>${App.celdaUnidadLinea(linea)}</td>` : '';
             return `
@@ -646,7 +647,7 @@ $(function () {
         try {
             buscadorArticuloCod.establecer(item || null);
             buscadorArticuloDesc.establecer(item || null);
-            $('#detCodArticulo').val(item ? (item.codigo ?? item.Codigo) : '');
+            $('#detCodArticulo').val(item ? (item.codigo ?? item.Codigo) : '').trigger('change');
         } finally {
             sincronizandoArticulo = false;
         }
@@ -657,7 +658,7 @@ $(function () {
         if (sincronizandoArticulo) return; // corta la recursión de establecer()
         sincronizandoArticulo = true;
         try {
-            $('#detCodArticulo').val(a ? (a.codigo ?? a.Codigo) : '');
+            $('#detCodArticulo').val(a ? (a.codigo ?? a.Codigo) : '').trigger('change');
             if (origen !== 'cod')  buscadorArticuloCod.establecer(a || null);
             if (origen !== 'desc') buscadorArticuloDesc.establecer(a || null);
         } finally {

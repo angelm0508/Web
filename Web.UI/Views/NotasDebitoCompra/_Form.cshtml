@@ -2,6 +2,9 @@
 @model Web.ApiClient.Dtos.NotaDebitoCompra.NotaDebitoCompraCrearDTO
 @{
     bool esEdicion = ViewBag.EsEdicion ?? false;
+    // Flechas de enlace al registro maestro: solo si el usuario puede abrir esa pantalla (el formulario de artículo pide Actualizar).
+    bool verSocios = User.TienePermiso("SociosNegocio", Accion.Ver);
+    bool verArticulos = User.TienePermiso("Articulos", Accion.Actualizar);
     var puedeGuardar = esEdicion ? User.TienePermiso("NotasDebitoCompra", Accion.Actualizar) : User.TienePermiso("NotasDebitoCompra", Accion.Agregar);
     var opcionesJson = new JsonSerializerOptions(JsonSerializerDefaults.Web);
 }
@@ -24,7 +27,13 @@
                             <label asp-for="CodigoSn" class="form-label">Socio de negocio</label>
                             @if (esEdicion)
                             {
-                                <input class="form-control" value="@(!string.IsNullOrEmpty(Model.NombreSn) ? $"{Model.CodigoSn} - {Model.NombreSn}" : Model.CodigoSn)" disabled />
+                                <div class="input-group">
+                                    <input class="form-control" value="@(!string.IsNullOrEmpty(Model.NombreSn) ? $"{Model.CodigoSn} - {Model.NombreSn}" : Model.CodigoSn)" disabled />
+                                    @if (verSocios && !string.IsNullOrEmpty(Model.CodigoSn))
+                                    {
+                                        <button type="button" class="btn btn-outline-secondary btn-ir-maestro" data-tipo="socio" data-origen="#CodigoSn" title="Ir al socio de negocio" aria-label="Ir al socio de negocio"><i class="fa-solid fa-arrow-right text-warning" aria-hidden="true"></i></button>
+                                    }
+                                </div>
                                 <input type="hidden" asp-for="CodigoSn" />
                             }
                             else
@@ -32,6 +41,10 @@
                                 <div class="input-group has-validation">
                                     <input type="text" id="CodigoSnTexto" class="form-control" placeholder="Buscar por código o nombre..." autocomplete="off" />
                                     @await Html.PartialAsync("_BotonListaSocios", new BotonListaSociosVm("NotasDebitoCompra", "P"))
+                                    @if (verSocios)
+                                    {
+                                        <button type="button" class="btn btn-outline-secondary btn-ir-maestro" data-tipo="socio" data-origen="#CodigoSn" disabled="@string.IsNullOrEmpty(Model.CodigoSn)" title="Ir al socio de negocio" aria-label="Ir al socio de negocio"><i class="fa-solid fa-arrow-right text-warning" aria-hidden="true"></i></button>
+                                    }
                                     <div class="invalid-feedback" id="CodigoSnError">Selecciona una opción de la lista o borra el texto.</div>
                                 </div>
                                 <input type="hidden" asp-for="CodigoSn" />
@@ -184,7 +197,7 @@
     </p>
 
     <div class="table-responsive">
-        <table id="tblDetalleNotaDebitoCompra" class="table table-sm table-hover align-middle w-100" data-entry="@ViewBag.EntryActual" data-es-edicion="@esEdicion.ToString().ToLower()">
+        <table id="tblDetalleNotaDebitoCompra" class="table table-sm table-hover align-middle w-100" data-entry="@ViewBag.EntryActual" data-es-edicion="@esEdicion.ToString().ToLower()" data-ver-articulos="@verArticulos.ToString().ToLower()">
             <thead>
                 <tr>
                     <th class="col-articulo d-none">Artículo</th>
@@ -212,6 +225,10 @@
                             <div class="input-group has-validation">
                                 <input type="text" id="detArtCodTexto" class="form-control" placeholder="Buscar por código..." autocomplete="off" />
                                 @await Html.PartialAsync("_BotonListaCatalogo", new BotonListaCatalogoVm("articulo", "NotasDebitoCompra"))
+                                @if (verArticulos)
+                                {
+                                    <button type="button" class="btn btn-outline-secondary btn-ir-maestro" data-tipo="articulo" data-origen="#detCodArticulo" disabled title="Ir al artículo" aria-label="Ir al artículo"><i class="fa-solid fa-arrow-right text-warning" aria-hidden="true"></i></button>
+                                }
                                 <div class="invalid-feedback" id="detArtCodError">Selecciona una opción de la lista o borra el texto.</div>
                             </div>
                             <ul class="list-group position-absolute w-100 shadow-sm d-none" style="z-index: 1055; max-height: 220px; overflow-y: auto;" id="detArtCodResultados"></ul>
