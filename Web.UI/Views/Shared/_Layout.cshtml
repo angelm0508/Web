@@ -7,13 +7,13 @@
     bool EsActivo(string controlador) => string.Equals(rutaActual, controlador, StringComparison.OrdinalIgnoreCase);
     bool EsActivoAccion(string controlador, string accion) => EsActivo(controlador) && string.Equals(accionActual, accion, StringComparison.OrdinalIgnoreCase);
     bool Puede(string codigoModulo) => User.TienePermiso(codigoModulo, Accion.Ver);
-    bool EsActivoInventario = new[] { "Articulos", "Fabricantes", "GruposArticulo", "UnidadesMedida", "GruposUnidadMedida", "Almacenes", "Existencias", "EntradasMercancia", "SalidasMercancia" }.Any(EsActivo);
+    bool EsActivoInventario = new[] { "Articulos", "Fabricantes", "GruposArticulo", "UnidadesMedida", "GruposUnidadMedida", "Almacenes", "Existencias", "EntradasMercancia", "SalidasMercancia", "TransferenciasStock" }.Any(EsActivo);
     bool EsActivoSociosNegocioGrupo = new[] { "SociosNegocio", "GruposSn", "ListadosPrecio", "CondicionesPago", "EstadoCuenta" }.Any(EsActivo);
     bool EsActivoVentas = new[] { "Cotizaciones", "Pedidos", "Entregas", "Facturas", "NotasDebito", "NotasCredito", "PagosRecibidos", "FormasPago" }.Any(EsActivo) || EsActivoAccion("Antiguedad", "Cobrar");
     bool EsActivoCompras = new[] { "PedidosCompra", "EntregasCompra", "FacturasCompra", "NotasDebitoCompra", "NotasCreditoCompra", "PagosEfectuados" }.Any(EsActivo) || EsActivoAccion("Antiguedad", "Pagar");
     bool EsActivoTaller = new[] { "Mecanicos", "Motocicletas", "OrdenesServicio" }.Any(EsActivo);
     bool EsActivoAdministracion = new[] { "Usuarios", "Plantillas", "Empresa", "Sucursales", "Empleados", "DepartamentosEmpleado" }.Any(EsActivo);
-    bool MuestraInventario = new[] { "Articulos", "Fabricantes", "GruposArticulo", "UnidadesMedida", "GruposUnidadMedida", "Almacenes", "Existencias", "EntradasMercancia", "SalidasMercancia" }.Any(Puede);
+    bool MuestraInventario = new[] { "Articulos", "Fabricantes", "GruposArticulo", "UnidadesMedida", "GruposUnidadMedida", "Almacenes", "Existencias", "EntradasMercancia", "SalidasMercancia", "TransferenciasStock" }.Any(Puede);
     bool MuestraSociosNegocio = new[] { "SociosNegocio", "GruposSn", "ListadosPrecio", "CondicionesPago", "EstadoCuenta" }.Any(Puede);
     bool MuestraVentas = new[] { "Cotizaciones", "Pedidos", "Entregas", "Facturas", "NotasDebito", "NotasCredito", "PagosRecibidos", "FormasPago", "AntiguedadCobrar" }.Any(Puede);
     bool MuestraCompras = new[] { "PedidosCompra", "EntregasCompra", "FacturasCompra", "NotasDebitoCompra", "NotasCreditoCompra", "PagosEfectuados", "AntiguedadPagar" }.Any(Puede);
@@ -132,6 +132,12 @@
                             {
                                 <a class="nav-link nav-sublink @(EsActivo("SalidasMercancia") ? "active" : "")" asp-controller="SalidasMercancia" asp-action="Index">
                                     <i class="fa-solid fa-arrow-right-from-bracket"></i><span>Salidas de mercancía</span>
+                                </a>
+                            }
+                            @if (Puede("TransferenciasStock"))
+                            {
+                                <a class="nav-link nav-sublink @(EsActivo("TransferenciasStock") ? "active" : "")" asp-controller="TransferenciasStock" asp-action="Index">
+                                    <i class="fa-solid fa-right-left"></i><span>Transferencias de stock</span>
                                 </a>
                             }
                         </div>

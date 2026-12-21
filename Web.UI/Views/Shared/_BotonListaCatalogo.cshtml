@@ -1,13 +1,13 @@
 @model BotonListaCatalogoVm
 @* Botón de lista (como SAP B1) junto a «Código de artículo», «Almacén» e «Impuesto» del panel de línea de los documentos.
    Lo atiende el manejador delegado de site.js (App.selectorLista). Va dentro de un .input-group, a la derecha del campo de texto.
-   El almacén se lista solo de la sucursal del documento (data-con-sucursal), igual que su autocompletar. *@
+   El almacén se lista solo de la sucursal del documento (data-con-sucursal), salvo que el formulario pida SinSucursal. *@
 <button type="button" class="btn btn-outline-secondary btn-lista-catalogo"
         title="@Model.Etiqueta" aria-label="@Model.Etiqueta"
         data-tipo="@Model.Tipo"
         data-para="@Model.Campo"
         data-oculto="@Model.CampoOculto"
         data-endpoint="@Url.Action(Model.Accion, Model.Controlador)"
-        data-con-sucursal="@(Model.Tipo == "almacen" ? "true" : "false")">
+        data-con-sucursal="@(Model.ConSucursal ? "true" : "false")">
     <i class="fa-solid fa-list" aria-hidden="true"></i>
 </button>
