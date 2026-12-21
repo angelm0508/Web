@@ -19,7 +19,7 @@ namespace Web.ApiClient.Clientes
             GetAsync<IEnumerable<TransferenciaStockLineaDTO>>($"{Recurso}/{entry}/Lineas");
 
         public Task<Respuesta<decimal>> DisponibleAsync(string articulo, string almacen) =>
-            GetAsync<decimal>($"{Recurso}/Disponible?articulo={Uri.EscapeDataString(articulo)}&almacen={Uri.EscapeDataString(almacen)}");
+            GetAsync<decimal>($"{Recurso}/Disponible?articulo={Uri.EscapeDataString(articulo ?? "")}&almacen={Uri.EscapeDataString(almacen ?? "")}");
 
         public Task<Respuesta<int>> InsertarAsync(TransferenciaStockCrearDTO dto) =>
             PostAsync<int>(Recurso, dto);
