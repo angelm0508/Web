@@ -262,6 +262,10 @@ $(function () {
         const clave = $(this).data('clave');
         if (!await App.confirmarEliminar('Se eliminará la línea de detalle seleccionada.')) return;
         lineas = lineas.filter(l => l._id !== clave);
+        if (clave === claveEnEdicion) {
+            claveEnEdicion = null;
+            $('#panelLineaDetalle').addClass('d-none');
+        }
         pintarDetalle();
     });
 
