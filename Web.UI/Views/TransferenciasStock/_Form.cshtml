@@ -6,7 +6,7 @@
     var opcionesJson = new JsonSerializerOptions(JsonSerializerDefaults.Web);
     var verArticulos = User.TienePermiso("Articulos", Accion.Actualizar);
     var puedeGuardar = !cancelado && User.TienePermiso("TransferenciasStock", esEdicion ? Accion.Actualizar : Accion.Agregar);
-    var puedeCancelar = esEdicion && !cancelado && User.TienePermiso("TransferenciasStock", Accion.Eliminar);
+    var puedeCancelar = esEdicion && !cancelado && User.TienePermiso("TransferenciasStock", Accion.Actualizar) && User.TienePermiso("TransferenciasStock", Accion.Eliminar);
 }
 
 <div class="modal-header">
