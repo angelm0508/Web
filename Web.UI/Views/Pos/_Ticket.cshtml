@@ -4,7 +4,7 @@
     // Al vender, Pagos/Pagado son lo entregado y Cambio el vuelto; al reimprimir son los medios registrados y Cambio 0.
     var reimpresion = ViewData["Reimpresion"] as bool? ?? false;
     string Dinero(decimal monto) => monto.ToString("N2", CultureInfo.InvariantCulture);
-    string Cantidad(decimal cantidad) => cantidad.ToString("0.##", CultureInfo.InvariantCulture);
+    string Cantidad(decimal cantidad) => cantidad.ToString("0.###", CultureInfo.InvariantCulture);
 }
 <div class="pos-ticket" data-factura="@Model.FacturaEntry">
     <div class="pos-ticket-centro pos-ticket-empresa">@Model.Empresa</div>

@@ -13,7 +13,8 @@
     // Puro: sin DOM ni jQuery.
     // =====================================================================================================
     const Puro = (function () {
-        const MAXIMA_CANTIDAD = 9999;
+        const MAXIMA_CANTIDAD = 9999.999;
+        const MINIMA_CANTIDAD = 0.001;         // 3 decimales: alcanza para básculas que pesan de 5 en 5 gramos
         const CANTIDAD_A_CONFIRMAR = 999;      // una cantidad tecleada mayor pide confirmación
         const MAXIMOS_DIGITOS_CANTIDAD = 5;    // más dígitos = casi seguro un código escaneado en la cantidad
         const TOPE_IMPORTE = 10000000;         // un importe de 8 o más dígitos enteros no es dinero real (escaneo)
@@ -46,11 +47,17 @@
             return redondear2(n);
         }
 
-        /** Cantidad de una línea: entero entre 1 y MAXIMA_CANTIDAD (v1 sin decimales). */
+        /**
+         * Cantidad de una línea: de MINIMA_CANTIDAD a MAXIMA_CANTIDAD con hasta 3 decimales (medio hacia arriba; acepta
+         * coma decimal). Vacío, texto, cero o negativo = 1.
+         */
         function normalizarCantidad(valor) {
-            const n = Math.floor(Number(valor));
-            if (!Number.isFinite(n) || n < 1) return 1;
-            return Math.min(n, MAXIMA_CANTIDAD);
+            const n = Number(typeof valor === 'string' ? valor.trim().replace(',', '.') : valor);
+            if (!Number.isFinite(n) || n <= 0) return 1;
+            if (n >= MAXIMA_CANTIDAD) return MAXIMA_CANTIDAD;
+            // Notación exponencial para redondear el decimal escrito (1.0005 -> 1.001) sin el ruido binario de n * 1000.
+            const redondeada = Number(Math.round(Number(`${n.toFixed(6)}e3`)) + 'e-3');
+            return Math.max(MINIMA_CANTIDAD, redondeada);
         }
 
         /**
@@ -66,7 +73,8 @@
                 return { accion: 'rechazar', cantidad: normalizarCantidad(anterior) };
             }
             const cantidad = normalizarCantidad(texto);
-            if (cantidad > CANTIDAD_A_CONFIRMAR && cantidad !== normalizarCantidad(anterior)) {
+            // Se compara la parte entera: 999.5 no pide confirmación, 1000 sí.
+            if (Math.floor(cantidad) > CANTIDAD_A_CONFIRMAR && cantidad !== normalizarCantidad(anterior)) {
                 return { accion: 'confirmar', cantidad };
             }
             return { accion: 'aplicar', cantidad };
@@ -123,6 +131,13 @@
 
         function cambiarCantidad(lineas, codigo, cantidad) {
             return (lineas || []).map(l => l.codigo === codigo ? Object.assign({}, l, { cantidad: normalizarCantidad(cantidad) }) : Object.assign({}, l));
+        }
+
+        /** Resta 1 a la cantidad; si quedara en cero o menos la línea no cambia (para quitarla se usa la X). */
+        function restarUno(lineas, codigo) {
+            const linea = (lineas || []).find(l => l.codigo === codigo);
+            if (!linea || Number(linea.cantidad) - 1 < MINIMA_CANTIDAD) return (lineas || []).map(l => Object.assign({}, l));
+            return cambiarCantidad(lineas, codigo, Number(linea.cantidad) - 1);
         }
 
         function quitarLinea(lineas, codigo) {
@@ -286,7 +301,7 @@
         }
 
         function formatoCantidad(n) {
-            return Number(n ?? 0).toLocaleString('en-US', { maximumFractionDigits: 2 });
+            return Number(n ?? 0).toLocaleString('en-US', { maximumFractionDigits: 3 });
         }
 
         /** Hora HH:mm de una fecha JSON sin zona ("2026-11-19T10:15:00"): se toma del texto para no correrla de zona. */
@@ -310,7 +325,7 @@
                 <td class="text-center">
                     <div class="pos-cantidad">
                         <button type="button" class="btn btn-outline-secondary pos-btn-cantidad pos-menos" aria-label="Restar uno">&minus;</button>
-                        <input type="number" class="form-control pos-input-cantidad" min="1" max="${MAXIMA_CANTIDAD}" step="1" value="${normalizarCantidad(linea.cantidad)}" aria-label="Cantidad">
+                        <input type="number" class="form-control pos-input-cantidad" min="${MINIMA_CANTIDAD}" max="${MAXIMA_CANTIDAD}" step="any" inputmode="decimal" value="${normalizarCantidad(linea.cantidad)}" aria-label="Cantidad">
                         <button type="button" class="btn btn-outline-secondary pos-btn-cantidad pos-mas" aria-label="Sumar uno">+</button>
                     </div>
                 </td>
@@ -364,7 +379,7 @@
             redondear2, normalizarImporte, normalizarCantidad, evaluarCantidadTecleada, calcularLinea, calcularTotales,
             LONGITUD_MAXIMA_NIT, LONGITUD_MAXIMA_NOMBRE_CLIENTE,
             esRespuestaApi, ventaIncierta, decidirEnter, precargarClienteNuevo,
-            agregarArticulo, cambiarCantidad, quitarLinea, avisoExistencias,
+            agregarArticulo, cambiarCantidad, restarUno, quitarLinea, avisoExistencias,
             evaluarCobro, componerPagos, componerSolicitud, sumarBillete, efectivoExacto,
             escaparHtml, formatoDinero, formatoCantidad, horaDe, mismoCodigo,
             htmlLinea, htmlSugerencia, htmlRapido, htmlVentaDelDia
@@ -806,7 +821,7 @@
                     })
                     .on('click', '.pos-menos', function () {
                         const codigo = codigoDeFila(this);
-                        lineas = Puro.cambiarCantidad(lineas, codigo, cantidadDe(codigo) - 1);
+                        lineas = Puro.restarUno(lineas, codigo);
                         pintar();
                     })
                     .on('click', '.pos-quitar', function () {
