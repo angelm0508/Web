@@ -2,6 +2,7 @@ using System.Net;
 using System.Net.Http.Headers;
 using System.Net.Http.Json;
 using System.Text.Json;
+using Web.ApiClient.Autenticacion;
 using Web.ApiClient.Dtos;
 using Web.ApiClient.Dtos.CreditoCliente;
 
@@ -50,6 +51,10 @@ namespace Web.ApiClient
                 return await Http.PutAsync(url, formulario);
             });
 
+        /// <summary>POST <c>application/x-www-form-urlencoded</c> (campos simples, p. ej. un texto largo que la API lee con [FromForm]).</summary>
+        protected Task<Respuesta<T>> PostFormAsync<T>(string url, IEnumerable<KeyValuePair<string, string>> campos) =>
+            EnviarAsync<T>(() => Http.PostAsync(url, new FormUrlEncodedContent(campos)));
+
         /// <summary>
         /// GET de un recurso binario (p. ej. una imagen). No lanza: <c>Ok = false</c> ante cualquier error, 404 incluido.
         /// </summary>
@@ -95,7 +100,9 @@ namespace Web.ApiClient
             {
                 using var response = await enviar();
 
-                if (response.StatusCode == HttpStatusCode.Unauthorized || response.StatusCode == HttpStatusCode.Forbidden)
+                // Con la licencia vencida (403 + X-Licencia-Codigo) el flujo sigue y se lee el mensaje del cuerpo de la API.
+                if ((response.StatusCode == HttpStatusCode.Unauthorized || response.StatusCode == HttpStatusCode.Forbidden)
+                    && !JwtAuthorizationHandler.EsLicenciaVencida(response))
                 {
                     return new TRespuesta
                     {

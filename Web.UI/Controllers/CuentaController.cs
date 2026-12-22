@@ -139,7 +139,7 @@ namespace Web.UI.Controllers
             // sus claims de autorizacion (SuperUsuario/perm), la marca de cambio de contraseña y el Id del usuario
             // (el handler escribe ClaimTypes.NameIdentifier como "nameid").
             var jwt = new JwtSecurityTokenHandler().ReadJwtToken(dato.Token);
-            claims.AddRange(jwt.Claims.Where(c => c.Type == "SuperUsuario" || c.Type == "perm" || c.Type == AuthConstants.ClaimCambiarPassword));
+            claims.AddRange(jwt.Claims.Where(c => c.Type == "SuperUsuario" || c.Type == "perm" || c.Type == AuthConstants.ClaimCambiarPassword || c.Type == AuthConstants.ClaimModulosBloqueados));
             var id = jwt.Claims.FirstOrDefault(c => c.Type == "nameid" || c.Type == ClaimTypes.NameIdentifier)?.Value;
             if (!string.IsNullOrEmpty(id))
                 claims.Add(new Claim(ClaimTypes.NameIdentifier, id));

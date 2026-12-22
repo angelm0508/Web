@@ -13,7 +13,11 @@ var builder = WebApplication.CreateBuilder(args);
 // Los formularios envían todos sus campos como texto (incluidos los numéricos, vía
 // App.recolectarFormulario); sin esto, System.Text.Json rechaza un "10.50" entre comillas
 // para una propiedad decimal/int del lado del servidor.
-builder.Services.AddControllersWithViews(options => options.Filters.Add(new CambioPasswordObligatorioFilter()))
+builder.Services.AddControllersWithViews(options =>
+    {
+        options.Filters.Add(new CambioPasswordObligatorioFilter());
+        options.Filters.Add<LicenciaVencidaFilter>();
+    })
     .AddJsonOptions(options => options.JsonSerializerOptions.NumberHandling = JsonNumberHandling.AllowReadingFromString);
 
 builder.Services.Configure<ApiSettings>(builder.Configuration.GetSection(ApiSettings.SeccionConfiguracion));
@@ -26,6 +30,8 @@ builder.Services.AddHttpContextAccessor();
 // scoped porque depende de un cliente tipado de HttpClient (IEmpresaApiClient).
 builder.Services.AddMemoryCache();
 builder.Services.AddScoped<IMarcaEmpresa, MarcaEmpresaServicio>();
+// Estado de la licencia (aviso del encabezado y filtro de licencia vencida): misma idea que la marca, caché compartida y servicio scoped.
+builder.Services.AddScoped<ILicenciaAviso, LicenciaAvisoServicio>();
 builder.Services.AddTransient<JwtAuthorizationHandler>();
 
 // Cliente de autenticación: el handler solo adjunta el JWT si hay sesión (el login sigue siendo anónimo);
@@ -157,6 +163,8 @@ builder.Services.AddHttpClient<IReporteApiClient, ReporteApiClient>(c => c.BaseA
 builder.Services.AddHttpClient<IPosApiClient, PosApiClient>(c => c.BaseAddress = new Uri(apiBaseUrl))
     .AddHttpMessageHandler<JwtAuthorizationHandler>();
 builder.Services.AddHttpClient<IEmpresaApiClient, EmpresaApiClient>(c => c.BaseAddress = new Uri(apiBaseUrl))
+    .AddHttpMessageHandler<JwtAuthorizationHandler>();
+builder.Services.AddHttpClient<ILicenciaApiClient, LicenciaApiClient>(c => c.BaseAddress = new Uri(apiBaseUrl))
     .AddHttpMessageHandler<JwtAuthorizationHandler>();
 builder.Services.AddHttpClient<ICreditoClienteApiClient, CreditoClienteApiClient>(c => c.BaseAddress = new Uri(apiBaseUrl))
     .AddHttpMessageHandler<JwtAuthorizationHandler>();
