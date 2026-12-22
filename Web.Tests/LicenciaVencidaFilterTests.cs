@@ -19,7 +19,8 @@ namespace Web.Tests
             public LicenciaEstadoDTO? Estado { get; set; }
             public int Llamadas { get; private set; }
             public Task<LicenciaEstadoDTO?> ObtenerAsync() { Llamadas++; return Task.FromResult(Estado); }
-            public void Invalidar() { }
+            public int Invalidaciones { get; private set; }
+            public void Invalidar() => Invalidaciones++;
         }
 
         private readonly AvisoFalso _aviso = new();
@@ -76,6 +77,7 @@ namespace Web.Tests
         [Theory]
         [InlineData("Licencia")]
         [InlineData("Cuenta")]
+        [InlineData("Marca")]
         public async Task LosControladoresExentos_NoSeRedirigen(string controlador)
         {
             _aviso.Estado = new LicenciaEstadoDTO { Estado = "vencida" };
@@ -155,6 +157,46 @@ namespace Web.Tests
             var (_, ejecutado) = await Ejecutar(bandera: true, resultadoDeLaAccion: new ViewResult());
 
             AssertRedirigeALicencia(ejecutado!.Result);
+        }
+
+        [Fact]
+        public async Task SiUnaLlamadaRecibioLicenciaVencida_InvalidaLaCacheDelAviso()
+        {
+            _aviso.Estado = new LicenciaEstadoDTO { Estado = "vigente" };
+
+            await Ejecutar(bandera: true, resultadoDeLaAccion: new ViewResult());
+
+            Assert.Equal(1, _aviso.Invalidaciones);
+        }
+
+        [Fact]
+        public async Task SiUnaPeticionDeScriptRecibioLicenciaVencida_TambienInvalidaLaCache()
+        {
+            _aviso.Estado = new LicenciaEstadoDTO { Estado = "vigente" };
+
+            await Ejecutar(script: true, bandera: true, resultadoDeLaAccion: new JsonResult(new { resultado = false }));
+
+            Assert.Equal(1, _aviso.Invalidaciones);
+        }
+
+        [Fact]
+        public async Task SiNingunaLlamadaRecibioLicenciaVencida_NoInvalidaLaCache()
+        {
+            _aviso.Estado = new LicenciaEstadoDTO { Estado = "vigente" };
+
+            await Ejecutar(resultadoDeLaAccion: new ViewResult());
+
+            Assert.Equal(0, _aviso.Invalidaciones);
+        }
+
+        [Fact]
+        public async Task EnUnControladorExento_NoInvalidaLaCacheAunqueHayaBandera()
+        {
+            _aviso.Estado = new LicenciaEstadoDTO { Estado = "vencida" };
+
+            await Ejecutar("Licencia", bandera: true, resultadoDeLaAccion: new ViewResult());
+
+            Assert.Equal(0, _aviso.Invalidaciones);
         }
 
         [Fact]

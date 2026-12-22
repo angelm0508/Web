@@ -1,0 +1,20 @@
+@model Web.ApiClient.Dtos.Licencia.LicenciaEstadoDTO?
+@{
+    string Dias(int n) => n == 1 ? "1 día" : $"{n} días";
+}
+@if (Model is { Estado: "gracia" })
+{
+    <div class="alert alert-warning rounded-0 border-0 border-bottom mb-0 py-2 small" role="alert" id="licenciaAviso">
+        <i class="fa-solid fa-triangle-exclamation me-1"></i>
+        Tu suscripción venció. Te quedan <strong>@Dias(Model.DiasRestantes)</strong> de gracia: renueva tu licencia para que el sistema no se bloquee.
+        <a asp-controller="Licencia" asp-action="Index" class="alert-link ms-1">Ver licencia</a>
+    </div>
+}
+else if (Model is { Estado: "prueba" })
+{
+    <div class="alert alert-info rounded-0 border-0 border-bottom mb-0 py-2 small" role="alert" id="licenciaAviso">
+        <i class="fa-solid fa-circle-info me-1"></i>
+        Período de prueba: te quedan <strong>@Dias(Model.DiasRestantes)</strong>. Captura tu clave de instalación para activar tu suscripción.
+        <a asp-controller="Licencia" asp-action="Index" class="alert-link ms-1">Ver licencia</a>
+    </div>
+}

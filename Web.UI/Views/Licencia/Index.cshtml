@@ -1,0 +1,206 @@
+@model Web.UI.Models.LicenciaPantalla
+@using Web.ApiClient.Dtos.Licencia
+@{
+    ViewData["Title"] = "Licencia";
+    var r = Model.Resumen;
+    var d = Model.Detalle;
+    string Estado(LicenciaEstadoDTO e) => e.Estado switch
+    {
+        "vigente" => "Vigente",
+        "gracia" => "En período de gracia",
+        "prueba" => "Período de prueba",
+        "vencida" => "Vencida",
+        _ => "No válida"
+    };
+    string Color(LicenciaEstadoDTO e) => e.Estado switch
+    {
+        "vigente" => "success",
+        "gracia" => "warning",
+        "prueba" => "info",
+        _ => "danger"
+    };
+    string Dias(int n) => n == 1 ? "1 día" : $"{n} días";
+    string Uso(int usados, int max) => max > 0 ? $"{usados} de {max}" : $"{usados} (sin límite)";
+    string Fecha(DateTime? f) => f is null ? "—" : f.Value.ToString("dd/MM/yyyy HH:mm") + " UTC";
+}
+
+<div class="d-flex justify-content-between align-items-center mb-3">
+    <h3 class="mb-0">Licencia</h3>
+    @if (Model.PuedeEditar)
+    {
+        <button type="button" class="btn btn-outline-primary" id="btnSincronizar"
+                disabled="@(d is null || !d.TieneClave || !d.SincronizacionConfigurada)">
+            <i class="fa-solid fa-rotate me-1"></i>Sincronizar ahora
+        </button>
+    }
+</div>
+
+@if (!string.IsNullOrEmpty(Model.Error))
+{
+    <div class="alert alert-danger d-flex flex-wrap justify-content-between align-items-center gap-2" role="alert">
+        <div>No se pudo cargar la licencia: @Model.Error</div>
+        <button type="button" class="btn btn-sm btn-outline-danger" id="btnReintentarLicencia">
+            <i class="fa-solid fa-rotate-right me-1"></i>Reintentar
+        </button>
+    </div>
+}
+
+<div id="licenciaPagina" data-puede-editar="@(Model.PuedeEditar ? "true" : "false")" data-tiene-clave="@(d?.TieneClave == true ? "true" : "false")">
+    @if (r is not null)
+    {
+        <div class="card card-modulo mb-3">
+            <div class="card-header fw-semibold">Estado</div>
+            <div class="card-body">
+                <div class="d-flex flex-wrap align-items-center gap-3 mb-2">
+                    <span class="badge text-bg-@Color(r) fs-6" id="licenciaEstado">@Estado(r)</span>
+                    @switch (r.Estado)
+                    {
+                        case "vigente":
+                            <span>Vence en <strong>@Dias(r.DiasRestantes)</strong>.</span>
+                            break;
+                        case "gracia":
+                            <span>La suscripción venció: te quedan <strong>@Dias(r.DiasRestantes)</strong> de gracia para renovar.</span>
+                            break;
+                        case "prueba":
+                            <span>Te quedan <strong>@Dias(r.DiasRestantes)</strong> de prueba, con todos los módulos y sin límites.</span>
+                            break;
+                        default:
+                            <span>El sistema está bloqueado hasta que se renueve la licencia.</span>
+                            break;
+                    }
+                </div>
+                @if (!string.IsNullOrWhiteSpace(r.Motivo))
+                {
+                    <div class="alert alert-@(Color(r)) py-2 mb-2">@r.Motivo</div>
+                }
+                @if (!Model.PuedeVer)
+                {
+                    <div class="alert alert-secondary py-2 mb-0">
+                        No tienes permiso para ver ni cambiar la licencia. Avisa al administrador del sistema para que la renueve.
+                    </div>
+                }
+                else
+                {
+                    <dl class="row mb-0">
+                        <dt class="col-sm-3">Cliente</dt><dd class="col-sm-9">@(string.IsNullOrWhiteSpace(r.Cliente) ? "—" : r.Cliente)</dd>
+                        <dt class="col-sm-3">Plan</dt><dd class="col-sm-9">@(string.IsNullOrWhiteSpace(r.Plan) ? "—" : r.Plan)</dd>
+                        <dt class="col-sm-3">Vencimiento</dt><dd class="col-sm-9">@Fecha(r.Vence)</dd>
+                    </dl>
+                }
+            </div>
+        </div>
+    }
+
+    @if (d is not null)
+    {
+        <div class="card card-modulo mb-3">
+            <div class="card-header fw-semibold">Uso y módulos</div>
+            <div class="card-body">
+                <dl class="row mb-0">
+                    <dt class="col-sm-3">Usuarios activos</dt><dd class="col-sm-9" id="licenciaUsuarios">@Uso(d.UsuariosActivos, d.MaxUsuarios)</dd>
+                    <dt class="col-sm-3">Sucursales activas</dt><dd class="col-sm-9" id="licenciaSucursales">@Uso(d.SucursalesActivas, d.MaxSucursales)</dd>
+                    <dt class="col-sm-3">Módulos incluidos</dt>
+                    <dd class="col-sm-9" id="licenciaModulos">
+                        @if (d.TodosLosModulos)
+                        {
+                            <span>Todos</span>
+                        }
+                        else if (d.Modulos.Count == 0)
+                        {
+                            <span class="text-muted">Ninguno (solo Administración)</span>
+                        }
+                        else
+                        {
+                            @foreach (var m in d.Modulos)
+                            {
+                                <span class="badge text-bg-secondary me-1">@m</span>
+                            }
+                        }
+                    </dd>
+                </dl>
+                @if (d.MaxUsuarios > 0 && d.UsuariosActivos > d.MaxUsuarios || d.MaxSucursales > 0 && d.SucursalesActivas > d.MaxSucursales)
+                {
+                    <div class="alert alert-warning py-2 mt-3 mb-0">
+                        Tienes más usuarios o sucursales activos de los que permite tu plan. No se desactiva nada, pero no podrás dar de alta ni activar más hasta que desactives alguno o amplíes tu plan.
+                    </div>
+                }
+            </div>
+        </div>
+
+        <div class="card card-modulo mb-3">
+            <div class="card-header fw-semibold">Sincronización</div>
+            <div class="card-body">
+                <dl class="row mb-0">
+                    <dt class="col-sm-3">Automática</dt>
+                    <dd class="col-sm-9">@(d.SincronizacionConfigurada ? "Configurada (al iniciar y cada 24 horas)" : "No configurada: falta la dirección del servidor de licencias en la API.")</dd>
+                    <dt class="col-sm-3">Última sincronización</dt><dd class="col-sm-9" id="licenciaUltimaSync">@Fecha(d.UltimaSincronizacion)</dd>
+                </dl>
+                @if (!string.IsNullOrWhiteSpace(d.UltimoError))
+                {
+                    <div class="alert alert-warning py-2 mt-3 mb-0" id="licenciaUltimoError">Último error: @d.UltimoError</div>
+                }
+            </div>
+        </div>
+    }
+
+    @if (Model.PuedeEditar && d is not null)
+    {
+        <div class="card card-modulo mb-3">
+            <div class="card-header fw-semibold">Clave de instalación</div>
+            <div class="card-body">
+                <p class="mb-2">
+                    @if (d.TieneClave)
+                    {
+                        <span>Clave actual: <code id="licenciaClaveActual">@d.ClaveEnmascarada</code></span>
+                    }
+                    else
+                    {
+                        <span class="text-muted">Todavía no hay clave. Pídela a tu proveedor (tiene la forma <code>GESC-XXXX-XXXX-XXXX-XXXX</code>).</span>
+                    }
+                </p>
+                <div class="row g-2 align-items-end">
+                    <div class="col-md-6">
+                        <label for="claveInstalacion" class="form-label">@(d.TieneClave ? "Cambiar la clave" : "Escribe la clave")</label>
+                        <input type="text" id="claveInstalacion" class="form-control text-uppercase" maxlength="24" autocomplete="off" placeholder="GESC-XXXX-XXXX-XXXX-XXXX" />
+                    </div>
+                    <div class="col-auto">
+                        <button type="button" class="btn btn-primary" id="btnGuardarClave">
+                            <i class="fa-solid fa-floppy-disk me-1"></i>Guardar clave
+                        </button>
+                    </div>
+                </div>
+                @if (d.TieneClave)
+                {
+                    <div class="form-text">Cambiar la clave borra la licencia guardada: habrá que sincronizar o pegar la licencia de la nueva instalación.</div>
+                }
+            </div>
+        </div>
+
+        <div class="card card-modulo mb-3">
+            <div class="card-header fw-semibold">Aplicar una licencia manualmente</div>
+            <div class="card-body">
+                <p class="text-muted small">Si el servidor no se puede sincronizar, pega aquí el texto de la licencia o selecciona el archivo <code>.lic</code> que te entregó tu proveedor.</p>
+                <div class="mb-2">
+                    <label for="textoLicencia" class="form-label">Texto de la licencia</label>
+                    <textarea id="textoLicencia" class="form-control font-monospace" rows="4" spellcheck="false"></textarea>
+                </div>
+                <div class="mb-2">
+                    <label for="archivoLicencia" class="form-label">o archivo .lic</label>
+                    <input type="file" id="archivoLicencia" class="form-control" accept=".lic,.txt" />
+                </div>
+                <button type="button" class="btn btn-primary" id="btnAplicarLicencia">
+                    <i class="fa-solid fa-file-circle-check me-1"></i>Aplicar licencia
+                </button>
+            </div>
+        </div>
+    }
+
+    @if (d is not null)
+    {
+        @await Html.PartialAsync("_Auditoria", new AuditoriaPie("licencia", "1"))
+    }
+</div>
+
+@section Scripts {
+    <script src="~/js/licencia.js" asp-append-version="true"></script>
+}

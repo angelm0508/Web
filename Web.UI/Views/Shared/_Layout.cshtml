@@ -12,7 +12,7 @@
     bool EsActivoVentas = new[] { "Cotizaciones", "Pedidos", "Entregas", "Facturas", "NotasDebito", "NotasCredito", "PagosRecibidos", "FormasPago" }.Any(EsActivo) || EsActivoAccion("Antiguedad", "Cobrar");
     bool EsActivoCompras = new[] { "PedidosCompra", "EntregasCompra", "FacturasCompra", "NotasDebitoCompra", "NotasCreditoCompra", "PagosEfectuados" }.Any(EsActivo) || EsActivoAccion("Antiguedad", "Pagar");
     bool EsActivoTaller = new[] { "Mecanicos", "Motocicletas", "OrdenesServicio" }.Any(EsActivo);
-    bool EsActivoAdministracion = new[] { "Usuarios", "Plantillas", "Empresa", "Sucursales", "Empleados", "DepartamentosEmpleado" }.Any(EsActivo);
+    bool EsActivoAdministracion = new[] { "Usuarios", "Plantillas", "Empresa", "Sucursales", "Empleados", "DepartamentosEmpleado", "Licencia" }.Any(EsActivo);
     bool MuestraInventario = new[] { "Articulos", "Fabricantes", "GruposArticulo", "UnidadesMedida", "GruposUnidadMedida", "Almacenes", "Existencias", "EntradasMercancia", "SalidasMercancia", "TransferenciasStock", "Lotes" }.Any(Puede);
     bool MuestraSociosNegocio = new[] { "SociosNegocio", "GruposSn", "ListadosPrecio", "CondicionesPago", "EstadoCuenta" }.Any(Puede);
     bool MuestraVentas = new[] { "Cotizaciones", "Pedidos", "Entregas", "Facturas", "NotasDebito", "NotasCredito", "PagosRecibidos", "FormasPago", "AntiguedadCobrar" }.Any(Puede);
@@ -20,7 +20,7 @@
     bool MuestraTaller = new[] { "Mecanicos", "Motocicletas", "OrdenesServicio" }.Any(Puede);
     bool EsActivoPos = new[] { "Pos", "PosConfiguracion" }.Any(EsActivo);
     bool MuestraPos = new[] { "Pos", "PosConfiguracion" }.Any(Puede);
-    bool MuestraAdministracion = Puede("Usuarios") || Puede("Empresa") || Puede("Sucursales") || Puede("Empleados") || Puede("DepartamentosEmpleado");
+    bool MuestraAdministracion = Puede("Usuarios") || Puede("Empresa") || Puede("Sucursales") || Puede("Empleados") || Puede("DepartamentosEmpleado") || Puede("Licencia");
     bool MuestraReportes = new[] { "ReportesVentas", "ReportesCompras", "ReportesInventario", "ReportesCobrosPagos" }.Any(Puede);
     var csrfToken = Antiforgery.GetAndStoreTokens(Context).RequestToken;
     var debeCambiarPassword = User.FindFirst(Web.ApiClient.Autenticacion.AuthConstants.ClaimCambiarPassword)?.Value == "S";
@@ -419,6 +419,12 @@
                                     <i class="fa-solid fa-sitemap"></i><span>Departamentos de empleados</span>
                                 </a>
                             }
+                            @if (Puede("Licencia"))
+                            {
+                                <a class="nav-link nav-sublink @(EsActivo("Licencia") ? "active" : "")" asp-controller="Licencia" asp-action="Index">
+                                    <i class="fa-solid fa-certificate"></i><span>Licencia</span>
+                                </a>
+                            }
                         </div>
                     }
                 </nav>
@@ -445,6 +451,7 @@
                         </form>
                     </div>
                 </header>
+                @await Component.InvokeAsync("LicenciaAviso")
 
                 <main class="content-area">
                     @RenderBody()
