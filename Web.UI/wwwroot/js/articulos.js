@@ -28,8 +28,32 @@ $(function () {
     function aplicarCamposPos(datos, selectorForm) {
         const $casilla = $(selectorForm).find('#MostrarEnPosCheck');
         if ($casilla.length > 0) datos.MostrarEnPos = $casilla.is(':checked') ? 'S' : 'N';
+        // «Manejar por lote»: mismo esquema (casilla sin "name" y valor "S"/"N"); si la casilla falta, no se toca el valor.
+        const $lote = $(selectorForm).find('#GestLoteCheck');
+        if ($lote.length > 0) datos.GestLote = $lote.is(':checked') ? 'S' : 'N';
         return datos;
     }
+
+    // «Manejar por lote»: el hidden #GestLote lleva "S"/"N". Solo aplica a artículos de inventario: con un servicio
+    // la casilla se desmarca y se deshabilita. (La API además exige existencias en cero para activarla o quitarla.)
+    $(document).on('change', '#GestLoteCheck', function () {
+        $('#GestLote').val(this.checked ? 'S' : 'N');
+    });
+
+    function aplicarGestLote() {
+        const $tipo = $('#ArticuloInventario');
+        const $check = $('#GestLoteCheck');
+        if ($tipo.length === 0 || $check.length === 0) return;
+        if ($tipo.val() !== 'S') {
+            $check.prop('checked', false).prop('disabled', true);
+            $('#GestLote').val('N');
+        } else {
+            $check.prop('disabled', false);
+        }
+    }
+    $(document).on('change', '#ArticuloInventario', aplicarGestLote);
+    $('#modalFormulario').on('shown.bs.modal.gestLote', aplicarGestLote);
+    aplicarGestLote();
 
     let buscadorAlmacenDefecto = null;
 

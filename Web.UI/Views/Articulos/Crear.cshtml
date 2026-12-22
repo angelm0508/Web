@@ -169,6 +169,15 @@
                                         <option value="N">No</option>
                                     </select>
                                 </div>
+                                <div class="col-md-3 d-flex align-items-end">
+                                    <div class="form-check mb-2">
+                                        @* La casilla no lleva "name": el valor viaja en el campo oculto como "S"/"N" (lo sincroniza articulos.js). *@
+                                        <input type="checkbox" class="form-check-input" id="GestLoteCheck" checked="@(Model.GestLote == "S")" />
+                                        <input type="hidden" id="GestLote" name="GestLote" value="@(Model.GestLote == "S" ? "S" : "N")" />
+                                        <label class="form-check-label" for="GestLoteCheck">Manejar por lote</label>
+                                        <div class="form-text">Solo con existencias en cero.</div>
+                                    </div>
+                                </div>
                             </div>
 
                             @* Datos de inventario por almacén: guardarlos exige permiso de Actualizar (además del de Agregar de la página). *@

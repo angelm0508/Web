@@ -1,3 +1,5 @@
+using Web.ApiClient.Dtos.Lote;
+
 namespace Web.ApiClient.Dtos.TransferenciaStock
 {
     public class TransferenciaStockLineaCrearDTO
@@ -8,5 +10,6 @@ namespace Web.ApiClient.Dtos.TransferenciaStock
         public string? CodAlmacenOrigen { get; set; }
         public string? CodAlmacenDestino { get; set; }
         public int? UomEntry { get; set; }
+        public List<LoteCantidadDTO>? Lotes { get; set; }
     }
 }

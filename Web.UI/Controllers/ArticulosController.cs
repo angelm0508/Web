@@ -191,7 +191,7 @@ namespace Web.UI.Controllers
                 AlmacenDefecto = dto.AlmacenDefecto,
                 NoApliDesc = dto.NoApliDesc,
                 GestNoSerie = dto.GestNoSerie,
-                GestLote = dto.GestLote,
+                GestLote = dto.GestLote ?? actual.Dato.GestLote,
                 GestPorAlmacen = dto.GestPorAlmacen,
                 Minimo = dto.Minimo,
                 Maximo = dto.Maximo,

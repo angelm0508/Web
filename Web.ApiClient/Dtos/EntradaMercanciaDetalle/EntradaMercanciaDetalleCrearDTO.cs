@@ -1,4 +1,5 @@
 using System.ComponentModel.DataAnnotations;
+using Web.ApiClient.Dtos.Lote;
 
 namespace Web.ApiClient.Dtos.EntradaMercanciaDetalle
 {
@@ -15,5 +16,6 @@ namespace Web.ApiClient.Dtos.EntradaMercanciaDetalle
         public decimal? TotalLinea { get; set; }
         public string? CodAlmacen { get; set; }
         public int? UomEntry { get; set; }
+        public List<LoteCantidadDTO>? Lotes { get; set; }
     }
 }
