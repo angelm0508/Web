@@ -35,7 +35,7 @@ $(function () {
             const confirmacion = await Swal.fire({
                 icon: 'warning',
                 title: '¿Cambiar la clave de instalación?',
-                text: 'La licencia guardada se borra y habrá que sincronizar o pegar la licencia de la nueva instalación.',
+                text: 'La licencia guardada dejará de valer hasta que sincronices o pegues la licencia de la nueva clave.',
                 showCancelButton: true,
                 confirmButtonText: 'Cambiar',
                 cancelButtonText: 'Cancelar'
