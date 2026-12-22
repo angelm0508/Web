@@ -28,7 +28,7 @@ namespace Web.Tests
 
         private async Task<(ActionExecutingContext Contexto, ActionExecutedContext? Ejecutado)> Ejecutar(
             string controlador = "Articulos", string metodo = "GET", bool autenticado = true, bool script = false,
-            bool bandera = false, IActionResult? resultadoDeLaAccion = null)
+            bool bandera = false, IActionResult? resultadoDeLaAccion = null, string accion = "Index")
         {
             var http = new DefaultHttpContext();
             http.Request.Method = metodo;
@@ -40,15 +40,15 @@ namespace Web.Tests
 
             var ruta = new RouteData();
             ruta.Values["controller"] = controlador;
-            ruta.Values["action"] = "Index";
-            var accion = new ActionContext(http, ruta, new ActionDescriptor());
-            var contexto = new ActionExecutingContext(accion, new List<IFilterMetadata>(), new Dictionary<string, object?>(), new object());
+            ruta.Values["action"] = accion;
+            var accionCtx = new ActionContext(http, ruta, new ActionDescriptor());
+            var contexto = new ActionExecutingContext(accionCtx, new List<IFilterMetadata>(), new Dictionary<string, object?>(), new object());
 
             ActionExecutedContext? ejecutado = null;
             await new LicenciaVencidaFilter(_aviso).OnActionExecutionAsync(contexto, () =>
             {
                 _accionEjecutada = true;
-                ejecutado = new ActionExecutedContext(accion, new List<IFilterMetadata>(), new object()) { Result = resultadoDeLaAccion };
+                ejecutado = new ActionExecutedContext(accionCtx, new List<IFilterMetadata>(), new object()) { Result = resultadoDeLaAccion };
                 return Task.FromResult(ejecutado);
             });
             return (contexto, ejecutado);
@@ -69,6 +69,33 @@ namespace Web.Tests
             _aviso.Estado = new LicenciaEstadoDTO { Estado = estado };
 
             var (contexto, _) = await Ejecutar();
+
+            AssertRedirigeALicencia(contexto.Result);
+            Assert.False(_accionEjecutada);
+        }
+
+        // UseExceptionHandler("/Home/Error"): con la licencia vencida un error no controlado no debe redirigir a Licencia
+        // (si esa pantalla fallara habria un bucle de redirecciones); la pagina de error se muestra tal cual.
+        [Theory]
+        [InlineData("Home", "Error")]
+        [InlineData("home", "error")]
+        public async Task LaPaginaDeError_NoSeRedirige(string controlador, string accion)
+        {
+            _aviso.Estado = new LicenciaEstadoDTO { Estado = "vencida" };
+
+            var (contexto, _) = await Ejecutar(controlador, accion: accion);
+
+            Assert.Null(contexto.Result);
+            Assert.True(_accionEjecutada);
+            Assert.Equal(0, _aviso.Llamadas);
+        }
+
+        [Fact]
+        public async Task OtrasAccionesDeHome_SiSeRedirigen()
+        {
+            _aviso.Estado = new LicenciaEstadoDTO { Estado = "vencida" };
+
+            var (contexto, _) = await Ejecutar("Home", accion: "Index");
 
             AssertRedirigeALicencia(contexto.Result);
             Assert.False(_accionEjecutada);
