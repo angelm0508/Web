@@ -345,7 +345,7 @@ $(function () {
                         <button type="button" class="btn btn-sm btn-outline-danger btn-eliminar-linea" data-clave="${clave}"><i class="fa-solid fa-trash"></i></button>`;
             return `
                 <tr>
-                    <td>${codArticulo ?? ''}</td>
+                    <td>${esc(codArticulo)}</td>
                     <td>${esc(descripcion)}${lotesLinea.celda(linea, indice, esEdicionDetalle())}</td>
                     <td>${App.celdaUnidadLinea(linea)}</td>
                     <td>${cantidad ?? ''}</td>

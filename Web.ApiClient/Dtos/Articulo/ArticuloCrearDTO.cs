@@ -60,7 +60,7 @@ namespace Web.ApiClient.Dtos.Articulo
         public string? GestNoSerie { get; set; } = "N";
 
         [Display(Name = "Gestiona lote")]
-        public string? GestLote { get; set; } = "N";
+        public string? GestLote { get; set; }
 
         [Display(Name = "Gestiona por almacén")]
         public string? GestPorAlmacen { get; set; } = "N";
