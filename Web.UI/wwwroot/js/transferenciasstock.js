@@ -41,6 +41,14 @@ $(function () {
 
     const esEdicion = () => String($('#tblDetalleTransferencia').data('es-edicion')) === 'true';
 
+    // Los lotes salen del almacén de origen de la línea; el servidor mete los mismos en el destino.
+    const lotesLinea = App.lotesDeLinea({
+        modo: 'salida', tabla: '#tblDetalleTransferencia',
+        campoAlmacen: '#detOrigen', propiedadAlmacen: 'CodAlmacenOrigen',
+        cantidadBase: () => selectorUnidad ? selectorUnidad.leer()._cantidadBase : 0,
+        lineas: () => lineas
+    });
+
     function abrirModal(html) {
         $('#contenidoModal').html(html);
         $('#modalFormulario').off('.autocompletar');
@@ -117,7 +125,13 @@ $(function () {
         const nuevo = codigoDe(almacen);
         const anterior = encabezado[campo];
         if (anterior && anterior !== nuevo) {
-            lineas = lineas.map(l => l[propiedad] === anterior ? { ...l, [propiedad]: nuevo } : l);
+            lineas = lineas.map(l => {
+                if (l[propiedad] !== anterior) return l;
+                const cambiada = { ...l, [propiedad]: nuevo };
+                // Los lotes elegidos eran del origen anterior: la línea vuelve al reparto automático.
+                if (campo === 'origen') delete cambiada.Lotes;
+                return cambiada;
+            });
             // La línea abierta en el panel también: al guardarla no debe volver al almacén anterior.
             const [oculto, buscador] = campo === 'origen' ? ['#detOrigen', buscadorLineaOrigen] : ['#detDestino', buscadorLineaDestino];
             if ($(oculto).val() === anterior) buscador.establecer(almacen);
@@ -139,6 +153,7 @@ $(function () {
             sincronizandoArticulo = false;
         }
         $('#detCodArticulo').val(articulo ? codigoDe(articulo) : '').trigger('change');
+        lotesLinea.alElegirArticulo(articulo);
         $('#detDescripcion').val(articulo ? (articulo.nombre ?? articulo.Nombre ?? '') : '');
         if (articulo) selectorUnidad.cargarParaArticulo(codigoDe(articulo));
         else selectorUnidad.limpiar();
@@ -198,6 +213,7 @@ $(function () {
         lineas = (respuesta.resultado && respuesta.dato) ? respuesta.dato.map(l => ({
             CodArticulo: l.codArticulo, Descripcion: l.descripcion, Cantidad: l.cantidad, UomEntry: l.uomEntry,
             CodAlmacenOrigen: l.codAlmacenOrigen, CodAlmacenDestino: l.codAlmacenDestino,
+            Lotes: l.lotes,
             _uomCodigo: l.uomCodigo, _factorUom: l.factorUom, _cantidadBase: l.cantidadBase
         })) : [];
         pintarDetalle();
@@ -211,13 +227,13 @@ $(function () {
             return;
         }
         const verArticulos = $('#tblDetalleTransferencia').data('ver-articulos') === true;
-        $tbody.html(lineas.map(l => {
+        $tbody.html(lineas.map((l, indice) => {
             const acciones = esEdicion() ? '' : `
                 <button type="button" class="btn btn-sm btn-outline-primary btn-editar-linea" data-clave="${l._id}"><i class="fa-solid fa-pen"></i></button>
                 <button type="button" class="btn btn-sm btn-outline-danger btn-eliminar-linea" data-clave="${l._id}"><i class="fa-solid fa-trash"></i></button>`;
             return `<tr>
                 <td>${verArticulos ? App.enlaceMaestroHtml('articulo', l.CodArticulo) : ''}${esc(l.CodArticulo)}</td>
-                <td>${esc(l.Descripcion)}</td>
+                <td>${esc(l.Descripcion)}${lotesLinea.celda(l, indice, esEdicion())}</td>
                 <td>${App.celdaUnidadLinea(l)}</td>
                 <td>${esc(l.Cantidad)}</td>
                 <td>${esc(l.CodAlmacenOrigen)}</td>
@@ -249,11 +265,13 @@ $(function () {
         limpiarPanel();
         claveEnEdicion = linea._id;
         buscadorArtCod.establecer({ codigo: linea.CodArticulo, nombre: linea.Descripcion ?? '' });
+        lotesLinea.cargarLinea(linea); // después de establecer el artículo, que los borra
         buscadorLineaOrigen.establecer({ codigo: linea.CodAlmacenOrigen });
         buscadorLineaDestino.establecer({ codigo: linea.CodAlmacenDestino });
         $('#detCantidad').val(linea.Cantidad);
         await selectorUnidad.cargarParaArticulo(linea.CodArticulo, { uomEntryInicial: linea.UomEntry });
         $('#detDescripcion').val(linea.Descripcion ?? '');
+        lotesLinea.refrescar();
         mostrarDisponible();
         $('#panelLineaDetalle').removeClass('d-none');
     });
@@ -282,6 +300,8 @@ $(function () {
         if (!linea.CodAlmacenOrigen || !linea.CodAlmacenDestino) return App.mostrarError('Selecciona el almacén de origen y el de destino.');
         if (linea.CodAlmacenOrigen === linea.CodAlmacenDestino) return App.mostrarError('El almacén de origen y el de destino deben ser distintos.');
         if (!(linea.Cantidad > 0)) return App.mostrarError('La cantidad debe ser mayor que cero.');
+        const errorLotes = lotesLinea.aplicar(linea);
+        if (errorLotes) return App.mostrarError(errorLotes);
 
         if (claveEnEdicion !== null) lineas = lineas.map(l => l._id === claveEnEdicion ? { ...linea, _id: l._id } : l);
         else lineas.push({ ...linea, _id: proximoId++ });

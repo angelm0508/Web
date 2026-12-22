@@ -228,6 +228,13 @@ $(function () {
     let proximoIdLocal = 1;
     let noLineaOriginalEnEdicion = null;
     let buscadorArticulo, buscadorAlmacen, selectorUnidad;
+    const esc = v => $('<div>').text(v ?? '').html();
+    const lotesLinea = App.lotesDeLinea({
+        modo: 'entrada', tabla: '#tblDetalleEntradaMercancia',
+        campoAlmacen: '#detCodAlmacen', propiedadAlmacen: 'CodAlmacen',
+        cantidadBase: () => selectorUnidad ? selectorUnidad.leer()._cantidadBase : 0,
+        lineas: () => esEdicionDetalle() ? lineasRemotas : lineasLocales
+    });
 
     // Sucursal del documento: al cambiarla (no en el primer aviso) el almacén de la línea en edición puede quedar ajeno y se limpia.
     let sucursalLinea = null;
@@ -259,6 +266,7 @@ $(function () {
             obtenerCodigo: a => a.codigo ?? a.Codigo,
             obtenerEtiqueta: a => `${a.codigo ?? a.Codigo} - ${a.nombre ?? a.Nombre}`,
             onSeleccion: async a => {
+                lotesLinea.alElegirArticulo(a);
                 if (!a) { if (selectorUnidad) selectorUnidad.limpiar(); return; }
                 $('#detDescripcion').val(a.nombre ?? a.Nombre ?? '');
                 // Costo unitario sugerido = costo promedio del artículo (ArticuloDTO ya lo
@@ -334,7 +342,7 @@ $(function () {
             return;
         }
 
-        $tbody.html(lista.map(linea => {
+        $tbody.html(lista.map((linea, indice) => {
             const codArticulo = linea.codArticulo ?? linea.CodArticulo;
             const descripcion = linea.descripcion ?? linea.Descripcion;
             const cantidad = linea.cantidad ?? linea.Cantidad;
@@ -352,7 +360,7 @@ $(function () {
             return `
                 <tr>
                     <td>${codArticulo ?? ''}</td>
-                    <td>${descripcion ?? ''}</td>
+                    <td>${esc(descripcion)}${lotesLinea.celda(linea, indice, esEdicionDetalle())}</td>
                     <td>${App.celdaUnidadLinea(linea)}</td>
                     <td>${cantidad ?? ''}</td>
                     <td>${costoUnitario != null ? Number(costoUnitario).toFixed(2) : ''}</td>
@@ -404,6 +412,7 @@ $(function () {
 
         const codArticulo = linea.CodArticulo ?? linea.codArticulo ?? '';
         buscadorArticulo.establecer(codArticulo ? { codigo: codArticulo, nombre: linea.Descripcion ?? linea.descripcion ?? '' } : null);
+        lotesLinea.cargarLinea(linea); // después de establecer el artículo, que los borra
 
         const codAlmacen = linea.CodAlmacen ?? linea.codAlmacen ?? '';
         if (codAlmacen) {
@@ -429,6 +438,7 @@ $(function () {
         }
 
         recalcularLinea();
+        lotesLinea.refrescar();
         $('#panelLineaDetalle').removeClass('d-none');
     });
 
@@ -449,6 +459,12 @@ $(function () {
 
         if (!datosForm.CodArticulo) {
             App.mostrarError('Selecciona un artículo.');
+            return;
+        }
+
+        const errorLotes = lotesLinea.aplicar(datosForm);
+        if (errorLotes) {
+            App.mostrarError(errorLotes);
             return;
         }
 

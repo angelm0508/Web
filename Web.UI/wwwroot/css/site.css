@@ -677,3 +677,12 @@ html[data-theme="dark"] .btn-close {
 .selector-socios__tabla tbody tr.activa > * {
   background-color: var(--color-accent-soft);
 }
+
+/* Ventana de lotes de una línea (lotes-linea.js): misma capa que las listas, con campos en la tabla. */
+.selector-socios .table input.form-control-sm {
+  min-width: 6rem;
+}
+
+.ventana-lotes .selector-socios__tabla tbody tr {
+  cursor: default;
+}
