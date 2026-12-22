@@ -49,7 +49,7 @@
             </div>
             <div class="col-md-3">
                 <label class="form-label" for="LoteExistencia">Existencia total</label>
-                <input id="LoteExistencia" class="form-control text-end" value="@Model.Existencia.ToString("0.######")" readonly />
+                <input id="LoteExistencia" class="form-control text-end" value="@Model.Existencia.ToString("0.######", System.Globalization.CultureInfo.InvariantCulture)" readonly />
             </div>
 
             <div class="col-12">
@@ -73,7 +73,7 @@
                 {
                     <tr>
                         <td>@(string.IsNullOrEmpty(a.NombreAlmacen) ? a.CodAlmacen : $"{a.CodAlmacen} - {a.NombreAlmacen}")</td>
-                        <td class="text-end">@a.Disponible.ToString("0.######")</td>
+                        <td class="text-end">@a.Disponible.ToString("0.######", System.Globalization.CultureInfo.InvariantCulture)</td>
                     </tr>
                 }
                 @if (!Model.Almacenes.Any())

@@ -1,7 +1,7 @@
 $(function () {
     const permisosEl = document.getElementById('datosPermisosLotes');
     const permisos = permisosEl ? JSON.parse(permisosEl.textContent) : { actualizar: false };
-    const esc = v => $('<div>').text(v ?? '').html();
+    const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
     const fecha = d => d ? String(d).substring(0, 10) : '';
 
     // Los filtros viajan como parámetros de la petición GET a /Lotes/ObtenerTodos.
@@ -35,7 +35,7 @@ $(function () {
                         : esc(fecha(d));
                 }
             },
-            { data: 'existencia', className: 'text-end' },
+            { data: 'existencia', className: 'text-end', render: (d, t) => t === 'display' ? Number(Number(d ?? 0).toFixed(6)).toLocaleString('en-US', { maximumFractionDigits: 6, useGrouping: false }) : d },
             {
                 data: 'estado',
                 render: d => d === 'B'
