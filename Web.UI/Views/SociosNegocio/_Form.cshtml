@@ -111,187 +111,212 @@
             }
         </div>
     }
-    <form id="formSocioNegocio" novalidate>
-        <div asp-validation-summary="ModelOnly" class="alert alert-danger py-2 px-3 small"></div>
+    <div asp-validation-summary="ModelOnly" class="alert alert-danger py-2 px-3 small"></div>
 
-        <div class="row g-3">
-            <div class="col-md-6">
-                <label class="form-label">Serie</label>
-                <input class="form-control" value="@ViewBag.NombreSerieActual" disabled />
-            </div>
-            <div class="col-md-6">
-                <label asp-for="Codigo" class="form-label"></label>
-                <input asp-for="Codigo" class="form-control" readonly />
-                <span asp-validation-for="Codigo" class="text-danger small"></span>
-            </div>
-            <div class="col-12">
-                <label asp-for="Nombre" class="form-label"></label>
-                <input asp-for="Nombre" class="form-control" />
-            </div>
+    @* Los campos de las pestañas General, Contacto y Comercial viajan con el formulario vacío de abajo por el atributo form=
+       (el panel de direcciones lleva su propio formulario y no puede anidarse). *@
+    <form id="formSocioNegocio" novalidate></form>
 
-            <div class="col-md-6">
-                <label asp-for="TipoSn" class="form-label"></label>
-                <select asp-for="TipoSn" class="form-select">
-                    <option value="">-- Seleccione --</option>
-                    <option value="C">Cliente</option>
-                    <option value="P">Proveedor</option>
-                </select>
-            </div>
-            <div class="col-md-6">
-                <label asp-for="GrupoSn" class="form-label"></label>
-                <select id="GrupoSn" name="GrupoSn" class="form-select" data-grupo-inicial="@Model.GrupoSn">
-                    <option value="">-- Seleccione --</option>
-                </select>
-            </div>
-            <div class="col-md-6">
-                <label asp-for="NumLstPrecio" class="form-label"></label>
-                <select asp-for="NumLstPrecio" class="form-select" asp-items="ViewBag.ListadosPrecio">
-                    <option value="">-- Seleccione --</option>
-                </select>
-            </div>
-            <div class="col-md-6">
-                <label asp-for="Descuento" class="form-label"></label>
-                <input asp-for="Descuento" type="number" step="0.01" class="form-control" />
-            </div>
-            <div class="col-md-6">
-                <label asp-for="CondicionPago" class="form-label"></label>
-                <select asp-for="CondicionPago" class="form-select" asp-items="ViewBag.CondicionesPago">
-                    <option value="">Sin condición (usa Contado)</option>
-                </select>
-            </div>
-            @* Solo clientes: el JS los muestra/oculta según el tipo; al guardar se envían siempre (vacío = sin límite). *@
-            <div class="col-md-6 campo-credito-cliente @(Model.TipoSn == "C" ? "" : "d-none")">
-                <label asp-for="LimiteCredito" class="form-label"></label>
-                <input asp-for="LimiteCredito" type="number" min="0" step="0.01" class="form-control" />
-                <span class="form-text">Vacío = sin límite; 0 = solo contado</span>
-            </div>
-            <div class="col-md-6 campo-credito-cliente @(Model.TipoSn == "C" ? "" : "d-none")">
-                <label asp-for="BloquearSiVencido" class="form-label">Bloquear si tiene saldo vencido</label>
-                <select asp-for="BloquearSiVencido" class="form-select">
-                    <option value="N">No</option>
-                    <option value="S">Sí</option>
-                </select>
-            </div>
+    <ul class="nav nav-tabs mb-3" id="pestanasSocio">
+        <li class="nav-item"><button class="nav-link active" data-bs-toggle="tab" data-bs-target="#tabSocGeneral" type="button">General</button></li>
+        <li class="nav-item"><button class="nav-link" data-bs-toggle="tab" data-bs-target="#tabSocContacto" type="button">Contacto</button></li>
+        <li class="nav-item"><button class="nav-link" data-bs-toggle="tab" data-bs-target="#tabSocComercial" type="button">Comercial</button></li>
+        <li class="nav-item"><button class="nav-link" data-bs-toggle="tab" data-bs-target="#tabSocDirecciones" type="button">Direcciones</button></li>
+    </ul>
 
-            <div class="col-md-4">
-                <label asp-for="Cui" class="form-label"></label>
-                <input asp-for="Cui" class="form-control" />
-            </div>
-            <div class="col-md-4">
-                <label asp-for="Nit" class="form-label"></label>
-                <input asp-for="Nit" class="form-control" />
-            </div>
-            <div class="col-md-4">
-                <label asp-for="PersContacto" class="form-label"></label>
-                <input asp-for="PersContacto" class="form-control" />
-            </div>
-
-            <div class="col-md-4">
-                <label asp-for="Tel1" class="form-label"></label>
-                <input asp-for="Tel1" class="form-control" />
-            </div>
-            <div class="col-md-4">
-                <label asp-for="Tel2" class="form-label"></label>
-                <input asp-for="Tel2" class="form-control" />
-            </div>
-            <div class="col-md-4">
-                <label asp-for="Email" class="form-label"></label>
-                <input asp-for="Email" type="email" class="form-control" />
-                <span asp-validation-for="Email" class="text-danger small"></span>
-            </div>
-
-            <div class="col-md-3">
-                <label asp-for="Activo" class="form-label"></label>
-                <select asp-for="Activo" class="form-select">
-                    <option value="S">Sí</option>
-                    <option value="N">No</option>
-                </select>
+    <div class="tab-content">
+        <div class="tab-pane fade show active" id="tabSocGeneral">
+            <div class="row g-3">
+                <div class="col-md-4">
+                    <label class="form-label">Serie</label>
+                    <input class="form-control" value="@ViewBag.NombreSerieActual" disabled />
+                </div>
+                <div class="col-md-4">
+                    <label asp-for="Codigo" class="form-label"></label>
+                    <input asp-for="Codigo" form="formSocioNegocio" class="form-control" readonly />
+                    <span asp-validation-for="Codigo" class="text-danger small"></span>
+                </div>
+                <div class="col-md-4">
+                    <label asp-for="Activo" class="form-label"></label>
+                    <select asp-for="Activo" form="formSocioNegocio" class="form-select">
+                        <option value="S">Sí</option>
+                        <option value="N">No</option>
+                    </select>
+                </div>
+                <div class="col-12">
+                    <label asp-for="Nombre" class="form-label"></label>
+                    <input asp-for="Nombre" form="formSocioNegocio" class="form-control" />
+                </div>
+                <div class="col-md-6">
+                    <label asp-for="TipoSn" class="form-label"></label>
+                    <select asp-for="TipoSn" form="formSocioNegocio" class="form-select">
+                        <option value="">-- Seleccione --</option>
+                        <option value="C">Cliente</option>
+                        <option value="P">Proveedor</option>
+                    </select>
+                </div>
+                <div class="col-md-6">
+                    <label asp-for="GrupoSn" class="form-label"></label>
+                    <select id="GrupoSn" name="GrupoSn" form="formSocioNegocio" class="form-select" data-grupo-inicial="@Model.GrupoSn">
+                        <option value="">-- Seleccione --</option>
+                    </select>
+                </div>
             </div>
         </div>
-    </form>
 
-    <hr />
-    <div class="d-flex justify-content-between align-items-center mb-2">
-        <h6 class="mb-0">Direcciones</h6>
-        @if (User.TienePermiso("SociosNegocio", Accion.Agregar))
-        {
-            <button type="button" class="btn btn-sm btn-outline-primary" id="btnNuevaDireccion">
-                <i class="fa-solid fa-plus me-1"></i>Agregar dirección
-            </button>
-        }
-    </div>
-
-    <div class="table-responsive">
-        <table id="tblDireccionesSocio" class="table table-sm table-hover align-middle w-100" data-codigo-sn="@Model.Codigo" data-es-edicion="true">
-            <thead>
-                <tr>
-                    <th>Dirección</th>
-                    <th>Calle</th>
-                    <th>Municipio</th>
-                    <th>Departamento</th>
-                    <th>Tipo</th>
-                    <th class="text-end">Acciones</th>
-                </tr>
-            </thead>
-            <tbody></tbody>
-        </table>
-    </div>
-
-    <div id="panelDireccion" class="border rounded p-3 mb-2 d-none">
-        <form id="formDireccionSocio">
-            <input type="hidden" id="dirDireccionOriginal" value="" />
-            <div class="row g-2">
+        <div class="tab-pane fade" id="tabSocContacto">
+            <div class="row g-3">
                 <div class="col-md-4">
-                    <label class="form-label">Código de dirección</label>
-                    <input name="Direccion" id="dirCodigo" class="form-control" />
+                    <label asp-for="Cui" class="form-label"></label>
+                    <input asp-for="Cui" form="formSocioNegocio" class="form-control" />
                 </div>
                 <div class="col-md-4">
-                    <label class="form-label">Calle</label>
-                    <input name="Calle" id="dirCalle" class="form-control" />
-                </div>
-                <div class="col-md-2">
-                    <label class="form-label">Bloque</label>
-                    <input name="Bloque" id="dirBloque" class="form-control" />
-                </div>
-                <div class="col-md-2">
-                    <label class="form-label">Código postal</label>
-                    <input name="CodigoPostal" id="dirCodigoPostal" class="form-control" />
+                    <label asp-for="Nit" class="form-label"></label>
+                    <input asp-for="Nit" form="formSocioNegocio" class="form-control" />
                 </div>
                 <div class="col-md-4">
-                    <label class="form-label">País</label>
-                    <select name="Pais" id="selectPaisDireccion" class="form-select" asp-items="ViewBag.Paises">
+                    <label asp-for="PersContacto" class="form-label"></label>
+                    <input asp-for="PersContacto" form="formSocioNegocio" class="form-control" />
+                </div>
+                <div class="col-md-4">
+                    <label asp-for="Tel1" class="form-label"></label>
+                    <input asp-for="Tel1" form="formSocioNegocio" class="form-control" />
+                </div>
+                <div class="col-md-4">
+                    <label asp-for="Tel2" class="form-label"></label>
+                    <input asp-for="Tel2" form="formSocioNegocio" class="form-control" />
+                </div>
+                <div class="col-md-4">
+                    <label asp-for="Email" class="form-label"></label>
+                    <input asp-for="Email" form="formSocioNegocio" type="email" class="form-control" />
+                    <span asp-validation-for="Email" class="text-danger small"></span>
+                </div>
+            </div>
+        </div>
+
+        <div class="tab-pane fade" id="tabSocComercial">
+            <div class="row g-3">
+                <div class="col-md-4">
+                    <label asp-for="NumLstPrecio" class="form-label"></label>
+                    <select asp-for="NumLstPrecio" form="formSocioNegocio" class="form-select" asp-items="ViewBag.ListadosPrecio">
                         <option value="">-- Seleccione --</option>
                     </select>
                 </div>
                 <div class="col-md-4">
-                    <label class="form-label">Departamento</label>
-                    <select name="Departamento" id="selectDepartamentoDireccion" class="form-select">
-                        <option value="">-- Seleccione un país primero --</option>
-                    </select>
+                    <label asp-for="Descuento" class="form-label"></label>
+                    <input asp-for="Descuento" form="formSocioNegocio" type="number" step="0.01" class="form-control" />
                 </div>
                 <div class="col-md-4">
-                    <label class="form-label">Municipio</label>
-                    <select name="Municipio" id="selectMunicipioDireccion" class="form-select">
-                        <option value="">-- Seleccione un departamento primero --</option>
+                    <label asp-for="CondicionPago" class="form-label"></label>
+                    <select asp-for="CondicionPago" form="formSocioNegocio" class="form-select" asp-items="ViewBag.CondicionesPago">
+                        <option value="">Sin condición (usa Contado)</option>
                     </select>
                 </div>
-                <div class="col-md-6">
-                    <label class="form-label">Tipo de dirección</label>
-                    <select name="TipoDireccion" id="dirTipoDireccion" class="form-select">
-                        <option value="ENV">Envío</option>
-                        <option value="FAC">Facturación</option>
-                    </select>
-                </div>
-                <div class="col-md-6">
-                    <label class="form-label">Número de línea</label>
-                    <input name="NumLinea" id="dirNumLinea" type="number" class="form-control" />
+            </div>
+            @* Solo clientes: el JS los muestra/oculta según el tipo; al guardar se envían siempre (vacío = sin límite). *@
+            <div class="campo-credito-cliente @(Model.TipoSn == "C" ? "" : "d-none")">
+                <h6 class="mt-4 mb-2">Crédito (solo clientes)</h6>
+                <div class="row g-3">
+                    <div class="col-md-6">
+                        <label asp-for="LimiteCredito" class="form-label"></label>
+                        <input asp-for="LimiteCredito" form="formSocioNegocio" type="number" min="0" step="0.01" class="form-control" />
+                        <span class="form-text">Vacío = sin límite; 0 = solo contado</span>
+                    </div>
+                    <div class="col-md-6">
+                        <label asp-for="BloquearSiVencido" class="form-label">Bloquear si tiene saldo vencido</label>
+                        <select asp-for="BloquearSiVencido" form="formSocioNegocio" class="form-select">
+                            <option value="N">No</option>
+                            <option value="S">Sí</option>
+                        </select>
+                    </div>
                 </div>
             </div>
-            <div class="text-end mt-2">
-                <button type="button" class="btn btn-sm btn-secondary" id="btnCancelarDireccion">Cancelar</button>
-                <button type="button" class="btn btn-sm btn-primary" id="btnGuardarDireccionLinea">Guardar dirección</button>
+        </div>
+
+        <div class="tab-pane fade" id="tabSocDirecciones">
+            <div class="d-flex justify-content-between align-items-center mb-2">
+                <h6 class="mb-0">Direcciones</h6>
+                @if (User.TienePermiso("SociosNegocio", Accion.Agregar))
+                {
+                    <button type="button" class="btn btn-sm btn-outline-primary" id="btnNuevaDireccion">
+                        <i class="fa-solid fa-plus me-1"></i>Agregar dirección
+                    </button>
+                }
             </div>
-        </form>
+
+            <div class="table-responsive">
+                <table id="tblDireccionesSocio" class="table table-sm table-hover align-middle w-100" data-codigo-sn="@Model.Codigo" data-es-edicion="true">
+                    <thead>
+                        <tr>
+                            <th>Dirección</th>
+                            <th>Calle</th>
+                            <th>Municipio</th>
+                            <th>Departamento</th>
+                            <th>Tipo</th>
+                            <th class="text-end">Acciones</th>
+                        </tr>
+                    </thead>
+                    <tbody></tbody>
+                </table>
+            </div>
+
+            <div id="panelDireccion" class="border rounded p-3 mb-2 d-none">
+                <form id="formDireccionSocio">
+                    <input type="hidden" id="dirDireccionOriginal" value="" />
+                    <div class="row g-2">
+                        <div class="col-md-4">
+                            <label class="form-label">Código de dirección</label>
+                            <input name="Direccion" id="dirCodigo" class="form-control" />
+                        </div>
+                        <div class="col-md-4">
+                            <label class="form-label">Calle</label>
+                            <input name="Calle" id="dirCalle" class="form-control" />
+                        </div>
+                        <div class="col-md-2">
+                            <label class="form-label">Bloque</label>
+                            <input name="Bloque" id="dirBloque" class="form-control" />
+                        </div>
+                        <div class="col-md-2">
+                            <label class="form-label">Código postal</label>
+                            <input name="CodigoPostal" id="dirCodigoPostal" class="form-control" />
+                        </div>
+                        <div class="col-md-4">
+                            <label class="form-label">País</label>
+                            <select name="Pais" id="selectPaisDireccion" class="form-select" asp-items="ViewBag.Paises">
+                                <option value="">-- Seleccione --</option>
+                            </select>
+                        </div>
+                        <div class="col-md-4">
+                            <label class="form-label">Departamento</label>
+                            <select name="Departamento" id="selectDepartamentoDireccion" class="form-select">
+                                <option value="">-- Seleccione un país primero --</option>
+                            </select>
+                        </div>
+                        <div class="col-md-4">
+                            <label class="form-label">Municipio</label>
+                            <select name="Municipio" id="selectMunicipioDireccion" class="form-select">
+                                <option value="">-- Seleccione un departamento primero --</option>
+                            </select>
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label">Tipo de dirección</label>
+                            <select name="TipoDireccion" id="dirTipoDireccion" class="form-select">
+                                <option value="ENV">Envío</option>
+                                <option value="FAC">Facturación</option>
+                            </select>
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label">Número de línea</label>
+                            <input name="NumLinea" id="dirNumLinea" type="number" class="form-control" />
+                        </div>
+                    </div>
+                    <div class="text-end mt-2">
+                        <button type="button" class="btn btn-sm btn-secondary" id="btnCancelarDireccion">Cancelar</button>
+                        <button type="button" class="btn btn-sm btn-primary" id="btnGuardarDireccionLinea">Guardar dirección</button>
+                    </div>
+                </form>
+            </div>
+        </div>
     </div>
 
     <script id="datosUbicacionDireccion" type="application/json">
