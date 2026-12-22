@@ -1,15 +1,44 @@
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Web.ApiClient.Clientes;
+using Web.ApiClient.Dtos.Lote;
+using Web.UI.Authorization;
 
 namespace Web.UI.Controllers
 {
     [Authorize]
     public class LotesController : Controller
     {
+        private const string Modulo = "Lotes";
+
         private readonly ILoteApiClient _lotes;
 
         public LotesController(ILoteApiClient lotes) => _lotes = lotes;
+
+        [RequierePermiso(Modulo, Accion.Ver)]
+        public IActionResult Index() => View();
+
+        [HttpGet]
+        [RequierePermiso(Modulo, Accion.Ver)]
+        public async Task<IActionResult> ObtenerTodos(string? articulo, string? estado, int? vencenEnDias, bool vencidos = false, bool conExistencia = true) =>
+            Json(await _lotes.ListarAsync(articulo, estado, vencenEnDias, vencidos, conExistencia));
+
+        // El número de lote puede llevar «/»: por eso viaja en la cadena de consulta y no en la ruta.
+        [HttpGet]
+        [RequierePermiso(Modulo, Accion.Ver)]
+        public async Task<IActionResult> FormularioEditar(string articulo, string lote)
+        {
+            var respuesta = await _lotes.ObtenerAsync(articulo, lote);
+            if (!respuesta.Resultado || respuesta.Dato is null)
+                return NotFound();
+            return PartialView("_Form", respuesta.Dato);
+        }
+
+        [HttpPost]
+        [ValidateAntiForgeryToken]
+        [RequierePermiso(Modulo, Accion.Actualizar)]
+        public async Task<IActionResult> Editar(string articulo, string lote, [FromBody] LoteActualizarDTO dto) =>
+            Json(await _lotes.ActualizarAsync(articulo, lote, dto));
 
         // Los usa la ventana de lotes de Entrada/Salida/Transferencia: basta con estar autenticado, igual que en la API.
         [HttpGet]

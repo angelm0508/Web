@@ -1,0 +1,97 @@
+@model Web.ApiClient.Dtos.Lote.LoteDetalleDTO
+@{
+    var puedeActualizar = User.TienePermiso("Lotes", Accion.Actualizar);
+    var soloLectura = !puedeActualizar;
+    string FechaInput(DateTime? f) => f?.ToString("yyyy-MM-dd") ?? "";
+    var articulo = string.IsNullOrEmpty(Model.NombreArticulo) ? Model.CodArticulo : $"{Model.CodArticulo} - {Model.NombreArticulo}";
+}
+
+<div class="modal-header">
+    <h5 class="modal-title">Lote @Model.CodLote</h5>
+    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+</div>
+<div class="modal-body">
+    <form id="formLote" novalidate>
+        <div class="row g-3">
+            <div class="col-md-6">
+                <label class="form-label" for="LoteArticulo">Artículo</label>
+                <input id="LoteArticulo" class="form-control" value="@articulo" readonly />
+            </div>
+            <div class="col-md-3">
+                <label class="form-label" for="LoteNumero">Número de lote</label>
+                <input id="LoteNumero" class="form-control" value="@Model.CodLote" readonly />
+            </div>
+            <div class="col-md-3">
+                <label class="form-label" for="LoteAdmision">Fecha de admisión</label>
+                <input id="LoteAdmision" class="form-control" value="@FechaInput(Model.FechaAdmision)" readonly />
+            </div>
+
+            <div class="col-md-3">
+                <label class="form-label" for="FechaFabricacion">Fecha de fabricación</label>
+                <input type="date" id="FechaFabricacion" class="form-control" value="@FechaInput(Model.FechaFabricacion)" disabled="@soloLectura" />
+            </div>
+            <div class="col-md-3">
+                <label class="form-label" for="FechaVencimiento">
+                    Fecha de vencimiento
+                    @if (Model.Vencido)
+                    {
+                        <span class="badge text-bg-danger ms-1">Vencido</span>
+                    }
+                </label>
+                <input type="date" id="FechaVencimiento" class="form-control" value="@FechaInput(Model.FechaVencimiento)" disabled="@soloLectura" />
+            </div>
+            <div class="col-md-3">
+                <label class="form-label" for="Estado">Estado</label>
+                <select id="Estado" class="form-select" disabled="@soloLectura">
+                    <option value="L" selected="@(Model.Estado != "B")">Liberado</option>
+                    <option value="B" selected="@(Model.Estado == "B")">Bloqueado</option>
+                </select>
+            </div>
+            <div class="col-md-3">
+                <label class="form-label" for="LoteExistencia">Existencia total</label>
+                <input id="LoteExistencia" class="form-control text-end" value="@Model.Existencia.ToString("0.######")" readonly />
+            </div>
+
+            <div class="col-12">
+                <label class="form-label" for="Notas">Notas</label>
+                <textarea id="Notas" class="form-control" rows="2" maxlength="254" disabled="@soloLectura">@Model.Notas</textarea>
+            </div>
+        </div>
+    </form>
+
+    <h6 class="mt-4">Existencia por almacén</h6>
+    <div class="table-responsive">
+        <table class="table table-sm align-middle mb-0">
+            <thead>
+                <tr>
+                    <th>Almacén</th>
+                    <th class="text-end">Disponible</th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var a in Model.Almacenes)
+                {
+                    <tr>
+                        <td>@(string.IsNullOrEmpty(a.NombreAlmacen) ? a.CodAlmacen : $"{a.CodAlmacen} - {a.NombreAlmacen}")</td>
+                        <td class="text-end">@a.Disponible.ToString("0.######")</td>
+                    </tr>
+                }
+                @if (!Model.Almacenes.Any())
+                {
+                    <tr><td colspan="2" class="text-muted">Sin existencia en ningún almacén.</td></tr>
+                }
+            </tbody>
+        </table>
+    </div>
+
+    @await Html.PartialAsync("_Auditoria", new AuditoriaPie("lotes", Model.Entry.ToString()))
+</div>
+<div class="modal-footer">
+    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cerrar</button>
+    @if (puedeActualizar)
+    {
+        <button type="button" class="btn btn-primary" id="btnGuardarLote" data-articulo="@Model.CodArticulo" data-lote="@Model.CodLote">
+            <i class="fa-solid fa-floppy-disk me-1"></i>Guardar
+        </button>
+    }
+</div>
