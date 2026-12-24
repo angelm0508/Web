@@ -10,5 +10,6 @@ namespace Web.ApiClient.Clientes
         Task<Respuesta<bool>> ActualizarAsync(string articulo, string lote, LoteActualizarDTO dto);
         Task<Respuesta<IEnumerable<LoteDisponibleDTO>>> DisponiblesAsync(string articulo, string almacen, DateTime? fecha);
         Task<Respuesta<LotePropuestaDTO>> PropuestaAsync(string articulo, string almacen, decimal cantidad, DateTime? fecha);
+        Task<Respuesta<LotePropuestaDTO>> PropuestaDevolucionAsync(string articulo, string almacen, decimal cantidad, DateTime? fecha, int? facturaCompraBase);
     }
 }

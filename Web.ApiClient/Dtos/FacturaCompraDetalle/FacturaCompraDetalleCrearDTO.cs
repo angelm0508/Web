@@ -1,4 +1,5 @@
 using System.ComponentModel.DataAnnotations;
+using Web.ApiClient.Dtos.Lote;
 
 namespace Web.ApiClient.Dtos.FacturaCompraDetalle
 {
@@ -26,5 +27,6 @@ namespace Web.ApiClient.Dtos.FacturaCompraDetalle
         public string? TipoObjeto { get; set; }
         public string? CodAlmacen { get; set; }
         public int? UomEntry { get; set; }
+        public List<LoteCantidadDTO>? Lotes { get; set; }
     }
 }

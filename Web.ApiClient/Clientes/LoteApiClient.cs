@@ -34,5 +34,11 @@ namespace Web.ApiClient.Clientes
             GetAsync<LotePropuestaDTO>(
                 $"{Recurso}/Propuesta?articulo={Uri.EscapeDataString(articulo ?? "")}&almacen={Uri.EscapeDataString(almacen ?? "")}" +
                 $"&cantidad={cantidad.ToString(System.Globalization.CultureInfo.InvariantCulture)}&fecha={Fecha(fecha)}");
+
+        public Task<Respuesta<LotePropuestaDTO>> PropuestaDevolucionAsync(string articulo, string almacen, decimal cantidad, DateTime? fecha, int? facturaCompraBase) =>
+            GetAsync<LotePropuestaDTO>(
+                $"{Recurso}/Propuesta?articulo={Uri.EscapeDataString(articulo ?? "")}&almacen={Uri.EscapeDataString(almacen ?? "")}" +
+                $"&cantidad={cantidad.ToString(System.Globalization.CultureInfo.InvariantCulture)}&fecha={Fecha(fecha)}" +
+                $"&devolucion=true&facturaCompraBase={facturaCompraBase}");
     }
 }

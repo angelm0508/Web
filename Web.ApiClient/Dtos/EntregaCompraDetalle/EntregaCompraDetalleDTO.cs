@@ -1,3 +1,5 @@
+using Web.ApiClient.Dtos.Lote;
+
 namespace Web.ApiClient.Dtos.EntregaCompraDetalle
 {
     public class EntregaCompraDetalleDTO
@@ -26,5 +28,6 @@ namespace Web.ApiClient.Dtos.EntregaCompraDetalle
         public string? UomCodigo { get; set; }
         public decimal FactorUom { get; set; } = 1m;
         public decimal? CantidadBase { get; set; }
+        public List<LoteCantidadDTO>? Lotes { get; set; }
     }
 }

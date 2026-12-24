@@ -1,4 +1,4 @@
-// Lotes de una línea de documento (Entrada, Salida, Transferencia): lógica pura + ventana de captura.
+// Lotes de una línea de documento (Entrada, Salida, Transferencia y compras): lógica pura + ventana de captura.
 (function (raiz) {
     'use strict';
 
@@ -61,12 +61,13 @@
         return JSON.stringify([String(articulo ?? ''), String(almacen ?? ''), numero(cantidadBase)]);
     }
 
-    /** Una fila por lote disponible con lo ya elegido; los que no se pueden sacar quedan inactivos y sin cantidad. */
-    function filasSalida(disponibles, elegidos, puedeForzarVencidos) {
+    /** Una fila por lote disponible con lo ya elegido; los que no se pueden sacar quedan inactivos y sin cantidad.
+     *  En una devolución al proveedor se puede sacar cualquiera (vencidos y bloqueados salen marcados). */
+    function filasSalida(disponibles, elegidos, puedeForzarVencidos, esDevolucion) {
         return (disponibles ?? []).map(d => {
             const vencido = Boolean(d.vencido);
             const bloqueado = d.estado === 'B';
-            const inactivo = bloqueado || (vencido && !puedeForzarVencidos);
+            const inactivo = !esDevolucion && (bloqueado || (vencido && !puedeForzarVencidos));
             const elegido = inactivo ? null : buscarExistente(d.codLote, elegidos);
             return {
                 codLote: d.codLote, disponible: d.disponible, cantidad: elegido ? elegido.cantidad : '',
@@ -95,6 +96,7 @@
      *             lotes: los actuales de la línea, disponibles: solo salida (GET Disponibles),
      *             existentes: solo entrada, lotes ya registrados del artículo (sugerencias; fijan sus fechas),
      *             puedeForzarVencidos: bool (permiso SalidaLoteVencido), aviso: texto inicial de advertencia (opcional),
+     *             devolucion: solo salida, devolución al proveedor (permite sacar vencidos y bloqueados),
      *             devolverFoco: jQuery del botón que la abrió, onAceptar: lotes => void }
      * Entrada: filas editables número / fabricación / vencimiento / cantidad, con «Agregar lote».
      * Salida: una fila por lote disponible con su cantidad a sacar; vencidos y bloqueados salen marcados.
@@ -115,7 +117,7 @@
             if (filas.length === 0) filas.push(filaVacia());
             filas.forEach(fijarFechas);
         }
-        if (modo === 'salida') filas = filasSalida(opciones.disponibles, filas, opciones.puedeForzarVencidos);
+        if (modo === 'salida') filas = filasSalida(opciones.disponibles, filas, opciones.puedeForzarVencidos, opciones.devolucion);
 
         const $capa = $(`
             <div class="selector-socios ventana-lotes" role="dialog" aria-modal="true" aria-label="${escapar(opciones.titulo)}" tabindex="-1">
@@ -158,7 +160,10 @@
 
         function pintarContador() {
             const asignado = `Asignado ${sumar(filas)} de ${numero(opciones.cantidadBase)} ${opciones.codigoBase ?? ''}`.trim();
-            $contador.text(asignado + (modo === 'salida' ? '. Si dejas todo vacío, el sistema propone los lotes por vencimiento.' : ''));
+            const ayuda = opciones.devolucion
+                ? '. Si dejas todo vacío, el sistema propone primero los lotes de la compra y luego por vencimiento.'
+                : '. Si dejas todo vacío, el sistema propone los lotes por vencimiento.';
+            $contador.text(asignado + (modo === 'salida' ? ayuda : ''));
         }
 
         function filaSalidaHtml(f, i) {
@@ -286,12 +291,18 @@
      * su ventana, la validación al guardar la línea y el resumen de la tabla. Se crea una vez por pantalla.
      * opciones: { modo: 'entrada' | 'salida', tabla: selector de la tabla del detalle,
      *             campoAlmacen: selector del campo oculto con el almacén, propiedadAlmacen: su propiedad en la línea,
-     *             cantidadBase: () => cantidad de la línea en unidad base, lineas: () => líneas que muestra la tabla }
+     *             cantidadBase: () => cantidad de la línea en unidad base, lineas: () => líneas que muestra la tabla,
+     *             devolucion: () => ({ facturaCompraBase }) (opcional: devolución al proveedor), activo: () => bool (opcional;
+     *             false = botón oculto), sinMovimiento: () => bool (opcional; true = los lotes ya están en la entrega) }
      * Cambiar el artículo, el almacén o la cantidad invalida los lotes elegidos (se comparan con firmaLinea): la salida vuelve
      * al reparto automático y la entrada pide revisarlos (la ventana conserva lo escrito).
      */
     App.lotesDeLinea = function (opciones) {
         const salida = opciones.modo === 'salida';
+        const devolucion = Boolean(opciones.devolucion);
+        const activo = () => opciones.activo ? opciones.activo() : true;
+        const sinMovimiento = () => opciones.sinMovimiento ? opciones.sinMovimiento() : false;
+        const TEXTO_EN_ENTREGA = 'Lotes registrados en la entrega';
         let gestLote = false;
         let lotes = [];
         let firma = '';
@@ -307,13 +318,15 @@
         const puedeForzarVencidos = () => String($(opciones.tabla).data('puede-forzar-vencidos')) === 'true';
 
         function refrescar() {
+            const enOtroDocumento = sinMovimiento();
             const actuales = vigentes();
-            const texto = actuales.length > 0 ? resumen(actuales)
+            const texto = enOtroDocumento ? TEXTO_EN_ENTREGA
+                : actuales.length > 0 ? resumen(actuales)
                 : salida ? 'Automático'
                 : lotes.length > 0 ? 'Revisar lotes' : 'Indicar lotes';
-            $('#detLotesGrupo').toggleClass('d-none', !gestLote);
+            $('#detLotesGrupo').toggleClass('d-none', !gestLote || !activo());
+            $('#btnLotesLinea').prop('disabled', enOtroDocumento).attr('title', texto);
             $('#detLotesTexto').text(texto);
-            $('#btnLotesLinea').attr('title', texto);
         }
 
         function fijar(conLote, nuevos, nuevaFirma) {
@@ -333,7 +346,7 @@
         }
 
         async function abrir($boton) {
-            if (!gestLote) return;
+            if (!gestLote || !activo() || sinMovimiento()) return;
             if (!articulo() || (salida && !almacen())) return App.mostrarError('Elige primero el artículo y el almacén.');
             if (!(cantidadBase() > 0)) return App.mostrarError('Indica primero la cantidad de la línea.');
 
@@ -341,7 +354,7 @@
             const esta = ++peticion;
             const datos = { articulo: articulo(), almacen: almacen(), fecha: fecha() };
             const ventana = {
-                modal: $('#modalFormulario'), titulo: 'Lotes de la línea', modo: opciones.modo,
+                modal: $('#modalFormulario'), titulo: 'Lotes de la línea', modo: opciones.modo, devolucion,
                 cantidadBase: cantidadBase(), codigoBase: '(unidad base)', devolverFoco: $boton,
                 onAceptar: elegidos => { lotes = elegidos; firma = clave; refrescar(); }
             };
@@ -357,11 +370,13 @@
                 ventana.lotes = vigentes();
                 // Sin lotes elegidos se propone el reparto por vencimiento y el usuario lo puede cambiar.
                 if (ventana.lotes.length === 0) {
-                    const propuesta = await pedir('/Lotes/Propuesta', { ...datos, cantidad: cantidadBase() });
+                    const base = devolucion ? opciones.devolucion().facturaCompraBase : null;
+                    const extra = devolucion ? { devolucion: true, ...(base ? { facturaCompraBase: base } : {}) } : {};
+                    const propuesta = await pedir('/Lotes/Propuesta', { ...datos, cantidad: cantidadBase(), ...extra });
                     if (propuesta.resultado && propuesta.dato) {
                         ventana.lotes = propuesta.dato.lotes ?? [];
                         if (numero(propuesta.dato.faltante) > 0)
-                            ventana.aviso = `No hay existencias suficientes en lotes utilizables (disponible utilizable ${numero(propuesta.dato.disponibleUtilizable)}, requerido ${cantidadBase()}).`;
+                            ventana.aviso = `No hay existencias suficientes en ${devolucion ? 'lotes' : 'lotes utilizables'} (disponible ${devolucion ? '' : 'utilizable '}${numero(propuesta.dato.disponibleUtilizable)}, requerido ${cantidadBase()}).`;
                     } else {
                         ventana.aviso = propuesta.mensaje || 'No se pudo proponer el reparto por vencimiento.';
                     }
@@ -381,8 +396,13 @@
         /** Celda de descripción: el resumen de lotes debajo del texto; en consulta abre la ventana de solo lectura. */
         function celda(linea, indice, consulta) {
             const actuales = linea.lotes ?? linea.Lotes ?? [];
-            if (actuales.length === 0)
-                return salida && linea._gestLote ? '<div class="small text-muted">Lotes: automático por vencimiento</div>' : '';
+            if (actuales.length === 0) {
+                if (consulta || !linea._gestLote) return '';
+                if (linea._sinMovimiento) return `<div class="small text-muted">${TEXTO_EN_ENTREGA}</div>`;
+                return salida
+                    ? '<div class="small text-muted">Lotes: automático por vencimiento</div>'
+                    : '<div class="small text-danger">Indicar lotes</div>';
+            }
             const texto = escapar(resumen(actuales));
             return consulta
                 ? `<div><button type="button" class="btn btn-link btn-sm p-0 text-start btn-ver-lotes" data-indice="${indice}" title="Ver lotes"><i class="fa-solid fa-layer-group me-1" aria-hidden="true"></i>${texto}</button></div>`
@@ -411,8 +431,9 @@
                 firmaLinea(linea.CodArticulo, linea[opciones.propiedadAlmacen], linea._cantidadBase)),
             /** Pone los lotes en la línea que se va a guardar. Devuelve el mensaje de error o null. */
             aplicar: function (linea) {
-                linea._gestLote = gestLote;
-                if (!gestLote) return null;
+                linea._gestLote = gestLote && activo();
+                linea._sinMovimiento = linea._gestLote && sinMovimiento();
+                if (!linea._gestLote || linea._sinMovimiento) return null;
                 const actuales = vigentes();
                 if (!salida && actuales.length === 0 && lotes.length > 0)
                     return 'Cambió el artículo, el almacén o la cantidad de la línea: revisa los lotes.';

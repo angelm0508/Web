@@ -398,6 +398,8 @@ const App = {
                 _uomCodigo: l.uomCodigo ?? '',
                 _factorUom: factorUom,
                 _cantidadBase: Number((cantidad * factorUom).toFixed(6)),
+                _gestLote: l.gestLote === 'S',
+                _sinMovimiento: l.gestLote === 'S' && l.baseTipo === 12,
                 BaseTipo: l.baseTipo, BaseEntry: l.baseEntry, BaseLinea: l.baseLinea,
                 CodArticulo: l.codArticulo, Descripcion: l.descripcion,
                 UomEntry: l.uomEntry ?? null,

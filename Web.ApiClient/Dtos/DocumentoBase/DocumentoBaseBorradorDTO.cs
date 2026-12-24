@@ -43,5 +43,6 @@ namespace Web.ApiClient.Dtos.DocumentoBase
         public string? UomCodigo { get; set; }
         public decimal FactorUom { get; set; } = 1m;
         public decimal? CantidadBase { get; set; }
+        public string? GestLote { get; set; }
     }
 }

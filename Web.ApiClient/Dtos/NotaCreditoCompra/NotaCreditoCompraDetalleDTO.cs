@@ -1,3 +1,5 @@
+using Web.ApiClient.Dtos.Lote;
+
 namespace Web.ApiClient.Dtos.NotaCreditoCompra
 {
     public class NotaCreditoCompraDetalleDTO
@@ -19,5 +21,6 @@ namespace Web.ApiClient.Dtos.NotaCreditoCompra
         public string? UomCodigo { get; set; }
         public decimal FactorUom { get; set; } = 1m;
         public decimal? CantidadBase { get; set; }
+        public List<LoteCantidadDTO>? Lotes { get; set; }
     }
 }

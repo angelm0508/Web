@@ -75,3 +75,14 @@ test('filasSalida une los lotes disponibles con lo elegido y descarta lo que no 
     assert.deepEqual(forzando.map(f => f.cantidad), [2, '', 1]);
     assert.deepEqual(L.filasSalida(null, null, false), []);
 });
+
+test('filasSalida en una devolución deja elegir vencidos y bloqueados', () => {
+    const disponibles = [
+        { codLote: 'L-2', disponible: 4, fechaVencimiento: null, estado: 'B', vencido: false },
+        { codLote: 'L-3', disponible: 3, fechaVencimiento: '2020-01-01T00:00:00', estado: 'L', vencido: true }
+    ];
+    const filas = L.filasSalida(disponibles, [{ codLote: 'L-2', cantidad: 1 }, { codLote: 'L-3', cantidad: 2 }], false, true);
+    assert.deepEqual(filas.map(f => f.inactivo), [false, false]);
+    assert.deepEqual(filas.map(f => f.cantidad), [1, 2]);
+    assert.deepEqual(filas.map(f => [f.bloqueado, f.vencido]), [[true, false], [false, true]]);
+});

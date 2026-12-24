@@ -40,14 +40,17 @@ namespace Web.UI.Controllers
         public async Task<IActionResult> Editar(string articulo, string lote, [FromBody] LoteActualizarDTO dto) =>
             Json(await _lotes.ActualizarAsync(articulo, lote, dto));
 
-        // Los usa la ventana de lotes de Entrada/Salida/Transferencia: basta con estar autenticado, igual que en la API.
+        // Los usa la ventana de lotes de Entrada/Salida/Transferencia y compras: basta con estar autenticado, igual que en la API.
         [HttpGet]
         public async Task<IActionResult> Disponibles(string articulo, string almacen, DateTime? fecha) =>
             Json(await _lotes.DisponiblesAsync(articulo, almacen, fecha));
 
         [HttpGet]
-        public async Task<IActionResult> Propuesta(string articulo, string almacen, decimal cantidad, DateTime? fecha) =>
-            Json(await _lotes.PropuestaAsync(articulo, almacen, cantidad, fecha));
+        public async Task<IActionResult> Propuesta(string articulo, string almacen, decimal cantidad, DateTime? fecha,
+            bool devolucion = false, int? facturaCompraBase = null) =>
+            Json(devolucion
+                ? await _lotes.PropuestaDevolucionAsync(articulo, almacen, cantidad, fecha, facturaCompraBase)
+                : await _lotes.PropuestaAsync(articulo, almacen, cantidad, fecha));
 
         // Lotes ya registrados del artículo, para sugerirlos en una entrada. La lista completa pide Lotes.Ver en la API:
         // sin ese permiso se sugieren solo los que tienen existencia en el almacén de la línea.
