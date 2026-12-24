@@ -378,7 +378,8 @@
                         if (numero(propuesta.dato.faltante) > 0)
                             ventana.aviso = `No hay existencias suficientes en ${devolucion ? 'lotes' : 'lotes utilizables'} (disponible ${devolucion ? '' : 'utilizable '}${numero(propuesta.dato.disponibleUtilizable)}, requerido ${cantidadBase()}).`;
                     } else {
-                        ventana.aviso = propuesta.mensaje || 'No se pudo proponer el reparto por vencimiento.';
+                        ventana.aviso = propuesta.mensaje
+                            || (devolucion ? 'No se pudo proponer el reparto de lotes.' : 'No se pudo proponer el reparto por vencimiento.');
                     }
                 }
             } else {
@@ -400,7 +401,7 @@
                 if (consulta || !linea._gestLote) return '';
                 if (linea._sinMovimiento) return `<div class="small text-muted">${TEXTO_EN_ENTREGA}</div>`;
                 return salida
-                    ? '<div class="small text-muted">Lotes: automático por vencimiento</div>'
+                    ? `<div class="small text-muted">Lotes: automático ${devolucion ? '(primero los de la compra)' : 'por vencimiento'}</div>`
                     : '<div class="small text-danger">Indicar lotes</div>';
             }
             const texto = escapar(resumen(actuales));

@@ -639,6 +639,12 @@ $(function () {
             lineasLocales = lineasLocales.filter(l => l._id !== clave);
             pintarDetalle();
         }
+
+        // Era la línea abierta en el panel: ya no existe, así que no se le pueden capturar lotes ni guardarla.
+        if (noLineaOriginalEnEdicion === clave) {
+            limpiarPanelLinea();
+            $('#panelLineaDetalle').addClass('d-none');
+        }
     });
 
     $(document).on('click', '#btnGuardarLinea', async function () {
