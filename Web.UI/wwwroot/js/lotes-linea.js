@@ -293,7 +293,7 @@
      *             campoAlmacen: selector del campo oculto con el almacén, propiedadAlmacen: su propiedad en la línea,
      *             cantidadBase: () => cantidad de la línea en unidad base, lineas: () => líneas que muestra la tabla,
      *             devolucion: () => ({ facturaCompraBase }) (opcional: devolución al proveedor), activo: () => bool (opcional;
-     *             false = botón oculto), sinMovimiento: () => bool (opcional; true = los lotes ya están en la entrega) }
+     *             false = botón oculto), sinMovimiento: () => bool (opcional; true = los lotes ya están en la entrega: botón oculto) }
      * Cambiar el artículo, el almacén o la cantidad invalida los lotes elegidos (se comparan con firmaLinea): la salida vuelve
      * al reparto automático y la entrada pide revisarlos (la ventana conserva lo escrito).
      */
@@ -318,14 +318,12 @@
         const puedeForzarVencidos = () => String($(opciones.tabla).data('puede-forzar-vencidos')) === 'true';
 
         function refrescar() {
-            const enOtroDocumento = sinMovimiento();
             const actuales = vigentes();
-            const texto = enOtroDocumento ? TEXTO_EN_ENTREGA
-                : actuales.length > 0 ? resumen(actuales)
+            const texto = actuales.length > 0 ? resumen(actuales)
                 : salida ? 'Automático'
                 : lotes.length > 0 ? 'Revisar lotes' : 'Indicar lotes';
-            $('#detLotesGrupo').toggleClass('d-none', !gestLote || !activo());
-            $('#btnLotesLinea').prop('disabled', enOtroDocumento).attr('title', texto);
+            $('#detLotesGrupo').toggleClass('d-none', !gestLote || !activo() || sinMovimiento());
+            $('#btnLotesLinea').attr('title', texto);
             $('#detLotesTexto').text(texto);
         }
 
