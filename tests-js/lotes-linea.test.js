@@ -261,3 +261,19 @@ test('una propuesta editada se conserva al cambiar la factura base', async () =>
         assert.deepEqual(await p.codigos(), ['VENTA-15', 'OTRO']);
     } finally { p.cerrar(); }
 });
+
+test('lo escrito igual a la propuesta de otra base ya cuenta como escrito', async () => {
+    const p = conPropuestaPorBase();
+    try {
+        p.lotes.alElegirArticulo({ gestLote: 'S' });
+        p.aceptar(await p.abrir());
+        p.base = null;
+        (await p.abrir()).onAceptar([{ codLote: 'VENTA-15', cantidad: 3, fechaVencimiento: '2027-01-31' }]);
+        const guardada = linea();
+        assert.equal(p.lotes.aplicar(guardada), null);
+        assert.equal(guardada._precargaBase, null);
+        p.lotes.cargarLinea(guardada);
+        p.base = 16;
+        assert.deepEqual(await p.codigos(), ['VENTA-15']);
+    } finally { p.cerrar(); }
+});

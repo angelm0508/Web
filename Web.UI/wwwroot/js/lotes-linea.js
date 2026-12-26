@@ -1,4 +1,4 @@
-// Lotes de una línea de documento (Entrada, Salida, Transferencia y compras): lógica pura + ventana de captura.
+// Lotes de una línea de documento (inventario, compras, ventas, devolución del cliente y POS): lógica pura + ventana de captura.
 (function (raiz) {
     'use strict';
 
@@ -388,7 +388,7 @@
                     // Sigue siendo la propuesta si se acepta tal como llegó, o si no cambia una que ya lo era.
                     const igualA = filas => firmaFilas(elegidos, ventana.existentes) === firmaFilas(filas, ventana.existentes);
                     precargaBase = propuestos && igualA(propuestos) ? base
-                        : precargaBase !== null && igualA(lotes) ? precargaBase : null;
+                        : precargaBase === base && igualA(lotes) ? precargaBase : null;
                     lotes = elegidos; firma = clave; refrescar();
                 }
             };
