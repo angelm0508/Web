@@ -56,7 +56,7 @@ Interfaz web (ASP.NET Core 8 MVC) del sistema de gestión GESCOM. No tiene base 
 ## Comandos
 ```powershell
 dotnet build Web.slnx
-node --test "tests-js/*.test.js"        # desde la raíz del repo; 31 pasando
+node --test "tests-js/*.test.js"        # desde la raíz del repo; 32 pasando
 dotnet test Web.Tests --nologo -v q     # pruebas xUnit de la integración de licencias (filtro, aviso, cliente, handler, controlador y permisos)
 ```
 Node 25 necesita el patrón entre comillas (`node --test tests-js` falla). Hay pruebas de las funciones puras de JS (`tests-js/`) y, solo para la integración de licencias, el proyecto xUnit `Web.Tests`; el resto se verifica con build y recorrido en navegador contra una API local. Si hay una Web en ejecución que bloquea `bin`, compila con `-p:BaseOutputPath="<carpeta temporal>\"` (los errores MSB3021/MSB3027 son bloqueo de archivos, no de compilación). Hay un warning CS8602 previo en `ArticulosController` que no es nuevo.

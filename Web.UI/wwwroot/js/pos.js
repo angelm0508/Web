@@ -923,23 +923,41 @@
                 });
             }
 
+            /**
+             * Antes de actuar con un botón de la línea: si el foco sigue en una cantidad recién tecleada, se aplica.
+             * Devuelve false si quedó esperando confirmación (entonces el botón no hace nada).
+             */
+            function confirmarCantidadEnCurso() {
+                if ($(document.activeElement).hasClass('pos-input-cantidad')) return confirmarEdicionPendiente();
+                return !porConfirmar;
+            }
+
             function iniciar() {
                 $('#posLineas')
+                    // Pulsar un botón no debe sacar el foco de la cantidad a medias: su «change» repinta la fila entre
+                    // mousedown y mouseup y el click se pierde. La cantidad se aplica ya dentro del click.
+                    .on('mousedown', '.pos-lotes, .pos-mas, .pos-menos, .pos-quitar', function (e) {
+                        e.preventDefault();
+                    })
                     .on('click', '.pos-lotes', function () {
                         abrirLotes(codigoDeFila(this));
                     })
                     .on('click', '.pos-mas', function () {
-                        const codigo = codigoDeFila(this);
+                        const codigo = codigoDeFila(this);   // antes de confirmar: el repintado quita el botón
+                        if (!confirmarCantidadEnCurso()) return;
                         lineas = Puro.cambiarCantidad(lineas, codigo, cantidadDe(codigo) + 1);
                         pintar();
                     })
                     .on('click', '.pos-menos', function () {
                         const codigo = codigoDeFila(this);
+                        if (!confirmarCantidadEnCurso()) return;
                         lineas = Puro.restarUno(lineas, codigo);
                         pintar();
                     })
                     .on('click', '.pos-quitar', function () {
-                        lineas = Puro.quitarLinea(lineas, codigoDeFila(this));
+                        const codigo = codigoDeFila(this);
+                        if (!confirmarCantidadEnCurso()) return;
+                        lineas = Puro.quitarLinea(lineas, codigo);
                         pintar();
                     })
                     .on('change', '.pos-input-cantidad', function () {
