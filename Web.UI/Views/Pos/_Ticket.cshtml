@@ -39,6 +39,10 @@
                 <span>@Cantidad(linea.Cantidad) x @Dinero(linea.PrecioNeto)</span>
                 <span>@Dinero(linea.Total)</span>
             </div>
+            @foreach (var lote in linea.Lotes ?? [])
+            {
+                <div class="small">Lote @lote.CodLote ×@Cantidad(lote.Cantidad)@(lote.FechaVencimiento is { } vence ? $", vence {vence.ToString("dd/MM/yyyy", CultureInfo.InvariantCulture)}" : "")</div>
+            }
         </div>
     }
     <div class="pos-ticket-separador"></div>

@@ -33,6 +33,12 @@ namespace Web.UI.Models
         /// <summary>Permiso <c>Pos.Agregar</c>: sin él la pantalla se puede consultar pero no cobrar.</summary>
         public bool PuedeCobrar { get; set; }
 
+        /// <summary>Almacén del POS (de la configuración): con él se consultan los lotes de una línea.</summary>
+        public string? CodAlmacen { get; set; }
+
+        /// <summary>Permiso <c>SalidaLoteVencido.Actualizar</c>: permite elegir lotes vencidos.</summary>
+        public bool PuedeForzarVencidos { get; set; }
+
         /// <summary>Permiso <c>PosConfiguracion.Ver</c>: para enlazar la configuración desde el aviso de faltantes.</summary>
         public bool PuedeConfigurar { get; set; }
     }

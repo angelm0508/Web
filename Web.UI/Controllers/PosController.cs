@@ -40,7 +40,8 @@ namespace Web.UI.Controllers
             var modelo = new PosPantallaModelo
             {
                 PuedeCobrar = User.TienePermiso("Pos", Accion.Agregar),
-                PuedeConfigurar = User.TienePermiso("PosConfiguracion", Accion.Ver)
+                PuedeConfigurar = User.TienePermiso("PosConfiguracion", Accion.Ver),
+                PuedeForzarVencidos = User.TienePermiso("SalidaLoteVencido", Accion.Actualizar)
             };
 
             var respuesta = await _pos.ObtenerContextoAsync();
@@ -57,6 +58,7 @@ namespace Web.UI.Controllers
             modelo.CodigoImpuesto = config.CodigoImpuesto;
             modelo.FormaPagoEfectivo = config.FormaPagoEfectivo;
             modelo.Moneda = config.MonedaDoc;
+            modelo.CodAlmacen = config.CodAlmacen;
             if (modelo.Faltantes.Count > 0)
                 return View(modelo);
 

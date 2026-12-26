@@ -49,7 +49,9 @@ else
          data-tasa="@Model.TasaImpuesto.ToString(CultureInfo.InvariantCulture)"
          data-tasa-disponible="@(Model.TasaDisponible ? "true" : "false")"
          data-forma-efectivo="@Model.FormaPagoEfectivo"
-         data-puede-cobrar="@(Model.PuedeCobrar ? "true" : "false")">
+         data-puede-cobrar="@(Model.PuedeCobrar ? "true" : "false")"
+         data-cod-almacen="@Model.CodAlmacen"
+         data-puede-forzar-vencidos="@(Model.PuedeForzarVencidos ? "true" : "false")">
 
         <div id="posPantalla" class="pos-pantalla">
             <!-- Columna izquierda: buscador y venta en curso -->

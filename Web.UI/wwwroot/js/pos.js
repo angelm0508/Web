@@ -114,7 +114,9 @@
                 existente.cantidad = normalizarCantidad(existente.cantidad + 1);
                 existente.precio = Number(articulo.precio);
                 existente.existencias = Number(articulo.existencias);
+                existente.gestLote = Boolean(articulo.gestLote);
                 existente.noDisponible = false;
+                delete existente.lotes;   // otra cantidad: vuelve al reparto automático
             } else {
                 copia.push({
                     codigo: articulo.codigo,
@@ -122,6 +124,7 @@
                     precio: Number(articulo.precio),
                     existencias: Number(articulo.existencias ?? 0),
                     inventariable: Boolean(articulo.inventariable),
+                    gestLote: Boolean(articulo.gestLote),
                     cantidad: 1,
                     noDisponible: false
                 });
@@ -129,8 +132,29 @@
             return copia;
         }
 
+        /** Al cambiar la cantidad los lotes elegidos dejan de valer (la línea vuelve a automática). */
         function cambiarCantidad(lineas, codigo, cantidad) {
-            return (lineas || []).map(l => l.codigo === codigo ? Object.assign({}, l, { cantidad: normalizarCantidad(cantidad) }) : Object.assign({}, l));
+            return (lineas || []).map(l => {
+                const copia = Object.assign({}, l);
+                if (copia.codigo !== codigo) return copia;
+                copia.cantidad = normalizarCantidad(cantidad);
+                if (copia.cantidad !== l.cantidad) delete copia.lotes;
+                return copia;
+            });
+        }
+
+        /**
+         * Guarda en la línea los lotes elegidos en la ventana. No hace nada si la cantidad ya no es la que se repartió;
+         * sin lotes la línea vuelve a automática.
+         */
+        function fijarLotes(lineas, codigo, lotes, cantidad) {
+            return (lineas || []).map(l => {
+                const copia = Object.assign({}, l);
+                if (copia.codigo !== codigo || copia.cantidad !== cantidad) return copia;
+                if (lotes && lotes.length > 0) copia.lotes = lotes;
+                else delete copia.lotes;
+                return copia;
+            });
         }
 
         /** Resta 1 a la cantidad; si quedara en cero o menos la línea no cambia (para quitarla se usa la X). */
@@ -227,7 +251,12 @@
             return {
                 codigoCliente: codigoCliente || null,
                 nit: nitLimpio === '' ? null : nitLimpio,
-                lineas: (lineas || []).map(l => ({ codArticulo: l.codigo, cantidad: normalizarCantidad(l.cantidad) })),
+                lineas: (lineas || []).map(l => {
+                    const linea = { codArticulo: l.codigo, cantidad: normalizarCantidad(l.cantidad) };
+                    // Sin lotes elegidos no se envían: la API los reparte por vencimiento.
+                    if (l.lotes && l.lotes.length > 0) linea.lotes = l.lotes.map(x => ({ codLote: x.codLote, cantidad: x.cantidad }));
+                    return linea;
+                }),
                 pagos: componerPagos(pagos)
             };
         }
@@ -310,6 +339,19 @@
             return m ? m[1] : '';
         }
 
+        /** Fecha local yyyy-MM-dd (la API compara los vencimientos con la fecha del documento). */
+        function fechaIso(fecha) {
+            const dos = n => String(n).padStart(2, '0');
+            return `${fecha.getFullYear()}-${dos(fecha.getMonth() + 1)}-${dos(fecha.getDate())}`;
+        }
+
+        function htmlBotonLotes(linea) {
+            const elegidos = (linea.lotes || []).map(l => `${l.codLote} ×${formatoCantidad(l.cantidad)}`).join(', ');
+            return `<div><button type="button" class="btn btn-sm btn-outline-secondary pos-btn-tactil pos-lotes mt-1" title="Elegir lotes">
+                        <i class="fa-solid fa-layer-group me-1" aria-hidden="true"></i>${elegidos ? escaparHtml(elegidos) : 'Lotes: automático'}
+                    </button></div>`;
+        }
+
         function htmlLinea(linea, tasa) {
             const c = calcularLinea(linea.cantidad, linea.precio, tasa);
             const aviso = avisoExistencias(linea);
@@ -318,6 +360,7 @@
                 <td>
                     <div class="fw-semibold">${escaparHtml(linea.nombre)}</div>
                     <div class="small text-muted font-monospace">${cod}</div>
+                    ${linea.gestLote ? htmlBotonLotes(linea) : ''}
                     ${aviso ? `<span class="pos-aviso-existencias"><i class="fa-solid fa-triangle-exclamation me-1"></i>${escaparHtml(aviso)}</span>` : ''}
                     ${linea.noDisponible ? '<span class="pos-aviso-existencias"><i class="fa-solid fa-triangle-exclamation me-1"></i>No disponible para este cliente</span>' : ''}
                 </td>
@@ -379,7 +422,7 @@
             redondear2, normalizarImporte, normalizarCantidad, evaluarCantidadTecleada, calcularLinea, calcularTotales,
             LONGITUD_MAXIMA_NIT, LONGITUD_MAXIMA_NOMBRE_CLIENTE,
             esRespuestaApi, ventaIncierta, decidirEnter, precargarClienteNuevo,
-            agregarArticulo, cambiarCantidad, restarUno, quitarLinea, avisoExistencias,
+            agregarArticulo, cambiarCantidad, fijarLotes, fechaIso, restarUno, quitarLinea, avisoExistencias,
             evaluarCobro, componerPagos, componerSolicitud, sumarBillete, efectivoExacto,
             escaparHtml, formatoDinero, formatoCantidad, horaDe, mismoCodigo,
             htmlLinea, htmlSugerencia, htmlRapido, htmlVentaDelDia
@@ -405,6 +448,8 @@
             },
             tasa: Number(raiz.dataset.tasa) || 0,
             formaEfectivo: raiz.dataset.formaEfectivo || '',
+            almacen: raiz.dataset.codAlmacen || '',
+            puedeForzarVencidos: raiz.dataset.puedeForzarVencidos === 'true',
             puedeCobrar: raiz.dataset.puedeCobrar === 'true'
         };
 
@@ -416,8 +461,13 @@
             enfocarBuscador();
         });
 
+        /** La ventana de lotes (App.ventanaLotes) no es un modal de Bootstrap: es una capa hija de #posApp. */
+        function ventanaLotesAbierta() {
+            return $(raiz).children('.ventana-lotes').length > 0;
+        }
+
         function hayDialogoAbierto() {
-            return modalesAbiertos > 0 || (global.Swal && Swal.isVisible());
+            return modalesAbiertos > 0 || ventanaLotesAbierta() || (global.Swal && Swal.isVisible());
         }
 
         function enfocarBuscador(seleccionar) {
@@ -812,8 +862,72 @@
                 enfocarBuscador();
             }
 
+            let peticionLotes = 0;
+
+            async function pedirLotes(url, datos) {
+                try {
+                    return await $.ajax({ url, method: 'GET', data: datos, cache: false });
+                } catch (e) {
+                    return null;
+                }
+            }
+
+            /** Ventana para elegir los lotes de una línea; sin lotes elegidos se precarga el reparto por vencimiento. */
+            async function abrirLotes(codigo) {
+                if (Cobro.enviando() || !confirmarEdicionPendiente()) return;
+                const linea = lineas.find(l => l.codigo === codigo);
+                if (!linea || !linea.gestLote) return;
+                const esta = ++peticionLotes;
+                const cantidad = linea.cantidad;
+                const datos = { articulo: codigo, almacen: config.almacen, fecha: Puro.fechaIso(new Date()) };
+                // Mientras se carga, la línea pudo cambiar o el cajero pudo abrir otra ventana.
+                const vigente = () => esta === peticionLotes && !hayDialogoAbierto() && !Cobro.enviando()
+                    && lineas.some(l => l.codigo === codigo && l.cantidad === cantidad);
+
+                const disponibles = await pedirLotes('/Lotes/Disponibles', datos);
+                if (!vigente()) return;
+                if (!disponibles || !disponibles.resultado) {
+                    mostrarMensaje(disponibles !== null && !Puro.esRespuestaApi(disponibles)
+                        ? Puro.MENSAJE_SESION_EXPIRADA
+                        : (disponibles && disponibles.mensaje) || 'No se pudieron cargar los lotes.');
+                    return;
+                }
+
+                let elegidos = linea.lotes || [];
+                let aviso = '';
+                if (elegidos.length === 0) {
+                    const propuesta = await pedirLotes('/Lotes/Propuesta', { ...datos, cantidad });
+                    if (!vigente()) return;
+                    if (propuesta && propuesta.resultado && propuesta.dato) {
+                        elegidos = propuesta.dato.lotes || [];
+                        if (Number(propuesta.dato.faltante) > 0) {
+                            aviso = `No hay existencias suficientes en lotes utilizables (disponible utilizable ${Puro.formatoCantidad(propuesta.dato.disponibleUtilizable)}, requerido ${Puro.formatoCantidad(cantidad)}).`;
+                        }
+                    } else {
+                        aviso = (propuesta && propuesta.mensaje) || 'No se pudo proponer el reparto por vencimiento.';
+                    }
+                }
+
+                Buscador.ocultar();
+                App.ventanaLotes({
+                    modal: $(raiz), titulo: `Lotes: ${linea.nombre}`, modo: 'salida',
+                    cantidadBase: cantidad, codigoBase: '(unidad base)',
+                    disponibles: disponibles.dato || [], lotes: elegidos, aviso,
+                    puedeForzarVencidos: config.puedeForzarVencidos,
+                    devolverFoco: $('#posBuscador'),   // el lector de códigos sigue escribiendo en el buscador
+                    onAceptar: nuevos => {
+                        lineas = Puro.fijarLotes(lineas, codigo, nuevos, cantidad);
+                        pintar();
+                        enfocarBuscador();
+                    }
+                });
+            }
+
             function iniciar() {
                 $('#posLineas')
+                    .on('click', '.pos-lotes', function () {
+                        abrirLotes(codigoDeFila(this));
+                    })
                     .on('click', '.pos-mas', function () {
                         const codigo = codigoDeFila(this);
                         lineas = Puro.cambiarCantidad(lineas, codigo, cantidadDe(codigo) + 1);
@@ -1420,6 +1534,10 @@
                 if (esAtajo && (e.altKey || e.ctrlKey || e.metaKey)) return;
                 if (esAtajo) e.preventDefault();
                 if (global.Swal && Swal.isVisible()) return;
+                if (ventanaLotesAbierta()) {
+                    if (tecla === 'Escape') e.preventDefault();   // la ventana lo maneja si tiene el foco
+                    return;
+                }
 
                 const abierto = document.querySelector('#posApp .modal.show');
                 if (abierto || modalesAbiertos > 0) {
