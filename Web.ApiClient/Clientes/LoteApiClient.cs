@@ -40,5 +40,12 @@ namespace Web.ApiClient.Clientes
                 $"{Recurso}/Propuesta?articulo={Uri.EscapeDataString(articulo ?? "")}&almacen={Uri.EscapeDataString(almacen ?? "")}" +
                 $"&cantidad={cantidad.ToString(System.Globalization.CultureInfo.InvariantCulture)}&fecha={Fecha(fecha)}" +
                 $"&devolucion=true&facturaCompraBase={facturaCompraBase}");
+
+        // La API no usa el almacen para proponer la devolucion del cliente, pero lo exige.
+        public Task<Respuesta<LotePropuestaDTO>> PropuestaDevolucionClienteAsync(string articulo, string almacen, decimal cantidad, int? facturaBase) =>
+            GetAsync<LotePropuestaDTO>(
+                $"{Recurso}/Propuesta?articulo={Uri.EscapeDataString(articulo ?? "")}&almacen={Uri.EscapeDataString(almacen ?? "")}" +
+                $"&cantidad={cantidad.ToString(System.Globalization.CultureInfo.InvariantCulture)}" +
+                $"&devolucionCliente=true&facturaBase={facturaBase}");
     }
 }

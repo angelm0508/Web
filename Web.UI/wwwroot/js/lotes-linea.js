@@ -38,7 +38,11 @@
         return null;
     }
 
-    const validarEntrada = (filas, cantidadBase) => validarFilas(filas, cantidadBase, true);
+    /** facturaBase: solo en la devolución del cliente; con ella se puede no indicar lotes (entran los de la venta). */
+    function validarEntrada(filas, cantidadBase, facturaBase) {
+        if (facturaBase && (filas ?? []).length === 0) return null;
+        return validarFilas(filas, cantidadBase, true);
+    }
     const validarSalida = (filas, cantidadBase) => validarFilas(filas, cantidadBase, false);
 
     /** Mensaje del primer lote del que se saca más de lo que hay, o null. */
@@ -97,6 +101,8 @@
      *             existentes: solo entrada, lotes ya registrados del artículo (sugerencias; fijan sus fechas),
      *             puedeForzarVencidos: bool (permiso SalidaLoteVencido), aviso: texto inicial de advertencia (opcional),
      *             devolucion: solo salida, devolución al proveedor (permite sacar vencidos y bloqueados),
+     *             devolucionCliente: solo entrada, devolución del cliente (admite lotes bloqueados y vencidos),
+     *             facturaBase: solo con devolucionCliente; con ella la ventana se puede aceptar sin lotes,
      *             devolverFoco: jQuery del botón que la abrió, onAceptar: lotes => void }
      * Entrada: filas editables número / fabricación / vencimiento / cantidad, con «Agregar lote».
      * Salida: una fila por lote disponible con su cantidad a sacar; vencidos y bloqueados salen marcados.
@@ -160,10 +166,11 @@
 
         function pintarContador() {
             const asignado = `Asignado ${sumar(filas)} de ${numero(opciones.cantidadBase)} ${opciones.codigoBase ?? ''}`.trim();
+            const sinIndicar = opciones.facturaBase ? '. Si no indicas lotes, entran a los lotes de la venta.' : '';
             const ayuda = opciones.devolucion
                 ? '. Si dejas todo vacío, el sistema propone primero los lotes de la compra y luego por vencimiento.'
                 : '. Si dejas todo vacío, el sistema propone los lotes por vencimiento.';
-            $contador.text(asignado + (modo === 'salida' ? ayuda : ''));
+            $contador.text(asignado + (modo === 'salida' ? ayuda : sinIndicar));
         }
 
         function filaSalidaHtml(f, i) {
@@ -215,14 +222,18 @@
 
         function validar(elegidos) {
             if (modo === 'salida') return validarSalida(elegidos, opciones.cantidadBase) ?? validarDisponible(filas);
-            const bloqueado = elegidos.find(l => buscarExistente(l.codLote, existentes)?.estado === 'B');
+            // Lo que devuelve el cliente puede volver a un lote bloqueado o vencido.
+            const bloqueado = !opciones.devolucionCliente && elegidos.find(l => buscarExistente(l.codLote, existentes)?.estado === 'B');
             if (bloqueado) return `El lote ${bloqueado.codLote} está bloqueado.`;
-            return validarEntrada(elegidos, opciones.cantidadBase);
+            return validarEntrada(elegidos, opciones.cantidadBase, opciones.facturaBase);
         }
 
         function aceptar() {
             const elegidos = filas
-                .filter(f => modo === 'entrada' || numero(f.cantidad) !== 0)
+                // Con factura base, una fila sin tocar no cuenta: aceptar así deja el reparto automático.
+                .filter(f => modo === 'entrada'
+                    ? !opciones.facturaBase || normalizarCodigo(f.codLote) !== '' || numero(f.cantidad) !== 0
+                    : numero(f.cantidad) !== 0)
                 .map(f => ({
                     codLote: normalizarCodigo(f.codLote), cantidad: numero(f.cantidad),
                     fechaFabricacion: f.fechaFabricacion || null, fechaVencimiento: f.fechaVencimiento || null, notas: f.notas || null
@@ -292,7 +303,9 @@
      * opciones: { modo: 'entrada' | 'salida', tabla: selector de la tabla del detalle,
      *             campoAlmacen: selector del campo oculto con el almacén, propiedadAlmacen: su propiedad en la línea,
      *             cantidadBase: () => cantidad de la línea en unidad base, lineas: () => líneas que muestra la tabla,
-     *             devolucion: () => ({ facturaCompraBase }) (opcional: devolución al proveedor), activo: () => bool (opcional;
+     *             devolucion: () => ({ facturaCompraBase }) (opcional: devolución al proveedor),
+     *             devolucionCliente: () => number | null (opcional, solo modo 'entrada': devolución del cliente; devuelve la
+     *             factura base o null. Con factura base los lotes son opcionales), activo: () => bool (opcional;
      *             false = botón oculto), sinMovimiento: () => bool (opcional; true = los lotes ya están en la entrega: botón oculto) }
      * Cambiar el artículo, el almacén o la cantidad invalida los lotes elegidos (se comparan con firmaLinea): la salida vuelve
      * al reparto automático y la entrada pide revisarlos (la ventana conserva lo escrito).
@@ -300,6 +313,8 @@
     App.lotesDeLinea = function (opciones) {
         const salida = opciones.modo === 'salida';
         const devolucion = Boolean(opciones.devolucion);
+        const devolucionCliente = !salida && Boolean(opciones.devolucionCliente);
+        const facturaBase = () => devolucionCliente ? opciones.devolucionCliente() || null : null;
         const activo = () => opciones.activo ? opciones.activo() : true;
         const sinMovimiento = () => opciones.sinMovimiento ? opciones.sinMovimiento() : false;
         const TEXTO_EN_ENTREGA = 'Lotes registrados en la entrega';
@@ -320,7 +335,7 @@
         function refrescar() {
             const actuales = vigentes();
             const texto = actuales.length > 0 ? resumen(actuales)
-                : salida ? 'Automático'
+                : salida || (lotes.length === 0 && facturaBase()) ? 'Automático'
                 : lotes.length > 0 ? 'Revisar lotes' : 'Indicar lotes';
             $('#detLotesGrupo').toggleClass('d-none', !gestLote || !activo() || sinMovimiento());
             $('#btnLotesLinea').attr('title', texto);
@@ -345,7 +360,9 @@
 
         async function abrir($boton) {
             if (!gestLote || !activo() || sinMovimiento()) return;
-            if (!articulo() || (salida && !almacen())) return App.mostrarError('Elige primero el artículo y el almacén.');
+            const base = facturaBase();
+            // La propuesta de la devolución también necesita el almacén.
+            if (!articulo() || ((salida || base) && !almacen())) return App.mostrarError('Elige primero el artículo y el almacén.');
             if (!(cantidadBase() > 0)) return App.mostrarError('Indica primero la cantidad de la línea.');
 
             const clave = firmaActual();
@@ -368,8 +385,8 @@
                 ventana.lotes = vigentes();
                 // Sin lotes elegidos se propone el reparto por vencimiento y el usuario lo puede cambiar.
                 if (ventana.lotes.length === 0) {
-                    const base = devolucion ? opciones.devolucion().facturaCompraBase : null;
-                    const extra = devolucion ? { devolucion: true, ...(base ? { facturaCompraBase: base } : {}) } : {};
+                    const compraBase = devolucion ? opciones.devolucion().facturaCompraBase : null;
+                    const extra = devolucion ? { devolucion: true, ...(compraBase ? { facturaCompraBase: compraBase } : {}) } : {};
                     const propuesta = await pedir('/Lotes/Propuesta', { ...datos, cantidad: cantidadBase(), ...extra });
                     if (propuesta.resultado && propuesta.dato) {
                         ventana.lotes = propuesta.dato.lotes ?? [];
@@ -385,6 +402,21 @@
                 const existentes = await pedir('/Lotes/Existentes', datos);
                 ventana.existentes = existentes.resultado ? existentes.dato ?? [] : [];
                 ventana.lotes = lotes;
+                ventana.devolucionCliente = devolucionCliente;
+                ventana.facturaBase = base;
+                // Devolución con factura base y sin lotes elegidos: se precargan los que salieron en la venta.
+                if (base && vigentes().length === 0) {
+                    const propuesta = await pedir('/Lotes/Propuesta',
+                        { ...datos, cantidad: cantidadBase(), devolucionCliente: true, facturaBase: base });
+                    if (propuesta.resultado && propuesta.dato) {
+                        const propuestos = propuesta.dato.lotes ?? [];
+                        if (propuestos.length > 0) ventana.lotes = propuestos;
+                        if (numero(propuesta.dato.faltante) > 0)
+                            ventana.aviso = `La factura base no alcanza para la cantidad de la línea (por devolver ${numero(propuesta.dato.disponibleUtilizable)}, requerido ${cantidadBase()}).`;
+                    } else {
+                        ventana.aviso = propuesta.mensaje || 'No se pudieron proponer los lotes de la venta.';
+                    }
+                }
             }
 
             // Mientras se cargaba, la línea pudo cambiar o cerrarse el formulario.
@@ -398,6 +430,7 @@
             if (actuales.length === 0) {
                 if (consulta || !linea._gestLote) return '';
                 if (linea._sinMovimiento) return `<div class="small text-muted">${TEXTO_EN_ENTREGA}</div>`;
+                if (facturaBase()) return '<div class="small text-muted">Lotes: automático (los de la venta)</div>';
                 return salida
                     ? `<div class="small text-muted">Lotes: automático ${devolucion ? '(primero los de la compra)' : 'por vencimiento'}</div>`
                     : '<div class="small text-danger">Indicar lotes</div>';
@@ -436,8 +469,8 @@
                 const actuales = vigentes();
                 if (!salida && actuales.length === 0 && lotes.length > 0)
                     return 'Cambió el artículo, el almacén o la cantidad de la línea: revisa los lotes.';
-                const mensaje = (salida ? validarSalida : validarEntrada)(actuales, cantidadBase());
-                // Una salida sin lotes no los envía: el servidor reparte por vencimiento.
+                const mensaje = salida ? validarSalida(actuales, cantidadBase()) : validarEntrada(actuales, cantidadBase(), facturaBase());
+                // Sin lotes no se envían: el servidor los reparte (salida por vencimiento, devolución con los de la venta).
                 if (!mensaje && actuales.length > 0) linea.Lotes = actuales;
                 return mensaje;
             }

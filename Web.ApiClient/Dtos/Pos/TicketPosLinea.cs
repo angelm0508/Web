@@ -7,5 +7,6 @@ namespace Web.ApiClient.Dtos.Pos
         public decimal Cantidad { get; set; }
         public decimal PrecioNeto { get; set; }
         public decimal Total { get; set; }
+        public List<TicketPosLote>? Lotes { get; set; }
     }
 }

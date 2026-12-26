@@ -86,3 +86,22 @@ test('filasSalida en una devolución deja elegir vencidos y bloqueados', () => {
     assert.deepEqual(filas.map(f => f.cantidad), [1, 2]);
     assert.deepEqual(filas.map(f => [f.bloqueado, f.vencido]), [[true, false], [false, true]]);
 });
+
+test('validarEntrada en una devolución del cliente acepta un lote vencido', () => {
+    const vencido = [{ codLote: 'L-3', cantidad: 2, fechaFabricacion: '2019-01-01', fechaVencimiento: '2020-01-01' }];
+    assert.equal(L.validarEntrada(vencido, 2, 15), null);
+    assert.equal(L.validarEntrada(vencido, 2, null), null);
+});
+
+test('validarEntrada en una devolución sin factura base exige los lotes', () => {
+    assert.match(L.validarEntrada([], 2, null), /al menos un lote/i);
+    assert.match(L.validarEntrada([], 2), /al menos un lote/i);
+    assert.match(L.validarEntrada([], 2, 0), /al menos un lote/i);
+});
+
+test('validarEntrada en una devolución con factura base admite no indicar lotes, pero valida los indicados', () => {
+    assert.equal(L.validarEntrada([], 2, 15), null);
+    assert.equal(L.validarEntrada(null, 2, 15), null);
+    assert.match(L.validarEntrada([{ codLote: 'L-1', cantidad: 1 }], 2, 15), /suma de los lotes/i);
+    assert.match(L.validarEntrada([{ codLote: '', cantidad: 2 }], 2, 15), /número de lote/i);
+});

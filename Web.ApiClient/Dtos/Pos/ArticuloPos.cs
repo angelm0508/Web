@@ -9,5 +9,6 @@ namespace Web.ApiClient.Dtos.Pos
         public decimal Precio { get; set; }
         public decimal Existencias { get; set; }
         public bool Inventariable { get; set; }
+        public bool GestLote { get; set; }
     }
 }

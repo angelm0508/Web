@@ -40,15 +40,17 @@ namespace Web.UI.Controllers
         public async Task<IActionResult> Editar(string articulo, string lote, [FromBody] LoteActualizarDTO dto) =>
             Json(await _lotes.ActualizarAsync(articulo, lote, dto));
 
-        // Los usa la ventana de lotes de Entrada/Salida/Transferencia y compras: basta con estar autenticado, igual que en la API.
+        // Los usa la ventana de lotes de Entrada/Salida/Transferencia, compras y ventas: basta con estar autenticado, igual que en la API.
         [HttpGet]
         public async Task<IActionResult> Disponibles(string articulo, string almacen, DateTime? fecha) =>
             Json(await _lotes.DisponiblesAsync(articulo, almacen, fecha));
 
         [HttpGet]
         public async Task<IActionResult> Propuesta(string articulo, string almacen, decimal cantidad, DateTime? fecha,
-            bool devolucion = false, int? facturaCompraBase = null) =>
-            Json(devolucion
+            bool devolucion = false, int? facturaCompraBase = null, bool devolucionCliente = false, int? facturaBase = null) =>
+            Json(devolucionCliente
+                ? await _lotes.PropuestaDevolucionClienteAsync(articulo, almacen, cantidad, facturaBase)
+                : devolucion
                 ? await _lotes.PropuestaDevolucionAsync(articulo, almacen, cantidad, fecha, facturaCompraBase)
                 : await _lotes.PropuestaAsync(articulo, almacen, cantidad, fecha));
 

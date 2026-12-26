@@ -1,3 +1,5 @@
+using Web.ApiClient.Dtos.Lote;
+
 namespace Web.ApiClient.Dtos.NotaCredito
 {
     public class NotaCreditoDetalleCrearDTO
@@ -15,5 +17,7 @@ namespace Web.ApiClient.Dtos.NotaCredito
         public decimal? Impuesto { get; set; }
         public decimal? TotalLinea { get; set; }
         public int? UomEntry { get; set; }
+        public string? GestLote { get; set; }
+        public List<LoteCantidadDTO>? Lotes { get; set; }
     }
 }
