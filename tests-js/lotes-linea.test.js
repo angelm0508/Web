@@ -105,3 +105,107 @@ test('validarEntrada en una devolución con factura base admite no indicar lotes
     assert.match(L.validarEntrada([{ codLote: 'L-1', cantidad: 1 }], 2, 15), /suma de los lotes/i);
     assert.match(L.validarEntrada([{ codLote: '', cantidad: 2 }], 2, 15), /número de lote/i);
 });
+
+test('firmaLinea cambia con la factura base de la devolución', () => {
+    const base = L.firmaLinea('A', '01', 10, 15);
+    assert.equal(L.firmaLinea('A', '01', 10, '15'), base);
+    assert.notEqual(L.firmaLinea('A', '01', 10, 16), base);
+    assert.notEqual(L.firmaLinea('A', '01', 10, null), base);
+    assert.equal(L.firmaLinea('A', '01', 10, null), L.firmaLinea('A', '01', 10));
+});
+
+// La parte de la pantalla, con lo mínimo de jQuery y App para ejercitar aplicar, cargarLinea y abrir.
+function pantalla(extra) {
+    const ruta = require.resolve('../Web.UI/wwwroot/js/lotes-linea.js');
+    const campos = { '#detCodArticulo': 'A1', '#detCodAlmacen': '01' };
+    const manejadores = {};
+    const estado = { base: 15, ventana: null, pedidos: [] };
+    const $ = s => {
+        if (s === global.document) return { on: (ev, selector, fn) => { manejadores[selector] = fn; } };
+        const q = { val: () => campos[s] ?? '', text: () => q, attr: () => q, toggleClass: () => q, data: () => false, hasClass: () => true };
+        return q;
+    };
+    $.ajax = async o => {
+        estado.pedidos.push(o);
+        return o.url === '/Lotes/Propuesta'
+            ? { resultado: true, dato: { lotes: [{ codLote: 'VENTA', cantidad: 3 }], faltante: 0 } }
+            : { resultado: true, dato: [] };
+    };
+    Object.assign(global, { window: global, document: {}, $, App: { mostrarError: assert.fail } });
+    delete require.cache[ruta];
+    require(ruta);
+    global.App.ventanaLotes = v => { estado.ventana = v; };
+    estado.lotes = global.App.lotesDeLinea({
+        modo: 'entrada', tabla: '#t', campoAlmacen: '#detCodAlmacen', propiedadAlmacen: 'CodAlmacen',
+        cantidadBase: () => 3, lineas: () => [], devolucionCliente: () => estado.base, ...extra
+    });
+    estado.abrir = async () => {
+        estado.ventana = null;
+        manejadores['#btnLotesLinea'].call({});
+        await new Promise(r => setImmediate(r));
+        return estado.ventana;
+    };
+    estado.cerrar = () => { for (const n of ['window', 'document', '$', 'App', 'LotesLinea']) delete global[n]; delete require.cache[ruta]; };
+    return estado;
+}
+
+const linea = extra => ({ CodArticulo: 'A1', CodAlmacen: '01', _cantidadBase: 3, _gestLote: true, ...extra });
+
+test('los lotes de una factura base no sirven al cambiarla o quitarla', async () => {
+    const p = pantalla();
+    try {
+        p.lotes.alElegirArticulo({ gestLote: 'S' });
+        (await p.abrir()).onAceptar([{ codLote: 'VENTA', cantidad: 3 }]);
+        const guardada = linea();
+        assert.equal(p.lotes.aplicar(guardada), null);
+        assert.equal(guardada._facturaBase, 15);
+        assert.equal(guardada.Lotes.length, 1);
+        for (const otra of [16, null]) {
+            p.base = otra;
+            const nueva = linea();
+            assert.match(p.lotes.aplicar(nueva), /factura base/i);
+            assert.equal(nueva.Lotes, undefined);
+            // Al editar la línea guardada con otra base, se compara con la base con la que se eligieron.
+            p.lotes.cargarLinea(guardada);
+            assert.match(p.lotes.aplicar(linea()), /factura base/i);
+        }
+        p.base = 15;
+        p.lotes.cargarLinea(guardada);
+        assert.equal(p.lotes.aplicar(linea()), null);
+    } finally { p.cerrar(); }
+});
+
+test('la propuesta de la venta solo se precarga si no hay nada escrito', async () => {
+    const p = pantalla();
+    try {
+        p.lotes.alElegirArticulo({ gestLote: 'S' });
+        const primera = await p.abrir();
+        assert.deepEqual(primera.lotes.map(l => l.codLote), ['VENTA']);
+        primera.onAceptar([{ codLote: 'MIO', cantidad: 3 }]);
+        p.base = 16;
+        p.pedidos.length = 0;
+        const segunda = await p.abrir();
+        assert.deepEqual(segunda.lotes.map(l => l.codLote), ['MIO']);
+        assert.deepEqual(p.pedidos.map(x => x.url), ['/Lotes/Existentes']);
+    } finally { p.cerrar(); }
+});
+
+test('si la factura base cambia mientras carga, la ventana no se abre', async () => {
+    const p = pantalla();
+    try {
+        p.lotes.alElegirArticulo({ gestLote: 'S' });
+        const ajax = global.$.ajax;
+        global.$.ajax = async o => { p.base = 16; return ajax(o); };
+        assert.equal(await p.abrir(), null);
+    } finally { p.cerrar(); }
+});
+
+test('sin devolución del cliente la línea no guarda factura base', () => {
+    const p = pantalla({ devolucionCliente: undefined });
+    try {
+        p.lotes.alElegirArticulo({ gestLote: 'S' });
+        const l = linea();
+        assert.match(p.lotes.aplicar(l), /al menos un lote/i);
+        assert.equal('_facturaBase' in l, false);
+    } finally { p.cerrar(); }
+});
