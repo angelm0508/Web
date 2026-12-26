@@ -399,7 +399,7 @@ const App = {
                 _factorUom: factorUom,
                 _cantidadBase: Number((cantidad * factorUom).toFixed(6)),
                 _gestLote: l.gestLote === 'S',
-                _sinMovimiento: l.gestLote === 'S' && l.baseTipo === 12,
+                _sinMovimiento: l.gestLote === 'S' && [5, 12, 70].includes(l.baseTipo), // la mercancía ya se movió en la base
                 BaseTipo: l.baseTipo, BaseEntry: l.baseEntry, BaseLinea: l.baseLinea,
                 CodArticulo: l.codArticulo, Descripcion: l.descripcion,
                 UomEntry: l.uomEntry ?? null,

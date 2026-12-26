@@ -154,7 +154,7 @@
     }
 
     <div class="table-responsive">
-        <table id="tblDetalleEntrega" class="table table-sm table-hover align-middle w-100" data-entry="@ViewBag.EntryActual" data-es-edicion="@esEdicion.ToString().ToLower()" data-ver-articulos="@verArticulos.ToString().ToLower()">
+        <table id="tblDetalleEntrega" class="table table-sm table-hover align-middle w-100" data-entry="@ViewBag.EntryActual" data-es-edicion="@esEdicion.ToString().ToLower()" data-ver-articulos="@verArticulos.ToString().ToLower()" data-puede-forzar-vencidos="@User.TienePermiso("SalidaLoteVencido", Accion.Actualizar).ToString().ToLower()">
             <thead>
                 <tr>
                     <th>Artículo</th>
@@ -231,6 +231,10 @@
                 <div class="col-md-2">
                     <label class="form-label">Cantidad</label>
                     <input name="Cantidad" id="detCantidad" type="number" step="0.01" class="form-control" value="1" />
+                </div>
+                <div class="col-md-2 d-none" id="detLotesGrupo">
+                    <label class="form-label">Lotes</label>
+                    <button type="button" class="btn btn-outline-secondary w-100 text-truncate" id="btnLotesLinea"><i class="fa-solid fa-layer-group me-1" aria-hidden="true"></i><span id="detLotesTexto">Lotes</span></button>
                 </div>
                 <div class="col-md-2">
                     <label class="form-label">Precio</label>

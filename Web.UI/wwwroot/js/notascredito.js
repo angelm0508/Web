@@ -95,6 +95,7 @@ $(function () {
         }
 
         aplicarModo();
+        lotesLinea.alElegirArticulo(null); // los lotes de la captura eran del modo anterior; refresca el botón
         pintarDetalle();
     });
 
@@ -342,6 +343,15 @@ $(function () {
         $('#btnQuitarFacturaBase').addClass('d-none');
         $('#selectFacturaBase').val('');
         $('#btnCargarFacturaBase').prop('disabled', true);
+        descartarLotesDeOtraBase();
+    }
+
+    // Los lotes elegidos con una factura base no sirven para otra: se quitan de las líneas ya agregadas.
+    function descartarLotesDeOtraBase() {
+        const base = Number($('#baseEntry').val()) || null;
+        lineasLocales.forEach(l => { if ((l._facturaBase ?? null) !== base) delete l.Lotes; });
+        lotesLinea.refrescar();
+        pintarDetalle();
     }
 
     async function cargarFacturasBase() {
@@ -430,7 +440,8 @@ $(function () {
 
         lineasLocales = lineasBase
             .map(l => ({
-                ...(art ? { CodArticulo: l.codArticulo, CodAlmacen: l.codAlmacen, UomEntry: l.uomEntry } : {}),
+                ...(art ? { CodArticulo: l.codArticulo, CodAlmacen: l.codAlmacen, UomEntry: l.uomEntry, _cantidadBase: l.cantidad } : {}),
+                ...(art ? { _gestLote: l.gestLote === 'S' } : {}),
                 Descripcion: l.descripcion,
                 Cantidad: l.cantidad,
                 Precio: l.precio,
@@ -445,6 +456,7 @@ $(function () {
         if (art) await App.completarUnidadesLineas(lineasLocales);
         lineaEnEdicionId = null;
         $('#panelLineaDetalle').addClass('d-none');
+        lotesLinea.refrescar(); // cambió la factura base
         pintarDetalle();
     });
 
@@ -459,6 +471,15 @@ $(function () {
     let tasaImpuestoSeleccionado = 0;
     let buscadorImpuesto;
     let buscadorArticuloCod, buscadorArticuloDesc, buscadorAlmacen, selectorUnidad;
+    const lotesLinea = App.lotesDeLinea({
+        modo: 'entrada', tabla: '#tblDetalleNotaCredito',
+        campoAlmacen: '#detCodAlmacen', propiedadAlmacen: 'CodAlmacen',
+        cantidadBase: () => selectorUnidad ? selectorUnidad.leer()._cantidadBase : 0,
+        lineas: () => esEdicionDetalle() ? lineasRemotas : lineasLocales,
+        activo: () => !esEdicionDetalle() && porArticulos(),
+        // Devolución del cliente: admite vencidos y bloqueados; con factura base los lotes son opcionales.
+        devolucionCliente: () => Number($('#baseEntry').val()) || null
+    });
 
     // Sucursal del documento: al cambiarla (no en el primer aviso) el almacén de la línea en edición puede quedar ajeno y se limpia.
     let sucursalLinea = null;
@@ -604,7 +625,7 @@ $(function () {
             return;
         }
 
-        $tbody.html(lista.map(linea => {
+        $tbody.html(lista.map((linea, indice) => {
             const codArticulo = linea.codArticulo ?? linea.CodArticulo;
             const verArticulos = $('#tblDetalleNotaCredito').data('ver-articulos') === true;
             const codAlmacen = linea.codAlmacen ?? linea.CodAlmacen;
@@ -625,7 +646,7 @@ $(function () {
             return `
                 <tr>
                     ${celdaArticulo}
-                    <td>${esc(descripcion)}</td>
+                    <td>${esc(descripcion)}${lotesLinea.celda(linea, indice, esEdicionDetalle())}</td>
                     ${celdaUnidad}
                     <td>${cantidad ?? ''}</td>
                     <td>${precio != null ? Number(precio).toFixed(2) : ''}</td>
@@ -664,6 +685,7 @@ $(function () {
         } finally {
             sincronizandoArticulo = false;
         }
+        lotesLinea.alElegirArticulo(a);
         if (!a) { buscadorAlmacen.establecer(null); if (selectorUnidad) selectorUnidad.limpiar(); return; }
         $('#detDescripcion').val(a.nombre ?? a.Nombre ?? '');
         aplicarPrecioDeArticulo(a);
@@ -706,6 +728,7 @@ $(function () {
         $('#detImpuestoMonto').val('');
         $('#detTotalLinea').val('');
         lineaEnEdicionId = null;
+        lotesLinea.alElegirArticulo(null);
     }
 
     /** Recalcula el monto de impuesto y el total de la línea con base en los campos actuales del panel. */
@@ -748,6 +771,7 @@ $(function () {
             const codArticulo = linea.CodArticulo ?? linea.codArticulo ?? '';
             const codAlmacen = linea.CodAlmacen ?? linea.codAlmacen ?? '';
             setArticuloEnAmbasCajas(codArticulo ? { codigo: codArticulo, nombre: linea.Descripcion ?? linea.descripcion ?? '' } : null);
+            lotesLinea.cargarLinea(linea); // después de establecer el artículo
             if (codAlmacen) {
                 const respuestaAlmacen = await $.get('/NotasCredito/ObtenerAlmacenPorCodigo', { codigo: codAlmacen });
                 buscadorAlmacen.establecer(respuestaAlmacen.resultado && respuestaAlmacen.dato ? respuestaAlmacen.dato : { codigo: codAlmacen, nombre: codAlmacen });
@@ -786,6 +810,7 @@ $(function () {
         }
 
         recalcularLinea();
+        lotesLinea.refrescar();
         $('#panelLineaDetalle').removeClass('d-none');
     });
 
@@ -854,6 +879,12 @@ $(function () {
             Impuesto: Number($('#detImpuestoMonto').val()) || 0,
             TotalLinea: Number($('#detTotalLinea').val()) || 0
         };
+
+        const errorLotes = lotesLinea.aplicar(linea);
+        if (errorLotes) {
+            App.mostrarError(errorLotes);
+            return;
+        }
 
         const existe = lineasLocales.some(l => l._id === lineaEnEdicionId);
         if (lineaEnEdicionId !== null && existe) {

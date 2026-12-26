@@ -82,6 +82,14 @@
         });
     }
 
+    /** Identifica las filas elegidas sin importar el orden; las fechas de un lote ya registrado son las suyas. */
+    function firmaFilas(filas, existentes) {
+        return JSON.stringify((filas ?? []).map(f => {
+            const fechas = buscarExistente(f.codLote, existentes) ?? f;
+            return JSON.stringify([normalizarCodigo(f.codLote), numero(f.cantidad), dia(fechas.fechaFabricacion), dia(fechas.fechaVencimiento)]);
+        }).sort());
+    }
+
     const api = {
         normalizarCodigo, resumen, sumar, validarEntrada, validarSalida, validarDisponible, buscarExistente, firmaLinea, filasSalida
     };
@@ -310,7 +318,8 @@
      *             false = botón oculto), sinMovimiento: () => bool (opcional; true = los lotes ya están en la entrega: botón oculto) }
      * Cambiar el artículo, el almacén o la cantidad (o, en la devolución del cliente, la factura base) invalida los lotes
      * elegidos (se comparan con firmaLinea): la salida vuelve al reparto automático y la entrada pide revisarlos (la ventana
-     * conserva lo escrito; los lotes de la venta solo se precargan si no hay nada escrito).
+     * conserva lo escrito; los lotes de la venta solo se precargan si no hay nada escrito). Una propuesta aceptada sin cambios
+     * no cuenta como escrita: con otra factura base la ventana abre vacía y vuelve a precargar.
      */
     App.lotesDeLinea = function (opciones) {
         const salida = opciones.modo === 'salida';
@@ -323,6 +332,7 @@
         let gestLote = false;
         let lotes = [];
         let firma = '';
+        let precargaBase = null; // factura base cuya propuesta se aceptó sin cambios; null = lotes escritos o ninguno
         let peticion = 0;
 
         const articulo = () => $('#detCodArticulo').val() || '';
@@ -344,8 +354,9 @@
             $('#detLotesTexto').text(texto);
         }
 
-        function fijar(conLote, nuevos, nuevaFirma) {
+        function fijar(conLote, nuevos, nuevaFirma, nuevaPrecarga) {
             peticion++;
+            precargaBase = nuevaPrecarga;
             gestLote = conLote;
             lotes = nuevos;
             firma = nuevaFirma;
@@ -373,8 +384,15 @@
             const ventana = {
                 modal: $('#modalFormulario'), titulo: 'Lotes de la línea', modo: opciones.modo, devolucion,
                 cantidadBase: cantidadBase(), codigoBase: '(unidad base)', devolverFoco: $boton,
-                onAceptar: elegidos => { lotes = elegidos; firma = clave; refrescar(); }
+                onAceptar: elegidos => {
+                    // Sigue siendo la propuesta si se acepta tal como llegó, o si no cambia una que ya lo era.
+                    const igualA = filas => firmaFilas(elegidos, ventana.existentes) === firmaFilas(filas, ventana.existentes);
+                    precargaBase = propuestos && igualA(propuestos) ? base
+                        : precargaBase !== null && igualA(lotes) ? precargaBase : null;
+                    lotes = elegidos; firma = clave; refrescar();
+                }
             };
+            let propuestos = null; // lo que se precargó al abrir esta vez (solo devolución del cliente)
 
             if (salida) {
                 const disponibles = await pedir('/Lotes/Disponibles', datos);
@@ -403,15 +421,16 @@
                 // Solo son sugerencias: si no cargan, el número se escribe a mano y la API valida las fechas.
                 const existentes = await pedir('/Lotes/Existentes', datos);
                 ventana.existentes = existentes.resultado ? existentes.dato ?? [] : [];
-                ventana.lotes = lotes;
+                // La propuesta de otra factura base, aceptada sin cambios, se descarta.
+                ventana.lotes = precargaBase !== null && precargaBase !== base ? [] : lotes;
                 ventana.devolucionCliente = devolucionCliente;
                 ventana.facturaBase = base;
                 // Devolución con factura base y sin nada escrito: se precargan los lotes que salieron en la venta.
-                if (base && lotes.length === 0) {
+                if (base && ventana.lotes.length === 0) {
                     const propuesta = await pedir('/Lotes/Propuesta',
                         { ...datos, cantidad: cantidadBase(), devolucionCliente: true, facturaBase: base });
                     if (propuesta.resultado && propuesta.dato) {
-                        ventana.lotes = propuesta.dato.lotes ?? [];
+                        ventana.lotes = propuestos = propuesta.dato.lotes ?? [];
                         if (numero(propuesta.dato.faltante) > 0)
                             ventana.aviso = `La factura base no alcanza para la cantidad de la línea (por devolver ${numero(propuesta.dato.disponibleUtilizable)}, requerido ${cantidadBase()}).`;
                     } else {
@@ -458,16 +477,19 @@
             refrescar,
             celda,
             /** Al elegir (o quitar, con null) el artículo de la línea. */
-            alElegirArticulo: a => fijar((a?.gestLote ?? a?.GestLote) === 'S', [], ''),
+            alElegirArticulo: a => fijar((a?.gestLote ?? a?.GestLote) === 'S', [], '', null),
             /** Al abrir una línea ya agregada para editarla. */
             cargarLinea: linea => fijar(Boolean(linea._gestLote), linea.Lotes ?? [],
                 firmaLinea(linea.CodArticulo, linea[opciones.propiedadAlmacen], linea._cantidadBase,
-                    devolucionCliente ? linea._facturaBase : null)),
+                    devolucionCliente ? linea._facturaBase : null), linea._precargaBase ?? null),
             /** Pone los lotes en la línea que se va a guardar. Devuelve el mensaje de error o null. */
             aplicar: function (linea) {
                 linea._gestLote = gestLote && activo();
                 // La base con la que se eligieron los lotes: al volver a editar la línea se compara con la actual.
-                if (devolucionCliente) linea._facturaBase = facturaBase();
+                if (devolucionCliente) {
+                    linea._facturaBase = facturaBase();
+                    linea._precargaBase = precargaBase;
+                }
                 linea._sinMovimiento = linea._gestLote && sinMovimiento();
                 if (!linea._gestLote || linea._sinMovimiento) return null;
                 const actuales = vigentes();

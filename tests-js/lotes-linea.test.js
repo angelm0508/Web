@@ -209,3 +209,55 @@ test('sin devolución del cliente la línea no guarda factura base', () => {
         assert.equal('_facturaBase' in l, false);
     } finally { p.cerrar(); }
 });
+
+// La propuesta depende de la factura base; las filas aceptadas salen de la ventana ya normalizadas.
+function conPropuestaPorBase() {
+    const p = pantalla();
+    global.$.ajax = async o => {
+        p.pedidos.push(o);
+        return o.url === '/Lotes/Propuesta'
+            ? { resultado: true, dato: { lotes: [{ codLote: `VENTA-${o.data.facturaBase}`, cantidad: 3, fechaVencimiento: '2027-01-31T00:00:00' }], faltante: 0 } }
+            : { resultado: true, dato: [] };
+    };
+    p.aceptar = ventana => ventana.onAceptar(ventana.lotes.map(l => ({
+        codLote: l.codLote, cantidad: l.cantidad, fechaFabricacion: null,
+        fechaVencimiento: l.fechaVencimiento ? l.fechaVencimiento.substring(0, 10) : null, notas: null
+    })));
+    p.codigos = async () => (await p.abrir()).lotes.map(l => l.codLote);
+    return p;
+}
+
+test('una propuesta aceptada sin cambios no reaparece al cambiar la factura base', async () => {
+    const p = conPropuestaPorBase();
+    try {
+        p.lotes.alElegirArticulo({ gestLote: 'S' });
+        p.aceptar(await p.abrir());
+        p.aceptar(await p.abrir()); // reabrir con la misma base y aceptar no la convierte en escrita
+        const guardada = linea();
+        assert.equal(p.lotes.aplicar(guardada), null);
+        p.lotes.alElegirArticulo(null);
+        p.lotes.cargarLinea(guardada);
+        p.base = 16;
+        assert.deepEqual(await p.codigos(), ['VENTA-16']);
+        p.base = null;
+        p.pedidos.length = 0;
+        assert.deepEqual(await p.codigos(), []);
+        assert.deepEqual(p.pedidos.map(x => x.url), ['/Lotes/Existentes']);
+        p.base = 15;
+        assert.deepEqual(await p.codigos(), ['VENTA-15']);
+    } finally { p.cerrar(); }
+});
+
+test('una propuesta editada se conserva al cambiar la factura base', async () => {
+    const p = conPropuestaPorBase();
+    try {
+        p.lotes.alElegirArticulo({ gestLote: 'S' });
+        p.aceptar(await p.abrir());
+        (await p.abrir()).onAceptar([{ codLote: 'VENTA-15', cantidad: 2 }, { codLote: 'OTRO', cantidad: 1 }]);
+        const guardada = linea();
+        assert.equal(p.lotes.aplicar(guardada), null);
+        p.lotes.cargarLinea(guardada);
+        p.base = 16;
+        assert.deepEqual(await p.codigos(), ['VENTA-15', 'OTRO']);
+    } finally { p.cerrar(); }
+});

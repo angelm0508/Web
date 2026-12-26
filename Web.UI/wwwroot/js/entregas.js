@@ -268,6 +268,13 @@ $(function () {
     let noLineaOriginalEnEdicion = null;
     let tasaImpuestoSeleccionado = 0;
     let buscadorArticuloCod, buscadorArticuloDesc, buscadorAlmacen, buscadorImpuesto, selectorUnidad;
+    const lotesLinea = App.lotesDeLinea({
+        modo: 'salida', tabla: '#tblDetalleEntrega',
+        campoAlmacen: '#detCodAlmacen', propiedadAlmacen: 'CodAlmacen',
+        cantidadBase: () => selectorUnidad ? selectorUnidad.leer()._cantidadBase : 0,
+        lineas: () => esEdicionDetalle() ? lineasRemotas : lineasLocales,
+        activo: () => !esEdicionDetalle()
+    });
 
     // Sucursal del documento: al cambiarla (no en el primer aviso) el almacén de la línea en edición puede quedar ajeno y se limpia.
     let sucursalLinea = null;
@@ -446,7 +453,7 @@ $(function () {
             return;
         }
 
-        $tbody.html(lista.map(linea => {
+        $tbody.html(lista.map((linea, indice) => {
             const noLinea = linea.noLinea ?? linea.NoLinea;
             const codArticulo = linea.codArticulo ?? linea.CodArticulo;
             const verArticulos = $('#tblDetalleEntrega').data('ver-articulos') === true;
@@ -466,7 +473,7 @@ $(function () {
             return `
                 <tr>
                     <td>${verArticulos ? App.enlaceMaestroHtml('articulo', codArticulo) : ''}${codArticulo ?? ''}</td>
-                    <td>${descripcion ?? ''}${linea._baseTexto ? `<div class="small text-muted">${linea._baseTexto}</div>` : ''}</td>
+                    <td>${descripcion ?? ''}${linea._baseTexto ? `<div class="small text-muted">${linea._baseTexto}</div>` : ''}${lotesLinea.celda(linea, indice, esEdicionDetalle())}</td>
                     <td>${App.celdaUnidadLinea(linea)}</td>
                     <td>${cantidad ?? ''}</td>
                     <td>${precio != null ? Number(precio).toFixed(2) : ''}</td>
@@ -502,6 +509,7 @@ $(function () {
         } finally {
             sincronizandoArticulo = false;
         }
+        lotesLinea.alElegirArticulo(a);
         if (!a) { buscadorAlmacen.establecer(null); if (selectorUnidad) selectorUnidad.limpiar(); return; }
         $('#detDescripcion').val(a.nombre ?? a.Nombre ?? '');
         aplicarPrecioDeArticulo(a);
@@ -542,6 +550,7 @@ $(function () {
         $('#detImpuestoMonto').val('');
         $('#detTotalLinea').val('');
         noLineaOriginalEnEdicion = null;
+        lotesLinea.alElegirArticulo(null);
     }
 
     /** Recalcula el monto de impuesto y el total de la línea con base en los campos actuales del panel. */
@@ -590,6 +599,7 @@ $(function () {
         $('#detNoLineaOriginal').val(clave);
 
         setArticuloEnAmbasCajas(codArticulo ? { codigo: codArticulo, nombre: linea.descripcion ?? linea.Descripcion ?? '' } : null);
+        lotesLinea.cargarLinea(linea); // después de establecer el artículo y de fijar la línea en edición
 
         if (codAlmacen) {
             const respuestaAlmacen = await $.get('/Entregas/ObtenerAlmacenPorCodigo', { codigo: codAlmacen });
@@ -623,6 +633,7 @@ $(function () {
         }
 
         recalcularLinea();
+        lotesLinea.refrescar();
         $('#panelLineaDetalle').removeClass('d-none');
     });
 
@@ -644,6 +655,12 @@ $(function () {
         } else {
             lineasLocales = lineasLocales.filter(l => l._id !== clave);
             pintarDetalle();
+        }
+
+        // Era la línea abierta en el panel: ya no existe, así que no se le pueden capturar lotes ni guardarla.
+        if (noLineaOriginalEnEdicion === clave) {
+            limpiarPanelLinea();
+            $('#panelLineaDetalle').addClass('d-none');
         }
     });
 
@@ -676,6 +693,12 @@ $(function () {
             $('#panelLineaDetalle').addClass('d-none');
             cargarDetalleRemoto();
         } else {
+            const errorLotes = lotesLinea.aplicar(datosForm);
+            if (errorLotes) {
+                App.mostrarError(errorLotes);
+                return;
+            }
+
             if (noLineaOriginalEnEdicion !== null) {
                 const actual = lineasLocales.find(l => l._id === noLineaOriginalEnEdicion);
                 if (actual && actual.BaseTipo != null && actual.BaseTipo > 0) {
@@ -692,7 +715,8 @@ $(function () {
                         App.mostrarError(`La cantidad no puede superar la cantidad abierta (${actual._abierta}).`);
                         return;
                     }
-                    lineasLocales = lineasLocales.map(l => l._id === actual._id ? { ...actual, ...datosForm, _id: actual._id } : l);
+                    const { Lotes, ...previa } = actual; // los lotes anteriores no se conservan: solo valen los de esta captura
+                    lineasLocales = lineasLocales.map(l => l._id === actual._id ? { ...previa, ...datosForm, _id: actual._id } : l);
                 } else {
                     lineasLocales = lineasLocales.map(l => l._id === noLineaOriginalEnEdicion ? { ...datosForm, _id: l._id } : l);
                 }
