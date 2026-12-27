@@ -277,3 +277,26 @@ test('lo escrito igual a la propuesta de otra base ya cuenta como escrito', asyn
         assert.deepEqual(await p.codigos(), ['VENTA-15']);
     } finally { p.cerrar(); }
 });
+
+test('textoAviso: lotes elegidos se buscan en los disponibles', () => {
+    const disponibles = [
+        { codLote: 'A', diasParaVencer: 12, avisoVencimiento: 'POR_VENCER' },
+        { codLote: 'B', diasParaVencer: -3, avisoVencimiento: 'VENCIDO' },
+        { codLote: 'C', diasParaVencer: 200, avisoVencimiento: null }
+    ];
+    assert.deepStrictEqual(L.textoAviso([{ codLote: 'a' }, { codLote: 'B' }, { codLote: 'C' }], [], disponibles),
+        ['Lote A vence en 12 días', 'Lote B está vencido']);
+});
+
+test('textoAviso: sin elegidos usa la propuesta, con hoy y mañana', () => {
+    const propuesta = [
+        { codLote: 'H', diasParaVencer: 0, avisoVencimiento: 'POR_VENCER' },
+        { codLote: 'M', diasParaVencer: 1, avisoVencimiento: 'POR_VENCER' }
+    ];
+    assert.deepStrictEqual(L.textoAviso([], propuesta, []), ['Lote H vence hoy', 'Lote M vence mañana']);
+});
+
+test('textoAviso: sin datos o con un elegido que no está disponible no avisa', () => {
+    assert.deepStrictEqual(L.textoAviso(null, null, null), []);
+    assert.deepStrictEqual(L.textoAviso([{ CodLote: 'X' }], [{ codLote: 'H', avisoVencimiento: 'VENCIDO' }], []), []);
+});

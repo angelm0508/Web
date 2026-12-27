@@ -345,14 +345,21 @@
             return `${fecha.getFullYear()}-${dos(fecha.getMonth() + 1)}-${dos(fecha.getDate())}`;
         }
 
-        function htmlBotonLotes(linea) {
+        /** Identifica para qué línea se pidió el aviso de vencimiento de sus lotes. */
+        function claveAviso(linea, almacen, fecha) {
+            return JSON.stringify([linea.codigo, linea.cantidad, almacen, fecha,
+                (linea.lotes || []).map(l => [l.codLote, l.cantidad])]);
+        }
+
+        function htmlBotonLotes(linea, avisoLotes) {
             const elegidos = (linea.lotes || []).map(l => `${l.codLote} ×${formatoCantidad(l.cantidad)}`).join(', ');
             return `<div><button type="button" class="btn btn-sm btn-outline-secondary pos-btn-tactil pos-lotes mt-1" title="Elegir lotes">
                         <i class="fa-solid fa-layer-group me-1" aria-hidden="true"></i>${elegidos ? escaparHtml(elegidos) : 'Lotes: automático'}
-                    </button></div>`;
+                    </button></div>
+                    <div class="small text-warning-emphasis pos-aviso-lotes" aria-live="polite">${escaparHtml(avisoLotes)}</div>`;
         }
 
-        function htmlLinea(linea, tasa) {
+        function htmlLinea(linea, tasa, avisoLotes) {
             const c = calcularLinea(linea.cantidad, linea.precio, tasa);
             const aviso = avisoExistencias(linea);
             const cod = escaparHtml(linea.codigo);
@@ -360,7 +367,7 @@
                 <td>
                     <div class="fw-semibold">${escaparHtml(linea.nombre)}</div>
                     <div class="small text-muted font-monospace">${cod}</div>
-                    ${linea.gestLote ? htmlBotonLotes(linea) : ''}
+                    ${linea.gestLote ? htmlBotonLotes(linea, avisoLotes) : ''}
                     ${aviso ? `<span class="pos-aviso-existencias"><i class="fa-solid fa-triangle-exclamation me-1"></i>${escaparHtml(aviso)}</span>` : ''}
                     ${linea.noDisponible ? '<span class="pos-aviso-existencias"><i class="fa-solid fa-triangle-exclamation me-1"></i>No disponible para este cliente</span>' : ''}
                 </td>
@@ -425,7 +432,7 @@
             agregarArticulo, cambiarCantidad, fijarLotes, fechaIso, restarUno, quitarLinea, avisoExistencias,
             evaluarCobro, componerPagos, componerSolicitud, sumarBillete, efectivoExacto,
             escaparHtml, formatoDinero, formatoCantidad, horaDe, mismoCodigo,
-            htmlLinea, htmlSugerencia, htmlRapido, htmlVentaDelDia
+            claveAviso, htmlLinea, htmlSugerencia, htmlRapido, htmlVentaDelDia
         };
     })();
 
@@ -763,13 +770,47 @@
             let lineas = [];
             let versionPrecios = 0;
 
+            // Aviso de vencimiento por línea con lote: clave (Puro.claveAviso) -> texto; '' mientras se pide.
+            let avisos = new Map();
+            const claveDe = linea => Puro.claveAviso(linea, config.almacen, Puro.fechaIso(new Date()));
+
+            /** Pide los avisos que falten. Nadie espera por ellos; al llegar solo se escribe el texto de la fila: repintar el
+             *  carrito borraría una cantidad a medio escribir. */
+            function pedirAvisos() {
+                lineas.filter(l => l.gestLote).forEach(async linea => {
+                    const clave = claveDe(linea);
+                    const guardados = avisos;
+                    if (guardados.has(clave)) return;
+                    guardados.set(clave, '');
+                    const elegidos = linea.lotes || [];
+                    const datos = { articulo: linea.codigo, almacen: config.almacen, fecha: Puro.fechaIso(new Date()) };
+                    const r = elegidos.length > 0
+                        ? await pedirLotes('/Lotes/Disponibles', datos)
+                        : await pedirLotes('/Lotes/Propuesta', { ...datos, cantidad: linea.cantidad });
+                    if (!r || !r.resultado || !r.dato) {
+                        guardados.delete(clave);   // se vuelve a intentar en el siguiente repintado
+                        return;
+                    }
+                    const frases = elegidos.length > 0
+                        ? global.LotesLinea.textoAviso(elegidos, [], r.dato)
+                        : global.LotesLinea.textoAviso([], r.dato.lotes, []);
+                    guardados.set(clave, frases.join('. '));
+                    // La línea pudo cambiar mientras tanto: solo se escribe si sigue siendo la que se consultó.
+                    const actual = lineas.find(l => l.codigo === linea.codigo);
+                    if (guardados !== avisos || !actual || claveDe(actual) !== clave) return;
+                    $('#posLineas tr').filter(function () { return this.getAttribute('data-codigo') === linea.codigo; })
+                        .find('.pos-aviso-lotes').text(guardados.get(clave));
+                });
+            }
+
             function pintar() {
-                $('#posLineas').html(lineas.map(l => Puro.htmlLinea(l, config.tasa)).join(''));
+                $('#posLineas').html(lineas.map(l => Puro.htmlLinea(l, config.tasa, avisos.get(claveDe(l)))).join(''));
                 $('#posSinLineas').toggleClass('d-none', lineas.length > 0);
                 const t = Puro.calcularTotales(lineas, config.tasa);
                 $('#posSubtotal').text(Puro.formatoDinero(t.subtotal));
                 $('#posImpuesto').text(Puro.formatoDinero(t.impuesto));
                 $('#posTotal').text(Puro.formatoDinero(t.total));
+                pedirAvisos();
             }
 
             function agregar(articulo) {
@@ -975,7 +1016,8 @@
             return {
                 iniciar, agregar, refrescarPrecios,
                 cantidadPorConfirmar: () => porConfirmar,
-                vaciar: () => { versionPrecios++; lineas = []; pintar(); },
+                // Tras una venta cambian las existencias: los avisos se vuelven a pedir.
+                vaciar: () => { versionPrecios++; lineas = []; avisos = new Map(); pintar(); },
                 lineas: () => lineas.map(l => Object.assign({}, l)),
                 hayLineas: () => lineas.length > 0,
                 total: () => Puro.calcularTotales(lineas, config.tasa).total

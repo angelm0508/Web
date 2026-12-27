@@ -71,3 +71,19 @@ test('un articulo sin lotes no muestra el boton', () => {
 test('fechaIso usa la fecha local', () => {
     assert.equal(Puro.fechaIso(new Date(2026, 0, 5, 23, 30)), '2026-01-05');
 });
+
+test('la linea con lote pinta el aviso de vencimiento escapado bajo el boton', () => {
+    const html = Puro.htmlLinea(unaLinea()[0], 12, 'Lote <b> vence hoy');
+    assert.match(html, /pos-lotes[\s\S]*pos-aviso-lotes[^>]*>Lote &lt;b&gt; vence hoy</);
+    assert.match(Puro.htmlLinea(unaLinea()[0], 12), /pos-aviso-lotes[^>]*><\/div>/);
+});
+
+test('claveAviso cambia con la cantidad, el almacen, la fecha o los lotes elegidos', () => {
+    const l = unaLinea()[0];
+    const base = Puro.claveAviso(l, '01', '2026-12-26');
+    assert.equal(Puro.claveAviso({ ...l }, '01', '2026-12-26'), base);
+    assert.notEqual(Puro.claveAviso({ ...l, cantidad: 2 }, '01', '2026-12-26'), base);
+    assert.notEqual(Puro.claveAviso(l, '02', '2026-12-26'), base);
+    assert.notEqual(Puro.claveAviso(l, '01', '2026-12-27'), base);
+    assert.notEqual(Puro.claveAviso(conLotes()[0], '01', '2026-12-26'), base);
+});

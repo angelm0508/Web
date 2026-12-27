@@ -269,7 +269,7 @@ $(function () {
     let tasaImpuestoSeleccionado = 0;
     let buscadorArticuloCod, buscadorArticuloDesc, buscadorAlmacen, buscadorImpuesto, selectorUnidad;
     const lotesLinea = App.lotesDeLinea({
-        modo: 'salida', tabla: '#tblDetalleEntrega',
+        modo: 'salida', aviso: true, tabla: '#tblDetalleEntrega',
         campoAlmacen: '#detCodAlmacen', propiedadAlmacen: 'CodAlmacen',
         cantidadBase: () => selectorUnidad ? selectorUnidad.leer()._cantidadBase : 0,
         lineas: () => esEdicionDetalle() ? lineasRemotas : lineasLocales,

@@ -10,5 +10,8 @@ namespace Web.ApiClient.Dtos.Lote
         public DateTime? FechaVencimiento { get; set; }
         public string Estado { get; set; } = "L";
         public bool Vencido { get; set; }
+        public int? DiasParaVencer { get; set; }
+        /// <summary>"VENCIDO", "POR_VENCER" o null.</summary>
+        public string? AvisoVencimiento { get; set; }
     }
 }

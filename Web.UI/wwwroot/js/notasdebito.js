@@ -17,7 +17,7 @@ $(function () {
     let buscadorImpuesto;
     let buscadorArticuloCod, buscadorArticuloDesc, buscadorAlmacen, selectorUnidad;
     const lotesLinea = App.lotesDeLinea({
-        modo: 'salida', tabla: '#tblDetalleNotaDebito',
+        modo: 'salida', aviso: true, tabla: '#tblDetalleNotaDebito',
         campoAlmacen: '#detCodAlmacen', propiedadAlmacen: 'CodAlmacen',
         cantidadBase: () => selectorUnidad ? selectorUnidad.leer()._cantidadBase : 0,
         lineas: () => esEdicionDetalle() ? lineasRemotas : lineasLocales,

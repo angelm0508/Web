@@ -90,8 +90,25 @@
         }).sort());
     }
 
+    /** Frases de aviso de los lotes vencidos o por vencer de una salida: los elegidos (se buscan en los disponibles) o, sin
+     *  elegidos, los de la propuesta. El aviso nunca bloquea. */
+    function textoAviso(elegidos, propuesta, disponibles) {
+        const porCodigo = new Map((disponibles ?? []).map(l => [normalizarCodigo(l.codLote), l]));
+        const origen = elegidos && elegidos.length > 0
+            ? elegidos.map(e => porCodigo.get(normalizarCodigo(e.codLote ?? e.CodLote))).filter(Boolean)
+            : propuesta ?? [];
+        return origen.filter(l => l.avisoVencimiento).map(l => {
+            const codigo = l.codLote;
+            if (l.avisoVencimiento === 'VENCIDO') return `Lote ${codigo} está vencido`;
+            if (l.diasParaVencer === 0) return `Lote ${codigo} vence hoy`;
+            if (l.diasParaVencer === 1) return `Lote ${codigo} vence mañana`;
+            return `Lote ${codigo} vence en ${l.diasParaVencer} días`;
+        });
+    }
+
     const api = {
-        normalizarCodigo, resumen, sumar, validarEntrada, validarSalida, validarDisponible, buscarExistente, firmaLinea, filasSalida
+        normalizarCodigo, resumen, sumar, validarEntrada, validarSalida, validarDisponible, buscarExistente, firmaLinea, filasSalida,
+        textoAviso
     };
     raiz.LotesLinea = api;
     if (typeof module !== 'undefined' && module.exports) module.exports = api;
@@ -315,7 +332,8 @@
      *             devolucion: () => ({ facturaCompraBase }) (opcional: devolución al proveedor),
      *             devolucionCliente: () => number | null (opcional, solo modo 'entrada': devolución del cliente; devuelve la
      *             factura base o null. Con factura base los lotes son opcionales), activo: () => bool (opcional;
-     *             false = botón oculto), sinMovimiento: () => bool (opcional; true = los lotes ya están en la entrega: botón oculto) }
+     *             false = botón oculto), sinMovimiento: () => bool (opcional; true = los lotes ya están en la entrega: botón oculto),
+     *             aviso: bool (opcional, solo salidas de venta: bajo el botón avisa de los lotes vencidos o por vencer) }
      * Cambiar el artículo, el almacén o la cantidad (o, en la devolución del cliente, la factura base) invalida los lotes
      * elegidos (se comparan con firmaLinea): la salida vuelve al reparto automático y la entrada pide revisarlos (la ventana
      * conserva lo escrito; los lotes de la venta solo se precargan si no hay nada escrito). Una propuesta aceptada sin cambios
@@ -334,6 +352,9 @@
         let firma = '';
         let precargaBase = null; // factura base cuya propuesta se aceptó sin cambios; null = lotes escritos o ninguno
         let peticion = 0;
+        const conAviso = Boolean(opciones.aviso) && salida && !devolucion;
+        let peticionAviso = 0;
+        let esperaAviso = null;
 
         const articulo = () => $('#detCodArticulo').val() || '';
         const almacen = () => $(opciones.campoAlmacen).val() || '';
@@ -352,6 +373,31 @@
             $('#detLotesGrupo').toggleClass('d-none', !gestLote || !activo() || sinMovimiento());
             $('#btnLotesLinea').attr('title', texto);
             $('#detLotesTexto').text(texto);
+            if (conAviso) actualizarAviso();
+        }
+
+        /** Aviso de vencimiento bajo el botón. Va aparte (con retardo) para no hacer esperar a la línea; si falla queda vacío. */
+        function actualizarAviso() {
+            const $grupo = $('#detLotesGrupo');
+            let $aviso = $grupo.find('[data-zona="aviso-lotes"]');
+            if ($aviso.length === 0)
+                $aviso = $('<div class="small text-warning-emphasis mt-1" data-zona="aviso-lotes" aria-live="polite"></div>').appendTo($grupo);
+            $aviso.text('');
+            const esta = ++peticionAviso; // las respuestas de antes ya no valen
+            clearTimeout(esperaAviso);
+            if (!gestLote || !activo() || sinMovimiento() || !articulo() || !almacen() || !(cantidadBase() > 0)) return;
+            esperaAviso = setTimeout(async () => {
+                const clave = firmaActual();
+                const elegidos = vigentes();
+                const datos = { articulo: articulo(), almacen: almacen(), fecha: fecha() };
+                // Lo elegido se busca en los disponibles; sin elegir nada basta la propuesta por vencimiento.
+                const r = elegidos.length > 0
+                    ? await pedir('/Lotes/Disponibles', datos)
+                    : await pedir('/Lotes/Propuesta', { ...datos, cantidad: cantidadBase() });
+                if (esta !== peticionAviso || clave !== firmaActual() || !r.resultado || !r.dato) return;
+                const frases = elegidos.length > 0 ? textoAviso(elegidos, [], r.dato) : textoAviso([], r.dato.lotes, []);
+                $aviso.text(frases.join('. '));
+            }, 300);
         }
 
         function fijar(conLote, nuevos, nuevaFirma, nuevaPrecarga) {
