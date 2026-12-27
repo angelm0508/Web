@@ -1,3 +1,4 @@
+using System.Globalization;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Web.ApiClient.Clientes;
@@ -16,7 +17,16 @@ namespace Web.UI.Controllers
         public LotesController(ILoteApiClient lotes) => _lotes = lotes;
 
         [RequierePermiso(Modulo, Accion.Ver)]
-        public IActionResult Index() => View();
+        public IActionResult Index(string? vencimiento)
+        {
+            // Filtro inicial que llega desde el inicio: solo «vencidos» o un número de días válido.
+            ViewBag.Vencimiento = vencimiento == "vencidos"
+                ? vencimiento
+                : int.TryParse(vencimiento, NumberStyles.None, CultureInfo.InvariantCulture, out var dias) && dias <= 3650
+                    ? dias.ToString(CultureInfo.InvariantCulture)
+                    : null;
+            return View();
+        }
 
         [HttpGet]
         [RequierePermiso(Modulo, Accion.Ver)]

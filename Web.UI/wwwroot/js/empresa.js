@@ -98,8 +98,21 @@ $(function () {
             telefono2: textoONulo('#Telefono2'),
             correo: textoONulo('#Correo'),
             sitioWeb: textoONulo('#SitioWeb'),
-            gerente: textoONulo('#Gerente')
+            gerente: textoONulo('#Gerente'),
+            diasAvisoVencimiento: null
         };
+
+        // Vacío = null (la API conserva el valor guardado). Un texto no numérico también llega vacío: se distingue con badInput.
+        const $dias = $('#DiasAvisoVencimiento');
+        const textoDias = textoONulo('#DiasAvisoVencimiento');
+        const dias = textoDias === null ? null : Number(textoDias);
+        if ($dias[0].validity.badInput || (dias !== null && !(Number.isInteger(dias) && dias >= 0 && dias <= 3650))) {
+            $dias.addClass('is-invalid').trigger('focus');
+            App.mostrarError('Los días de aviso deben ser un número entero entre 0 y 3650.');
+            return;
+        }
+        $dias.removeClass('is-invalid');
+        datos.diasAvisoVencimiento = dias;
 
         if (!datos.razonSocial) {
             $('#RazonSocial').addClass('is-invalid').trigger('focus');

@@ -6,6 +6,7 @@ namespace Web.ApiClient.Clientes
     public interface ILoteApiClient
     {
         Task<Respuesta<IEnumerable<LoteDTO>>> ListarAsync(string? articulo, string? estado, int? vencenEnDias, bool vencidos, bool conExistencia);
+        Task<Respuesta<LoteResumenVencimientoDTO>> ResumenAsync();
         Task<Respuesta<LoteDetalleDTO>> ObtenerAsync(string articulo, string lote);
         Task<Respuesta<bool>> ActualizarAsync(string articulo, string lote, LoteActualizarDTO dto);
         Task<Respuesta<IEnumerable<LoteDisponibleDTO>>> DisponiblesAsync(string articulo, string almacen, DateTime? fecha);

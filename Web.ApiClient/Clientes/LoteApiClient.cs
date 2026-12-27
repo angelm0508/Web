@@ -20,6 +20,9 @@ namespace Web.ApiClient.Clientes
                 $"{Recurso}?articulo={Uri.EscapeDataString(articulo ?? "")}&estado={Uri.EscapeDataString(estado ?? "")}" +
                 $"&vencenEnDias={vencenEnDias}&vencidos={vencidos.ToString().ToLowerInvariant()}&conExistencia={conExistencia.ToString().ToLowerInvariant()}");
 
+        public Task<Respuesta<LoteResumenVencimientoDTO>> ResumenAsync() =>
+            GetAsync<LoteResumenVencimientoDTO>($"{Recurso}/Resumen");
+
         public Task<Respuesta<LoteDetalleDTO>> ObtenerAsync(string articulo, string lote) =>
             GetAsync<LoteDetalleDTO>(Ruta(articulo, lote));
 

@@ -15,6 +15,17 @@ $(function () {
         d.conExistencia = $('#filtroConExistencia').is(':checked');
     }
 
+    // Filtro inicial desde la URL (tarjeta del inicio). Se lee con attr: data() convertiría «0» en el número 0.
+    const $vencimiento = $('#filtroVencimiento');
+    const inicial = $vencimiento.attr('data-vencimiento');
+    if (inicial) {
+        if (!$vencimiento.find(`option[value="${inicial}"]`).length) {
+            $vencimiento.append($('<option>').val(inicial).text(`Vencen en ${inicial} días`));
+        }
+        $vencimiento.val(inicial);
+        $('#filtroConExistencia').prop('checked', true);
+    }
+
     const tabla = $('#tblLotes').DataTable({
         ajax: { url: '/Lotes/ObtenerTodos', dataSrc: App.dataSrcTabla, data: aplicarFiltros },
         columns: [

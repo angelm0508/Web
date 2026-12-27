@@ -13,6 +13,9 @@ namespace Web.UI.Models.Home
         public List<TransaccionRecienteViewModel> UltimasCotizaciones { get; set; } = new();
         public List<ArticuloStockBajoViewModel> ArticulosStockBajo { get; set; } = new();
         public List<AlmacenBajoMinimoViewModel> AlmacenesBajoMinimo { get; set; } = new();
+
+        /// <summary>Lotes vencidos o por vencer; nulo si no hay nada que avisar o el usuario no puede verlo.</summary>
+        public Web.ApiClient.Dtos.Lote.LoteResumenVencimientoDTO? Vencimientos { get; set; }
     }
 
     public class ArticuloTopViewModel

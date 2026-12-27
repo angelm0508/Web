@@ -14,15 +14,18 @@ namespace Web.UI.Controllers
         private readonly IArticuloApiClient _articulos;
         private readonly ISocioNegocioApiClient _sociosNegocio;
         private readonly ICotizacionApiClient _cotizaciones;
+        private readonly ILoteApiClient _lotes;
 
         public HomeController(
             IArticuloApiClient articulos,
             ISocioNegocioApiClient sociosNegocio,
-            ICotizacionApiClient cotizaciones)
+            ICotizacionApiClient cotizaciones,
+            ILoteApiClient lotes)
         {
             _articulos = articulos;
             _sociosNegocio = sociosNegocio;
             _cotizaciones = cotizaciones;
+            _lotes = lotes;
         }
 
         public async Task<IActionResult> Index()
@@ -109,10 +112,27 @@ namespace Web.UI.Controllers
                 TopArticulosPorPrecio = topArticulos,
                 UltimasCotizaciones = ultimasCotizaciones,
                 ArticulosStockBajo = articulosStockBajo,
-                AlmacenesBajoMinimo = listaAlmacenesBajoMinimo
+                AlmacenesBajoMinimo = listaAlmacenesBajoMinimo,
+                Vencimientos = await ObtenerVencimientosAsync()
             };
 
             return View(modelo);
+        }
+
+        // Tarjeta de vencimientos: solo con Lotes/Ver y si hay algo que avisar. Un fallo aquí nunca tumba el inicio.
+        private async Task<Web.ApiClient.Dtos.Lote.LoteResumenVencimientoDTO?> ObtenerVencimientosAsync()
+        {
+            if (!User.TienePermiso("Lotes", Accion.Ver))
+                return null;
+            try
+            {
+                var respuesta = await _lotes.ResumenAsync();
+                return respuesta.Resultado && respuesta.Dato is { } r && r.Vencidos + r.PorVencer > 0 ? r : null;
+            }
+            catch (Exception)
+            {
+                return null;
+            }
         }
 
         [AllowAnonymous]

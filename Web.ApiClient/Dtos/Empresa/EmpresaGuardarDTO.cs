@@ -17,5 +17,7 @@ namespace Web.ApiClient.Dtos.Empresa
         public string? Correo { get; set; }
         public string? SitioWeb { get; set; }
         public string? Gerente { get; set; }
+        /// <summary>Nulo conserva el valor guardado.</summary>
+        public int? DiasAvisoVencimiento { get; set; }
     }
 }

@@ -20,5 +20,6 @@ namespace Web.ApiClient.Dtos.Empresa
         public bool TieneLogo { get; set; }
         public DateTime? FechaActualizacion { get; set; }
         public string? UsuarioActualizacion { get; set; }
+        public int DiasAvisoVencimiento { get; set; } = 30;
     }
 }
