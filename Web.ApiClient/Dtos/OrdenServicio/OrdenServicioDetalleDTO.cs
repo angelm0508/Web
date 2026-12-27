@@ -1,3 +1,5 @@
+using Web.ApiClient.Dtos.Lote;
+
 namespace Web.ApiClient.Dtos.OrdenServicio
 {
     public class OrdenServicioDetalleDTO
@@ -20,5 +22,7 @@ namespace Web.ApiClient.Dtos.OrdenServicio
         public string? UomCodigo { get; set; }
         public decimal FactorUom { get; set; } = 1m;
         public decimal? CantidadBase { get; set; }
+        public string? GestLote { get; set; }
+        public List<LoteCantidadDTO>? Lotes { get; set; }
     }
 }

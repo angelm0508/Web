@@ -66,16 +66,68 @@
         return JSON.stringify([String(articulo ?? ''), String(almacen ?? ''), numero(cantidadBase), numero(facturaBase)]);
     }
 
+    /** Suma a cada lote disponible lo que la línea guardada ya tiene de él («retenido»); un lote que la línea agotó no viene
+     *  en los disponibles y se agrega. `hoy` (aaaa-mm-dd) solo sirve para marcar como vencidos a estos últimos. */
+    function sumarRetenidos(disponibles, retenidos, hoy) {
+        const lista = (disponibles ?? []).map(d => ({ ...d }));
+        for (const r of retenidos ?? []) {
+            const codigo = r.codLote ?? r.CodLote;
+            const cantidad = numero(r.cantidad ?? r.Cantidad);
+            let lote = buscarExistente(codigo, lista);
+            if (!lote) {
+                const vence = dia(r.fechaVencimiento ?? r.FechaVencimiento);
+                const vencido = vence !== '' && vence < hoy;
+                lote = {
+                    codLote: codigo, disponible: 0, fechaFabricacion: r.fechaFabricacion ?? r.FechaFabricacion ?? null,
+                    fechaVencimiento: vence || null, vencido, ...(vencido ? { avisoVencimiento: 'VENCIDO' } : {})
+                };
+                lista.push(lote);
+            }
+            lote.disponible = redondear(numero(lote.disponible) + cantidad);
+            lote.retenido = redondear(numero(lote.retenido) + cantidad);
+        }
+        return lista;
+    }
+
+    /** Lo que la API conserva de una línea guardada para esa cantidad: primero lo que vence antes; sin fecha, al final. */
+    function repartoRetenido(retenidos, cantidad) {
+        const orden = r => dia(r.fechaVencimiento ?? r.FechaVencimiento) || '9999-99-99';
+        const reparto = [];
+        let falta = numero(cantidad);
+        for (const r of [...(retenidos ?? [])].sort((a, b) => orden(a).localeCompare(orden(b))
+            || String(a.codLote ?? a.CodLote).localeCompare(String(b.codLote ?? b.CodLote)))) {
+            if (falta <= 0) break;
+            const toma = Math.min(numero(r.cantidad ?? r.Cantidad), falta);
+            reparto.push({ codLote: r.codLote ?? r.CodLote, cantidad: toma });
+            falta = redondear(falta - toma);
+        }
+        return reparto;
+    }
+
+    function unirLotes(base, extra) {
+        const union = (base ?? []).map(l => ({ ...l }));
+        for (const l of extra ?? []) {
+            const igual = buscarExistente(l.codLote, union);
+            if (igual) igual.cantidad = redondear(numero(igual.cantidad) + numero(l.cantidad));
+            else union.push({ ...l });
+        }
+        return union;
+    }
+
     /** Una fila por lote disponible con lo ya elegido; los que no se pueden sacar quedan inactivos y sin cantidad.
-     *  En una devolución al proveedor se puede sacar cualquiera (vencidos y bloqueados salen marcados). */
+     *  En una devolución al proveedor se puede sacar cualquiera (vencidos y bloqueados salen marcados). Lo retenido por la
+     *  línea (ver sumarRetenidos) se puede conservar aunque el lote esté vencido o bloqueado, pero no sacar más. */
     function filasSalida(disponibles, elegidos, puedeForzarVencidos, esDevolucion) {
         return (disponibles ?? []).map(d => {
             const vencido = Boolean(d.vencido);
             const bloqueado = d.estado === 'B';
-            const inactivo = !esDevolucion && (bloqueado || (vencido && !puedeForzarVencidos));
+            const restringido = !esDevolucion && (bloqueado || (vencido && !puedeForzarVencidos));
+            const retenido = numero(d.retenido);
+            const inactivo = restringido && !(retenido > 0);
             const elegido = inactivo ? null : buscarExistente(d.codLote, elegidos);
             return {
-                codLote: d.codLote, disponible: d.disponible, cantidad: elegido ? elegido.cantidad : '',
+                codLote: d.codLote, disponible: restringido && retenido > 0 ? retenido : d.disponible,
+                cantidad: elegido ? elegido.cantidad : '',
                 fechaFabricacion: dia(d.fechaFabricacion), fechaVencimiento: dia(d.fechaVencimiento),
                 vencido, bloqueado, inactivo
             };
@@ -108,7 +160,7 @@
 
     const api = {
         normalizarCodigo, resumen, sumar, validarEntrada, validarSalida, validarDisponible, buscarExistente, firmaLinea, filasSalida,
-        textoAviso
+        textoAviso, sumarRetenidos, repartoRetenido, unirLotes
     };
     raiz.LotesLinea = api;
     if (typeof module !== 'undefined' && module.exports) module.exports = api;
@@ -333,7 +385,10 @@
      *             devolucionCliente: () => number | null (opcional, solo modo 'entrada': devolución del cliente; devuelve la
      *             factura base o null. Con factura base los lotes son opcionales), activo: () => bool (opcional;
      *             false = botón oculto), sinMovimiento: () => bool (opcional; true = los lotes ya están en la entrega: botón oculto),
-     *             aviso: bool (opcional, solo salidas de venta: bajo el botón avisa de los lotes vencidos o por vencer) }
+     *             aviso: bool (opcional, solo salidas de venta: bajo el botón avisa de los lotes vencidos o por vencer),
+     *             retenidos: () => [{ codLote, cantidad, fechaVencimiento }] (opcional, solo salidas: lo que la línea guardada
+     *             en edición ya sacó, con el mismo artículo y almacén; la disponibilidad de la API no lo incluye),
+     *             fecha: () => 'aaaa-mm-dd' | '' (opcional; fecha con la que la API evalúa los vencidos, '' = hoy) }
      * Cambiar el artículo, el almacén o la cantidad (o, en la devolución del cliente, la factura base) invalida los lotes
      * elegidos (se comparan con firmaLinea): la salida vuelve al reparto automático y la entrada pide revisarlos (la ventana
      * conserva lo escrito; los lotes de la venta solo se precargan si no hay nada escrito). Una propuesta aceptada sin cambios
@@ -362,7 +417,12 @@
         const firmaActual = () => firmaLinea(articulo(), almacen(), cantidadBase(), facturaBase());
         const vigentes = () => lotes.length > 0 && firma === firmaActual() ? lotes : [];
         // La misma fecha con la que la API decide si un lote está vencido.
-        const fecha = () => $('#modalFormulario input[name="FechaContab"]').val() || $('#modalFormulario input[name="FechaDoc"]').val() || '';
+        const fecha = () => opciones.fecha ? opciones.fecha()
+            : $('#modalFormulario input[name="FechaContab"]').val() || $('#modalFormulario input[name="FechaDoc"]').val() || '';
+        const retenidos = () => salida && opciones.retenidos ? opciones.retenidos() : [];
+        // La fecha local de hoy, en aaaa-mm-dd.
+        const hoy = () => new Date(Date.now() - new Date().getTimezoneOffset() * 60000).toISOString().substring(0, 10);
+        let elegidoEnVentana = false; // el usuario aceptó la ventana desde que se cargó la línea o se eligió el artículo
         const puedeForzarVencidos = () => String($(opciones.tabla).data('puede-forzar-vencidos')) === 'true';
 
         function refrescar() {
@@ -391,17 +451,26 @@
                 const elegidos = vigentes();
                 const datos = { articulo: articulo(), almacen: almacen(), fecha: fecha() };
                 // Lo elegido se busca en los disponibles; sin elegir nada basta la propuesta por vencimiento.
-                const r = elegidos.length > 0
-                    ? await pedir('/Lotes/Disponibles', datos)
-                    : await pedir('/Lotes/Propuesta', { ...datos, cantidad: cantidadBase() });
-                if (esta !== peticionAviso || clave !== firmaActual() || !r.resultado || !r.dato) return;
-                const frases = elegidos.length > 0 ? textoAviso(elegidos, [], r.dato) : textoAviso([], r.dato.lotes, []);
+                const propios = retenidos();
+                let frases;
+                if (elegidos.length === 0 && propios.length === 0) {
+                    const r = await pedir('/Lotes/Propuesta', { ...datos, cantidad: cantidadBase() });
+                    if (!r.resultado || !r.dato) return;
+                    frases = textoAviso([], r.dato.lotes, []);
+                } else {
+                    const r = await pedir('/Lotes/Disponibles', datos);
+                    if (!r.resultado || !r.dato) return;
+                    const repartidos = elegidos.length > 0 ? elegidos : (await proponer(datos, propios, {})).lotes;
+                    frases = textoAviso(repartidos, [], sumarRetenidos(r.dato, propios, hoy()));
+                }
+                if (esta !== peticionAviso || clave !== firmaActual()) return;
                 $aviso.text(frases.join('. '));
             }, 300);
         }
 
         function fijar(conLote, nuevos, nuevaFirma, nuevaPrecarga) {
             peticion++;
+            elegidoEnVentana = false;
             precargaBase = nuevaPrecarga;
             gestLote = conLote;
             lotes = nuevos;
@@ -415,6 +484,20 @@
             } catch (e) {
                 return {};
             }
+        }
+
+        /** Reparto de salida para la línea: conserva lo retenido y pide a la API la propuesta solo de lo que falte. */
+        async function proponer(datos, propios, extra) {
+            const conservados = repartoRetenido(propios, cantidadBase());
+            const falta = redondear(cantidadBase() - sumar(conservados));
+            if (!(falta > 0)) return { lotes: conservados };
+            const propuesta = await pedir('/Lotes/Propuesta', { ...datos, cantidad: falta, ...extra });
+            if (!propuesta.resultado || !propuesta.dato) return { lotes: conservados, error: true, mensaje: propuesta.mensaje };
+            return {
+                lotes: unirLotes(conservados, propuesta.dato.lotes),
+                faltante: numero(propuesta.dato.faltante),
+                disponible: redondear(sumar(conservados) + numero(propuesta.dato.disponibleUtilizable))
+            };
         }
 
         async function abrir($boton) {
@@ -435,6 +518,7 @@
                     const igualA = filas => firmaFilas(elegidos, ventana.existentes) === firmaFilas(filas, ventana.existentes);
                     precargaBase = propuestos && igualA(propuestos) ? base
                         : precargaBase === base && igualA(lotes) ? precargaBase : null;
+                    elegidoEnVentana = true;
                     lotes = elegidos; firma = clave; refrescar();
                 }
             };
@@ -446,21 +530,21 @@
                     if (esta === peticion) App.mostrarError(disponibles.mensaje || 'No se pudieron cargar los lotes.');
                     return;
                 }
-                ventana.disponibles = disponibles.dato ?? [];
+                const propios = retenidos();
+                ventana.disponibles = sumarRetenidos(disponibles.dato ?? [], propios, hoy());
                 ventana.puedeForzarVencidos = puedeForzarVencidos();
                 ventana.lotes = vigentes();
                 // Sin lotes elegidos se propone el reparto por vencimiento y el usuario lo puede cambiar.
                 if (ventana.lotes.length === 0) {
                     const compraBase = devolucion ? opciones.devolucion().facturaCompraBase : null;
                     const extra = devolucion ? { devolucion: true, ...(compraBase ? { facturaCompraBase: compraBase } : {}) } : {};
-                    const propuesta = await pedir('/Lotes/Propuesta', { ...datos, cantidad: cantidadBase(), ...extra });
-                    if (propuesta.resultado && propuesta.dato) {
-                        ventana.lotes = propuesta.dato.lotes ?? [];
-                        if (numero(propuesta.dato.faltante) > 0)
-                            ventana.aviso = `No hay existencias suficientes en ${devolucion ? 'lotes' : 'lotes utilizables'} (disponible ${devolucion ? '' : 'utilizable '}${numero(propuesta.dato.disponibleUtilizable)}, requerido ${cantidadBase()}).`;
-                    } else {
+                    const propuesta = await proponer(datos, propios, extra);
+                    ventana.lotes = propuesta.lotes;
+                    if (propuesta.error) {
                         ventana.aviso = propuesta.mensaje
                             || (devolucion ? 'No se pudo proponer el reparto de lotes.' : 'No se pudo proponer el reparto por vencimiento.');
+                    } else if (propuesta.faltante > 0) {
+                        ventana.aviso = `No hay existencias suficientes en ${devolucion ? 'lotes' : 'lotes utilizables'} (disponible ${devolucion ? '' : 'utilizable '}${propuesta.disponible}, requerido ${cantidadBase()}).`;
                     }
                 }
             } else {
@@ -522,6 +606,8 @@
         return {
             refrescar,
             celda,
+            /** true si el usuario aceptó la ventana en la línea que está en captura. */
+            elegidos: () => elegidoEnVentana,
             /** Al elegir (o quitar, con null) el artículo de la línea. */
             alElegirArticulo: a => fijar((a?.gestLote ?? a?.GestLote) === 'S', [], '', null),
             /** Al abrir una línea ya agregada para editarla. */

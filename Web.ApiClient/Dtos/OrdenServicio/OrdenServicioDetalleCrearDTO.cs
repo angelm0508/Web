@@ -1,3 +1,5 @@
+using Web.ApiClient.Dtos.Lote;
+
 namespace Web.ApiClient.Dtos.OrdenServicio
 {
     public class OrdenServicioDetalleCrearDTO
@@ -13,5 +15,6 @@ namespace Web.ApiClient.Dtos.OrdenServicio
         public string? CodigoImpuesto { get; set; }
         public string? CodMecanico { get; set; }
         public int? UomEntry { get; set; }
+        public List<LoteCantidadDTO>? Lotes { get; set; }
     }
 }

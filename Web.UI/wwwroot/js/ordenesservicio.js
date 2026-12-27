@@ -377,6 +377,26 @@ $(function () {
     let tasaImpuestoSeleccionado = 0;
     let buscadorArticuloCod, buscadorArticuloDesc, buscadorAlmacen, buscadorImpuesto, selectorUnidad;
 
+    const lotesLinea = App.lotesDeLinea({
+        modo: 'salida', tabla: '#tblDetalleOrden', aviso: true,
+        campoAlmacen: '#detCodAlmacen', propiedadAlmacen: 'CodAlmacen',
+        cantidadBase: () => selectorUnidad ? selectorUnidad.leer()._cantidadBase : 0,
+        lineas: () => esEdicionDetalle() ? lineasRemotas : lineasLocales,
+        retenidos: lotesDeLaLineaGuardada,
+        // Con la orden guardada la API asienta la línea con la fecha de hoy; en el alta, con la del documento.
+        fecha: () => esEdicionDetalle() ? '' : $('#FechaDoc').val() || ''
+    });
+
+    // Lo que la línea en edición ya sacó de cada lote: con el mismo artículo y almacén, la API lo conserva.
+    function lotesDeLaLineaGuardada() {
+        if (!esEdicionDetalle() || noLineaOriginalEnEdicion === null) return [];
+        const linea = lineasRemotas.find(l => l.noLinea === noLineaOriginalEnEdicion);
+        const igual = (a, b) => String(a ?? '').toUpperCase() === String(b ?? '').toUpperCase();
+        return linea && igual(linea.codArticulo, $('#detCodArticulo').val()) && igual(linea.codAlmacen, $('#detCodAlmacen').val())
+            ? linea.lotes ?? []
+            : [];
+    }
+
     // Sucursal del documento: al cambiarla (no en el primer aviso) el almacén de la línea en edición puede quedar ajeno y se limpia.
     let sucursalLinea = null;
     $(document).on('sucursal-documento:cambio', (e, datos) => {
@@ -495,6 +515,7 @@ $(function () {
             return;
         }
         lineasRemotas = respuesta.dato || [];
+        lineasRemotas.forEach(l => { l._gestLote = l.gestLote === 'S'; });
         pintarDetalle();
     }
 
@@ -586,7 +607,7 @@ $(function () {
 
         const editables = lineasEditables();
         $tbody.empty();
-        lista.forEach(linea => {
+        lista.forEach((linea, indice) => {
             const noLinea = linea.noLinea ?? linea.NoLinea;
             const clave = edicion ? noLinea : linea._id;
             const precio = linea.precio ?? linea.Precio;
@@ -597,7 +618,8 @@ $(function () {
             const $fila = $('<tr>')
                 .append($('<td>').html(insumo ? '<span class="badge text-bg-primary">Insumo</span>' : '<span class="badge text-bg-info">Servicio</span>'))
                 .append($('<td>').text(linea.codArticulo ?? linea.CodArticulo ?? ''))
-                .append($('<td>').text(linea.descripcion ?? linea.Descripcion ?? ''))
+                .append($('<td>').text(linea.descripcion ?? linea.Descripcion ?? '')
+                    .append(lotesLinea.celda(linea, indice, !editables)))
                 .append($('<td>').text(linea.codAlmacen ?? linea.CodAlmacen ?? ''))
                 .append($('<td>').html(App.celdaUnidadLinea(linea)))
                 .append($('<td>').text(linea.cantidad ?? linea.Cantidad ?? ''))
@@ -639,6 +661,7 @@ $(function () {
         } finally {
             sincronizandoArticulo = false;
         }
+        lotesLinea.alElegirArticulo(a);
         if (!a) { buscadorAlmacen.establecer(null); if (selectorUnidad) selectorUnidad.limpiar(); return; }
         $('#detDescripcion').val(a.nombre ?? a.Nombre ?? '');
         aplicarPrecioDeArticulo(a);
@@ -680,6 +703,7 @@ $(function () {
         $('#detImpuestoMonto').val('');
         $('#detTotalLinea').val('');
         noLineaOriginalEnEdicion = null;
+        lotesLinea.alElegirArticulo(null);
     }
 
     function mostrarPanelLinea() {
@@ -769,7 +793,15 @@ $(function () {
             });
         }
 
+        lotesLinea.cargarLinea({
+            _gestLote: linea.gestLote === 'S' || linea._gestLote === true,
+            Lotes: linea.lotes ?? linea.Lotes ?? [],
+            CodArticulo: codArticulo,
+            CodAlmacen: codAlmacen,
+            _cantidadBase: linea.cantidadBase ?? linea._cantidadBase
+        });
         recalcularLinea();
+        lotesLinea.refrescar();
         mostrarPanelLinea();
     });
 
@@ -827,8 +859,17 @@ $(function () {
             datosForm.CodAlmacen = null;   // el servidor usa el almacén por defecto del artículo, si lo tiene
         }
 
+        const esEdicionLinea = noLineaOriginalEnEdicion !== null;
+        // En una línea ya guardada solo se envían lotes si el usuario los eligió en la ventana: sin ellos la API conserva
+        // los que tiene (también vencidos o bloqueados) y ajusta la diferencia de cantidad.
+        const conservaLotes = esEdicionDetalle() && esEdicionLinea && !lotesLinea.elegidos();
+        const errorLotes = lotesLinea.aplicar(datosForm);
+        if (errorLotes && !conservaLotes) {
+            App.mostrarError(errorLotes);
+            return;
+        }
+
         if (esEdicionDetalle()) {
-            const esEdicionLinea = noLineaOriginalEnEdicion !== null;
             const url = esEdicionLinea
                 ? `/OrdenesServicio/EditarLinea?entry=${entryActual()}&noLinea=${noLineaOriginalEnEdicion}`
                 : '/OrdenesServicio/CrearLinea';
@@ -840,7 +881,8 @@ $(function () {
                 Cantidad: Number(datosForm.Cantidad),
                 Precio: Number(datosForm.Precio),
                 PrctjeDesc: Number(datosForm.PrctjeDesc) || 0,
-                CodigoImpuesto: datosForm.CodigoImpuesto
+                CodigoImpuesto: datosForm.CodigoImpuesto,
+                Lotes: conservaLotes ? undefined : datosForm.Lotes
             };
             if (!esEdicionLinea) datos.Entry = entryActual();
 

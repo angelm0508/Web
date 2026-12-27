@@ -300,3 +300,41 @@ test('textoAviso: sin datos o con un elegido que no está disponible no avisa', 
     assert.deepStrictEqual(L.textoAviso(null, null, null), []);
     assert.deepStrictEqual(L.textoAviso([{ CodLote: 'X' }], [{ codLote: 'H', avisoVencimiento: 'VENCIDO' }], []), []);
 });
+
+test('sumarRetenidos devuelve a la disponibilidad lo que la línea guardada ya tiene', () => {
+    const disponibles = [{ codLote: 'L-1', disponible: 5, estado: 'L', vencido: false }];
+    const retenidos = [{ codLote: 'l-1', cantidad: 2 }, { codLote: 'L-0', cantidad: 3, fechaVencimiento: '2020-01-01T00:00:00' }];
+    const r = L.sumarRetenidos(disponibles, retenidos, '2026-12-26');
+    assert.deepEqual(r.map(d => [d.codLote, d.disponible, d.retenido, d.vencido]), [['L-1', 7, 2, false], ['L-0', 3, 3, true]]);
+    assert.equal(r[1].avisoVencimiento, 'VENCIDO');
+    assert.equal(disponibles[0].disponible, 5); // no cambia la lista recibida
+    assert.deepEqual(L.sumarRetenidos(disponibles, [], '2026-12-26'), disponibles);
+});
+
+test('filasSalida deja conservar lo retenido aunque el lote esté vencido o bloqueado, pero no sacar más', () => {
+    const disponibles = [
+        { codLote: 'V', disponible: 9, retenido: 2, estado: 'L', vencido: true },
+        { codLote: 'B', disponible: 9, retenido: 1, estado: 'B', vencido: false }
+    ];
+    const elegidos = [{ codLote: 'V', cantidad: 2 }, { codLote: 'B', cantidad: 1 }];
+    const sin = L.filasSalida(disponibles, elegidos, false);
+    assert.deepEqual(sin.map(f => [f.inactivo, f.disponible, f.cantidad]), [[false, 2, 2], [false, 1, 1]]);
+    // Con permiso, del vencido se puede sacar más; del bloqueado no.
+    assert.deepEqual(L.filasSalida(disponibles, elegidos, true).map(f => f.disponible), [9, 1]);
+});
+
+test('repartoRetenido conserva primero lo que vence antes, hasta la cantidad', () => {
+    const retenidos = [
+        { codLote: 'SIN', cantidad: 2, fechaVencimiento: null },
+        { codLote: 'B', cantidad: 2, fechaVencimiento: '2027-06-01' },
+        { codLote: 'A', cantidad: 2, fechaVencimiento: '2027-01-01' }
+    ];
+    assert.deepEqual(L.repartoRetenido(retenidos, 3), [{ codLote: 'A', cantidad: 2 }, { codLote: 'B', cantidad: 1 }]);
+    assert.equal(L.sumar(L.repartoRetenido(retenidos, 10)), 6);
+    assert.deepEqual(L.repartoRetenido([], 3), []);
+});
+
+test('unirLotes suma las cantidades del mismo lote', () => {
+    assert.deepEqual(L.unirLotes([{ codLote: 'A', cantidad: 2 }], [{ codLote: 'a', cantidad: 1 }, { codLote: 'B', cantidad: 4 }]),
+        [{ codLote: 'A', cantidad: 3 }, { codLote: 'B', cantidad: 4 }]);
+});
