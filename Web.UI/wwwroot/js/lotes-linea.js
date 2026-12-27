@@ -401,7 +401,7 @@
         const facturaBase = () => devolucionCliente ? opciones.devolucionCliente() || null : null;
         const activo = () => opciones.activo ? opciones.activo() : true;
         const sinMovimiento = () => opciones.sinMovimiento ? opciones.sinMovimiento() : false;
-        const TEXTO_EN_ENTREGA = 'Lotes registrados en la entrega';
+        const TEXTO_EN_ENTREGA = 'Lotes registrados en el documento base';
         let gestLote = false;
         let lotes = [];
         let firma = '';

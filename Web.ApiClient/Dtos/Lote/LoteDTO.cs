@@ -14,5 +14,7 @@ namespace Web.ApiClient.Dtos.Lote
         public decimal Existencia { get; set; }
         public bool Vencido { get; set; }
         public int? DiasParaVencer { get; set; }
+        /// <summary>VENCIDO, POR_VENCER (según los días de la empresa) o nulo.</summary>
+        public string? AvisoVencimiento { get; set; }
     }
 }

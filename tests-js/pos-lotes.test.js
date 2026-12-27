@@ -87,3 +87,11 @@ test('claveAviso cambia con la cantidad, el almacen, la fecha o los lotes elegid
     assert.notEqual(Puro.claveAviso(l, '01', '2026-12-27'), base);
     assert.notEqual(Puro.claveAviso(conLotes()[0], '01', '2026-12-26'), base);
 });
+
+test('mientras se vuelve a pedir el aviso se mantiene el anterior', () => {
+    assert.equal(Puro.avisoVisible(undefined, 'L1 por vencer'), 'L1 por vencer');
+    assert.equal(Puro.avisoVisible(null, 'L1 por vencer'), 'L1 por vencer');
+    assert.equal(Puro.avisoVisible('', 'L1 por vencer'), '');
+    assert.equal(Puro.avisoVisible('L2 vencido', 'L1 por vencer'), 'L2 vencido');
+    assert.equal(Puro.avisoVisible(undefined, undefined), '');
+});

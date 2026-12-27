@@ -27,11 +27,11 @@
         <span class="fw-semibold">Vencimiento de lotes</span>
         @if (v.Vencidos > 0)
         {
-            <a asp-controller="Lotes" asp-action="Index" asp-route-vencimiento="vencidos" class="alert-link">@v.Vencidos vencidos</a>
+            <a asp-controller="Lotes" asp-action="Index" asp-route-vencimiento="vencidos" class="alert-link">@Web.UI.Models.Home.TextosVencimiento.Vencidos(v.Vencidos)</a>
         }
         @if (v.PorVencer > 0)
         {
-            <a asp-controller="Lotes" asp-action="Index" asp-route-vencimiento="@v.Dias" class="alert-link">@v.PorVencer por vencer en @v.Dias días</a>
+            <a asp-controller="Lotes" asp-action="Index" asp-route-vencimiento="@v.Dias" class="alert-link">@Web.UI.Models.Home.TextosVencimiento.PorVencer(v.PorVencer, v.Dias)</a>
         }
     </div>
 }

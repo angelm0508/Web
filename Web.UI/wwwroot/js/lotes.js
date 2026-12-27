@@ -1,4 +1,22 @@
-$(function () {
+/** Opción del filtro para un número de días que llega desde la tarjeta del inicio. */
+function etiquetaFiltroVencimiento(dias) {
+    const n = Number(dias);
+    if (n === 0) return 'Vencen hoy';
+    return `Vencen en ${n} ${n === 1 ? 'día' : 'días'}`;
+}
+
+/** Distintivo de la columna de vencimiento; «por vencer» lo decide la API con los días de la empresa. */
+function distintivoVencimiento(lote) {
+    if (lote.vencido) return { clase: 'text-bg-danger', texto: 'Vencido' };
+    return lote.avisoVencimiento === 'POR_VENCER' ? { clase: 'text-bg-warning', texto: `${lote.diasParaVencer} d` } : null;
+}
+
+if (typeof module !== 'undefined' && module.exports) {
+    module.exports = { etiquetaFiltroVencimiento, distintivoVencimiento };
+}
+
+if (typeof jQuery !== 'undefined') jQuery(function () {
+    const $ = jQuery;
     const permisosEl = document.getElementById('datosPermisosLotes');
     const permisos = permisosEl ? JSON.parse(permisosEl.textContent) : { actualizar: false };
     const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -20,7 +38,7 @@ $(function () {
     const inicial = $vencimiento.attr('data-vencimiento');
     if (inicial) {
         if (!$vencimiento.find(`option[value="${inicial}"]`).length) {
-            $vencimiento.append($('<option>').val(inicial).text(`Vencen en ${inicial} días`));
+            $vencimiento.append($('<option>').val(inicial).text(etiquetaFiltroVencimiento(inicial)));
         }
         $vencimiento.val(inicial);
         $('#filtroConExistencia').prop('checked', true);
@@ -40,9 +58,9 @@ $(function () {
                     // Al ordenar, los lotes sin vencimiento quedan al final.
                     if (t !== 'display') return d || '9999-12-31';
                     if (!d) return '';
-                    if (f.vencido) return `${esc(fecha(d))} <span class="badge text-bg-danger">Vencido</span>`;
-                    return f.diasParaVencer != null && f.diasParaVencer <= 30
-                        ? `${esc(fecha(d))} <span class="badge text-bg-warning">${esc(f.diasParaVencer)} d</span>`
+                    const distintivo = distintivoVencimiento(f);
+                    return distintivo
+                        ? `${esc(fecha(d))} <span class="badge ${distintivo.clase}">${esc(distintivo.texto)}</span>`
                         : esc(fecha(d));
                 }
             },

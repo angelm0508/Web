@@ -18,6 +18,19 @@ namespace Web.UI.Models.Home
         public Web.ApiClient.Dtos.Lote.LoteResumenVencimientoDTO? Vencimientos { get; set; }
     }
 
+    /// <summary>Textos de la tarjeta de vencimientos, con su singular y plural.</summary>
+    public static class TextosVencimiento
+    {
+        public static string Vencidos(int cantidad) => $"{cantidad} {(cantidad == 1 ? "vencido" : "vencidos")}";
+
+        public static string PorVencer(int cantidad, int dias) => dias switch
+        {
+            0 => $"{cantidad} por vencer hoy",
+            1 => $"{cantidad} por vencer en 1 día",
+            _ => $"{cantidad} por vencer en {dias} días"
+        };
+    }
+
     public class ArticuloTopViewModel
     {
         public string Nombre { get; set; } = string.Empty;

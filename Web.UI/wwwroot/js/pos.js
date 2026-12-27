@@ -351,6 +351,11 @@
                 (linea.lotes || []).map(l => [l.codLote, l.cantidad])]);
         }
 
+        /** Texto del aviso a mostrar: mientras se pide (sin valor todavía) se mantiene el anterior de ese artículo. */
+        function avisoVisible(valor, anterior) {
+            return typeof valor === 'string' ? valor : (anterior || '');
+        }
+
         function htmlBotonLotes(linea, avisoLotes) {
             const elegidos = (linea.lotes || []).map(l => `${l.codLote} ×${formatoCantidad(l.cantidad)}`).join(', ');
             return `<div><button type="button" class="btn btn-sm btn-outline-secondary pos-btn-tactil pos-lotes mt-1" title="Elegir lotes">
@@ -432,7 +437,7 @@
             agregarArticulo, cambiarCantidad, fijarLotes, fechaIso, restarUno, quitarLinea, avisoExistencias,
             evaluarCobro, componerPagos, componerSolicitud, sumarBillete, efectivoExacto,
             escaparHtml, formatoDinero, formatoCantidad, horaDe, mismoCodigo,
-            claveAviso, htmlLinea, htmlSugerencia, htmlRapido, htmlVentaDelDia
+            claveAviso, avisoVisible, htmlLinea, htmlSugerencia, htmlRapido, htmlVentaDelDia
         };
     })();
 
@@ -770,8 +775,9 @@
             let lineas = [];
             let versionPrecios = 0;
 
-            // Aviso de vencimiento por línea con lote: clave (Puro.claveAviso) -> texto; '' mientras se pide.
+            // Aviso de vencimiento por línea con lote: clave (Puro.claveAviso) -> texto; null mientras se pide.
             let avisos = new Map();
+            let mostrados = new Map();   // código -> texto en pantalla: la fila no cambia de alto mientras se vuelve a pedir
             const claveDe = linea => Puro.claveAviso(linea, config.almacen, Puro.fechaIso(new Date()));
 
             /** Pide los avisos que falten. Nadie espera por ellos; al llegar solo se escribe el texto de la fila: repintar el
@@ -781,7 +787,15 @@
                     const clave = claveDe(linea);
                     const guardados = avisos;
                     if (guardados.has(clave)) return;
-                    guardados.set(clave, '');
+                    guardados.set(clave, null);
+                    // La línea pudo cambiar mientras tanto: solo se escribe si sigue siendo la que se consultó.
+                    const escribir = texto => {
+                        const actual = lineas.find(l => l.codigo === linea.codigo);
+                        if (guardados !== avisos || !actual || claveDe(actual) !== clave) return;
+                        mostrados.set(linea.codigo, texto);
+                        $('#posLineas tr').filter(function () { return this.getAttribute('data-codigo') === linea.codigo; })
+                            .find('.pos-aviso-lotes').text(texto);
+                    };
                     const elegidos = linea.lotes || [];
                     const datos = { articulo: linea.codigo, almacen: config.almacen, fecha: Puro.fechaIso(new Date()) };
                     const r = elegidos.length > 0
@@ -789,22 +803,20 @@
                         : await pedirLotes('/Lotes/Propuesta', { ...datos, cantidad: linea.cantidad });
                     if (!r || !r.resultado || !r.dato) {
                         guardados.delete(clave);   // se vuelve a intentar en el siguiente repintado
+                        escribir('');
                         return;
                     }
                     const frases = elegidos.length > 0
                         ? global.LotesLinea.textoAviso(elegidos, [], r.dato)
                         : global.LotesLinea.textoAviso([], r.dato.lotes, []);
                     guardados.set(clave, frases.join('. '));
-                    // La línea pudo cambiar mientras tanto: solo se escribe si sigue siendo la que se consultó.
-                    const actual = lineas.find(l => l.codigo === linea.codigo);
-                    if (guardados !== avisos || !actual || claveDe(actual) !== clave) return;
-                    $('#posLineas tr').filter(function () { return this.getAttribute('data-codigo') === linea.codigo; })
-                        .find('.pos-aviso-lotes').text(guardados.get(clave));
+                    escribir(guardados.get(clave));
                 });
             }
 
             function pintar() {
-                $('#posLineas').html(lineas.map(l => Puro.htmlLinea(l, config.tasa, avisos.get(claveDe(l)))).join(''));
+                mostrados = new Map(lineas.map(l => [l.codigo, Puro.avisoVisible(avisos.get(claveDe(l)), mostrados.get(l.codigo))]));
+                $('#posLineas').html(lineas.map(l => Puro.htmlLinea(l, config.tasa, mostrados.get(l.codigo))).join(''));
                 $('#posSinLineas').toggleClass('d-none', lineas.length > 0);
                 const t = Puro.calcularTotales(lineas, config.tasa);
                 $('#posSubtotal').text(Puro.formatoDinero(t.subtotal));
@@ -1017,7 +1029,7 @@
                 iniciar, agregar, refrescarPrecios,
                 cantidadPorConfirmar: () => porConfirmar,
                 // Tras una venta cambian las existencias: los avisos se vuelven a pedir.
-                vaciar: () => { versionPrecios++; lineas = []; avisos = new Map(); pintar(); },
+                vaciar: () => { versionPrecios++; lineas = []; avisos = new Map(); mostrados = new Map(); pintar(); },
                 lineas: () => lineas.map(l => Object.assign({}, l)),
                 hayLineas: () => lineas.length > 0,
                 total: () => Puro.calcularTotales(lineas, config.tasa).total
