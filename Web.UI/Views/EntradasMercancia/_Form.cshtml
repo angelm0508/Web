@@ -2,6 +2,7 @@
 @model Web.ApiClient.Dtos.EntradaMercancia.EntradaMercanciaCrearDTO
 @{
     bool esEdicion = ViewBag.EsEdicion ?? false;
+    bool verArticulos = User.TienePermiso("Articulos", Accion.Actualizar);
     var opcionesJson = new JsonSerializerOptions(JsonSerializerDefaults.Web);
 }
 
@@ -81,7 +82,7 @@
     }
 
     <div class="table-responsive">
-        <table id="tblDetalleEntradaMercancia" class="table table-sm table-hover align-middle w-100" data-entry="@ViewBag.EntryActual" data-es-edicion="@esEdicion.ToString().ToLower()">
+        <table id="tblDetalleEntradaMercancia" class="table table-sm table-hover align-middle w-100" data-ver-articulos="@verArticulos.ToString().ToLower()" data-entry="@ViewBag.EntryActual" data-es-edicion="@esEdicion.ToString().ToLower()">
             <thead>
                 <tr>
                     <th>Artículo</th>
@@ -101,18 +102,34 @@
         <form id="formLineaDetalle">
             <input type="hidden" id="detNoLineaOriginal" value="" />
             <div class="row g-2">
-                <div class="col-md-6 position-relative">
-                    <label class="form-label">Artículo</label>
-                    <input type="text" id="detCodArticuloTexto" class="form-control" placeholder="Buscar por código o nombre..." autocomplete="off" />
-                    <input type="hidden" id="detCodArticulo" />
-                    <div class="invalid-feedback" id="detCodArticuloError">Selecciona una opción de la lista o borra el texto.</div>
-                    <ul class="list-group position-absolute w-100 shadow-sm d-none" style="z-index: 1055; max-height: 220px; overflow-y: auto;" id="detCodArticuloResultados"></ul>
+                <div class="col-md-4 position-relative">
+                    <label class="form-label">Código de artículo</label>
+                    <div class="input-group has-validation">
+                        <input type="text" id="detArtCodTexto" class="form-control" placeholder="Buscar por código..." autocomplete="off" />
+                        @await Html.PartialAsync("_BotonListaCatalogo", new BotonListaCatalogoVm("articulo", "EntradasMercancia"))
+                        @if (verArticulos)
+                        {
+                            <button type="button" class="btn btn-outline-secondary btn-ir-maestro" data-tipo="articulo" data-origen="#detCodArticulo" disabled title="Ir al artículo" aria-label="Ir al artículo"><i class="fa-solid fa-arrow-right text-warning" aria-hidden="true"></i></button>
+                        }
+                        <div class="invalid-feedback" id="detArtCodError">Selecciona una opción de la lista o borra el texto.</div>
+                    </div>
+                    <ul class="list-group position-absolute w-100 shadow-sm d-none" style="z-index: 1055; max-height: 220px; overflow-y: auto;" id="detArtCodResultados"></ul>
                 </div>
-                <div class="col-md-6 position-relative">
+                <div class="col-md-4 position-relative">
+                    <label class="form-label">Descripción de artículo</label>
+                    <input type="text" id="detArtDescTexto" class="form-control" placeholder="Buscar por descripción..." autocomplete="off" />
+                    <div class="invalid-feedback" id="detArtDescError">Selecciona una opción de la lista o borra el texto.</div>
+                    <ul class="list-group position-absolute w-100 shadow-sm d-none" style="z-index: 1055; max-height: 220px; overflow-y: auto;" id="detArtDescResultados"></ul>
+                    <input type="hidden" id="detCodArticulo" />
+                </div>
+                <div class="col-md-4 position-relative">
                     <label class="form-label">Almacén</label>
-                    <input type="text" id="detCodAlmacenTexto" class="form-control" placeholder="Buscar por código o nombre..." autocomplete="off" />
+                    <div class="input-group has-validation">
+                        <input type="text" id="detCodAlmacenTexto" class="form-control" placeholder="Buscar por código o nombre..." autocomplete="off" />
+                        @await Html.PartialAsync("_BotonListaCatalogo", new BotonListaCatalogoVm("almacen", "EntradasMercancia"))
+                        <div class="invalid-feedback" id="detCodAlmacenError">Selecciona una opción de la lista o borra el texto.</div>
+                    </div>
                     <input type="hidden" name="CodAlmacen" id="detCodAlmacen" />
-                    <div class="invalid-feedback" id="detCodAlmacenError">Selecciona una opción de la lista o borra el texto.</div>
                     <ul class="list-group position-absolute w-100 shadow-sm d-none" style="z-index: 1055; max-height: 220px; overflow-y: auto;" id="detCodAlmacenResultados"></ul>
                 </div>
 

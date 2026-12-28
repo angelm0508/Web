@@ -169,6 +169,16 @@ namespace Web.UI.Controllers
 
         [HttpGet]
         [RequierePermiso("SalidasMercancia", Accion.Ver)]
+        public async Task<IActionResult> BuscarArticulosPorCodigo(string texto)
+        {
+            var respuesta = string.IsNullOrEmpty(texto)
+                ? await _articulos.ObtenerTodoAsync()
+                : await _articulos.ObtenerContenganCodigoAsync(texto);
+            return Json(respuesta);
+        }
+
+        [HttpGet]
+        [RequierePermiso("SalidasMercancia", Accion.Ver)]
         public async Task<IActionResult> BuscarAlmacenes(string texto, string? sucursal)
         {
             var respuesta = string.IsNullOrEmpty(texto)

@@ -212,7 +212,8 @@ $(function () {
     let lineasRemotas = [];
     let proximoIdLocal = 1;
     let noLineaOriginalEnEdicion = null;
-    let buscadorArticulo, buscadorAlmacen, selectorUnidad;
+    let buscadorArticuloCod, buscadorArticuloDesc, buscadorAlmacen, selectorUnidad;
+    let sincronizandoArticulo = false;
     const esc = v => $('<div>').text(v ?? '').html();
     const lotesLinea = App.lotesDeLinea({
         modo: 'salida', tabla: '#tblDetalleSalidaMercancia',
@@ -235,6 +236,38 @@ $(function () {
         return v === true || v === 'true';
     }
 
+    // Código y descripción son dos buscadores del mismo artículo: al elegir en uno se refleja en el otro.
+    async function aplicarArticuloSeleccionado(a, origen) {
+        if (sincronizandoArticulo) return; // corta la recursión de establecer()
+        sincronizandoArticulo = true;
+        try {
+            $('#detCodArticulo').val(a ? (a.codigo ?? a.Codigo) : '').trigger('change');
+            if (origen !== 'cod') buscadorArticuloCod.establecer(a || null);
+            if (origen !== 'desc') buscadorArticuloDesc.establecer(a || null);
+        } finally {
+            sincronizandoArticulo = false;
+        }
+        lotesLinea.alElegirArticulo(a);
+        if (!a) { if (selectorUnidad) selectorUnidad.limpiar(); return; }
+        $('#detDescripcion').val(a.nombre ?? a.Nombre ?? '');
+        // En la salida el costo lo determina siempre el servidor (costo promedio móvil):
+        // este campo es de solo lectura y sirve solo como referencia visual. Se muestra el
+        // costo promedio del artículo cuando el buscador lo trae; si no, queda en 0. El
+        // valor NO afecta al asiento -- el servidor ignora cualquier CostoUnitario posteado.
+        $('#detCostoUnitario').val(a.costoPromedio ?? a.CostoPromedio ?? 0);
+        // No se escribe el <input> del buscador de Almacén directamente -- hay que pasar
+        // por buscadorAlmacen.establecer() para que su estado interno ("resuelto") quede
+        // consistente.
+        const almacenDefecto = a.almacenDefecto ?? a.AlmacenDefecto ?? '';
+        if (almacenDefecto) {
+            const respuestaAlmacen = await $.get('/SalidasMercancia/ObtenerAlmacenPorCodigo', { codigo: almacenDefecto });
+            buscadorAlmacen.establecer(respuestaAlmacen.resultado && respuestaAlmacen.dato ? respuestaAlmacen.dato : { codigo: almacenDefecto, nombre: almacenDefecto });
+        } else {
+            buscadorAlmacen.establecer(null);
+        }
+        recalcularLinea();
+    }
+
     function inicializarDetalle() {
         lineasLocales = [];
         lineasRemotas = [];
@@ -244,33 +277,21 @@ $(function () {
         const $tabla = $('#tblDetalleSalidaMercancia');
         if ($tabla.length === 0) return;
 
-        buscadorArticulo = App.autocompletar({
-            texto: $('#detCodArticuloTexto'), oculto: $('#detCodArticulo'),
-            lista: $('#detCodArticuloResultados'), error: $('#detCodArticuloError'),
-            endpoint: '/SalidasMercancia/BuscarArticulos',
+        buscadorArticuloCod = App.autocompletar({
+            texto: $('#detArtCodTexto'), oculto: $('#detCodArticulo'),
+            lista: $('#detArtCodResultados'), error: $('#detArtCodError'),
+            endpoint: '/SalidasMercancia/BuscarArticulosPorCodigo',
             obtenerCodigo: a => a.codigo ?? a.Codigo,
             obtenerEtiqueta: a => `${a.codigo ?? a.Codigo} - ${a.nombre ?? a.Nombre}`,
-            onSeleccion: async a => {
-                lotesLinea.alElegirArticulo(a);
-                if (!a) { if (selectorUnidad) selectorUnidad.limpiar(); return; }
-                $('#detDescripcion').val(a.nombre ?? a.Nombre ?? '');
-                // En la salida el costo lo determina siempre el servidor (costo promedio móvil):
-                // este campo es de solo lectura y sirve solo como referencia visual. Se muestra el
-                // costo promedio del artículo cuando el buscador lo trae; si no, queda en 0. El
-                // valor NO afecta al asiento -- el servidor ignora cualquier CostoUnitario posteado.
-                $('#detCostoUnitario').val(a.costoPromedio ?? a.CostoPromedio ?? 0);
-                // No se escribe el <input> del buscador de Almacén directamente -- hay que pasar
-                // por buscadorAlmacen.establecer() para que su estado interno ("resuelto") quede
-                // consistente.
-                const almacenDefecto = a.almacenDefecto ?? a.AlmacenDefecto ?? '';
-                if (almacenDefecto) {
-                    const respuestaAlmacen = await $.get('/SalidasMercancia/ObtenerAlmacenPorCodigo', { codigo: almacenDefecto });
-                    buscadorAlmacen.establecer(respuestaAlmacen.resultado && respuestaAlmacen.dato ? respuestaAlmacen.dato : { codigo: almacenDefecto, nombre: almacenDefecto });
-                } else {
-                    buscadorAlmacen.establecer(null);
-                }
-                recalcularLinea();
-            }
+            onSeleccion: a => aplicarArticuloSeleccionado(a, 'cod')
+        });
+        buscadorArticuloDesc = App.autocompletar({
+            texto: $('#detArtDescTexto'), oculto: $('#detCodArticulo'),
+            lista: $('#detArtDescResultados'), error: $('#detArtDescError'),
+            endpoint: '/SalidasMercancia/BuscarArticulos',
+            obtenerCodigo: a => a.codigo ?? a.Codigo,
+            obtenerEtiqueta: a => `${a.nombre ?? a.Nombre} (${a.codigo ?? a.Codigo})`,
+            onSeleccion: a => aplicarArticuloSeleccionado(a, 'desc')
         });
 
         buscadorAlmacen = App.autocompletar({
@@ -328,6 +349,7 @@ $(function () {
             return;
         }
 
+        const verArticulos = $('#tblDetalleSalidaMercancia').data('ver-articulos') === true;
         $tbody.html(lista.map((linea, indice) => {
             const codArticulo = linea.codArticulo ?? linea.CodArticulo;
             const descripcion = linea.descripcion ?? linea.Descripcion;
@@ -345,7 +367,7 @@ $(function () {
                         <button type="button" class="btn btn-sm btn-outline-danger btn-eliminar-linea" data-clave="${clave}"><i class="fa-solid fa-trash"></i></button>`;
             return `
                 <tr>
-                    <td>${esc(codArticulo)}</td>
+                    <td>${verArticulos ? App.enlaceMaestroHtml('articulo', codArticulo) : ''}${esc(codArticulo)}</td>
                     <td>${esc(descripcion)}${lotesLinea.celda(linea, indice, esEdicionDetalle())}</td>
                     <td>${App.celdaUnidadLinea(linea)}</td>
                     <td>${cantidad ?? ''}</td>
@@ -359,7 +381,7 @@ $(function () {
 
     function limpiarPanelLinea() {
         $('#detNoLineaOriginal').val('');
-        buscadorArticulo.establecer(null);
+        buscadorArticuloCod.establecer(null);
         if (selectorUnidad) selectorUnidad.limpiar();
         buscadorAlmacen.establecer(null);
         $('#detDescripcion').val('');
@@ -397,7 +419,7 @@ $(function () {
         $('#detNoLineaOriginal').val(clave);
 
         const codArticulo = linea.CodArticulo ?? linea.codArticulo ?? '';
-        buscadorArticulo.establecer(codArticulo ? { codigo: codArticulo, nombre: linea.Descripcion ?? linea.descripcion ?? '' } : null);
+        buscadorArticuloCod.establecer(codArticulo ? { codigo: codArticulo, nombre: linea.Descripcion ?? linea.descripcion ?? '' } : null);
         lotesLinea.cargarLinea(linea); // después de establecer el artículo, que los borra
 
         const codAlmacen = linea.CodAlmacen ?? linea.codAlmacen ?? '';
