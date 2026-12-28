@@ -62,7 +62,7 @@ namespace Web.UI.Controllers
             ViewBag.SerieDefecto = numeracionActual?.SerieDfct;
 
             ViewBag.EsEdicion = false;
-            return PartialView("_Form", new SalidaMercanciaCrearDTO { FechaDoc = DateTime.Today });
+            return PartialView("_Form", new SalidaMercanciaCrearDTO { FechaDoc = DateTime.Today, FechaContab = DateTime.Today });
         }
 
         [HttpGet]
