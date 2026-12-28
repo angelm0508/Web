@@ -5,6 +5,7 @@ using Web.ApiClient.Clientes;
 using Web.UI.Authorization;
 using Web.UI.Models;
 using Web.UI.Models.Home;
+using Web.UI.Services;
 
 namespace Web.UI.Controllers
 {
@@ -15,20 +16,23 @@ namespace Web.UI.Controllers
         private readonly ISocioNegocioApiClient _sociosNegocio;
         private readonly ICotizacionApiClient _cotizaciones;
         private readonly ILoteApiClient _lotes;
+        private readonly TableroServicio _tablero;
 
         public HomeController(
             IArticuloApiClient articulos,
             ISocioNegocioApiClient sociosNegocio,
             ICotizacionApiClient cotizaciones,
-            ILoteApiClient lotes)
+            ILoteApiClient lotes,
+            TableroServicio tablero)
         {
             _articulos = articulos;
             _sociosNegocio = sociosNegocio;
             _cotizaciones = cotizaciones;
             _lotes = lotes;
+            _tablero = tablero;
         }
 
-        public async Task<IActionResult> Index()
+        public async Task<IActionResult> Index(string? periodo = null)
         {
             var articulos = await _articulos.ObtenerTodoAsync();
             var sociosNegocio = await _sociosNegocio.ObtenerTodoAsync();
@@ -67,23 +71,6 @@ namespace Web.UI.Controllers
                 })
                 .ToList();
 
-            // Top artículos por precio unitario (sustituto real de "top productos del mes" -- no
-            // hay historial de ventas todavía para calcular el original).
-            var topPrecio = listaArticulos
-                .Where(a => a.PrecioUnitario is > 0)
-                .OrderByDescending(a => a.PrecioUnitario)
-                .Take(5)
-                .ToList();
-            var precioMaximo = topPrecio.Count > 0 ? topPrecio[0].PrecioUnitario!.Value : 0;
-            var topArticulos = topPrecio
-                .Select(a => new ArticuloTopViewModel
-                {
-                    Nombre = a.Nombre ?? a.Codigo,
-                    Precio = a.PrecioUnitario!.Value,
-                    PorcentajeBarra = precioMaximo > 0 ? (int)Math.Round(a.PrecioUnitario!.Value / precioMaximo * 100) : 0
-                })
-                .ToList();
-
             var ultimasCotizaciones = listaCotizaciones
                 .OrderByDescending(c => c.Entry)
                 .Take(5)
@@ -104,6 +91,11 @@ namespace Web.UI.Controllers
 
             var vencimientos = await ObtenerVencimientosAsync();
 
+            var hoy = DateOnly.FromDateTime(DateTime.Today);
+            var veCobros = User.TienePermiso("ReportesCobrosPagos", Accion.Ver);
+            var ventas = User.TienePermiso("ReportesVentas", Accion.Ver) ? await _tablero.VentasAsync(periodo, hoy, veCobros) : null;
+            var cobros = veCobros ? await _tablero.CobrosAsync(hoy) : null;
+
             var modelo = new DashboardViewModel
             {
                 NombreUsuario = User.Identity?.Name ?? string.Empty,
@@ -111,7 +103,8 @@ namespace Web.UI.Controllers
                 TotalSociosNegocio = sociosNegocio.Dato?.Count() ?? 0,
                 TotalCotizaciones = listaCotizaciones.Count,
                 TotalArticulosStockBajo = totalArticulosStockBajo,
-                TopArticulosPorPrecio = topArticulos,
+                Ventas = ventas,
+                Cobros = cobros,
                 UltimasCotizaciones = ultimasCotizaciones,
                 ArticulosStockBajo = articulosStockBajo,
                 AlmacenesBajoMinimo = listaAlmacenesBajoMinimo,

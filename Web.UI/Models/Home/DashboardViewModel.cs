@@ -9,7 +9,10 @@ namespace Web.UI.Models.Home
         public int TotalCotizaciones { get; set; }
         public int TotalArticulosStockBajo { get; set; }
 
-        public List<ArticuloTopViewModel> TopArticulosPorPrecio { get; set; } = new();
+        /// <summary>Nulo sin permiso de reportes de ventas.</summary>
+        public TableroVentas? Ventas { get; set; }
+        /// <summary>Nulo sin permiso de reportes de cobros y pagos.</summary>
+        public TableroCobros? Cobros { get; set; }
         public List<TransaccionRecienteViewModel> UltimasCotizaciones { get; set; } = new();
         public List<ArticuloStockBajoViewModel> ArticulosStockBajo { get; set; } = new();
         public List<AlmacenBajoMinimoViewModel> AlmacenesBajoMinimo { get; set; } = new();
@@ -53,13 +56,6 @@ namespace Web.UI.Models.Home
             (_, 1) => "1 día",
             _ => $"{dias} días"
         };
-    }
-
-    public class ArticuloTopViewModel
-    {
-        public string Nombre { get; set; } = string.Empty;
-        public decimal Precio { get; set; }
-        public int PorcentajeBarra { get; set; }
     }
 
     public class TransaccionRecienteViewModel

@@ -1,0 +1,138 @@
+@model Web.UI.Models.Home.TableroVentas
+@using System.Globalization
+@using Web.UI.Models.Home
+@{
+    var periodos = new[] { ("hoy", "Hoy", "de hoy", "ayer"), ("7", "7 días", "de los últimos 7 días", "los 7 días anteriores"), ("mes", "Mes", "del mes", "el mes anterior") };
+    var (_, _, delPeriodo, anterior) = periodos.First(p => p.Item1 == Model.Rango.Periodo);
+    var cultura = CultureInfo.InvariantCulture;
+    string Dinero(decimal v, string moneda) => $"{(Model.VariasMonedas && moneda != "" ? moneda : "Q")} {v.ToString("N2", cultura)}";
+}
+
+<div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-2">
+    <h2 class="h6 mb-0">Ventas @delPeriodo</h2>
+    <div class="btn-group" role="group" aria-label="Período">
+        @foreach (var (codigo, texto, _, _) in periodos)
+        {
+            <a asp-controller="Home" asp-action="Index" asp-route-periodo="@codigo"
+               class="btn btn-sm @(codigo == Model.Rango.Periodo ? "btn-primary" : "btn-outline-secondary")">@texto</a>
+        }
+    </div>
+</div>
+
+@if (Model.Error)
+{
+    <div class="alert alert-secondary small" role="status">No se pudieron cargar las ventas.</div>
+}
+else
+{
+    @foreach (var v in Model.PorMoneda)
+    {
+        <div class="row g-3 mb-3">
+            <div class="col-sm-6 col-xl-3">
+                <div class="card kpi-card h-100">
+                    <div class="card-body">
+                        <div class="text-muted small fw-medium mb-2">Total vendido@(Model.VariasMonedas ? $" ({v.Moneda})" : "")</div>
+                        <div class="fs-3 font-mono fw-semibold">@Dinero(v.Venta, v.Moneda)</div>
+                        @if (v.Cambio is { } cambio)
+                        {
+                            <div class="small mt-1 fw-semibold @(cambio < 0 ? "text-danger" : "text-success")">@(cambio >= 0 ? "+" : "")@cambio.ToString("0.#", cultura)% vs. @anterior</div>
+                        }
+                        else
+                        {
+                            <div class="small text-muted mt-1">Sin ventas en @anterior</div>
+                        }
+                    </div>
+                </div>
+            </div>
+            <div class="col-sm-6 col-xl-3">
+                <div class="card kpi-card h-100">
+                    <div class="card-body">
+                        <div class="text-muted small fw-medium mb-2">Facturas</div>
+                        <div class="fs-3 font-mono fw-semibold">@v.Facturas</div>
+                        <div class="small text-muted mt-1">Promedio @Dinero(v.Promedio, v.Moneda)</div>
+                    </div>
+                </div>
+            </div>
+            <div class="col-sm-6 col-xl-3">
+                <div class="card kpi-card h-100">
+                    <div class="card-body">
+                        <div class="text-muted small fw-medium mb-2">Utilidad</div>
+                        <div class="fs-3 font-mono fw-semibold @(v.Utilidad < 0 ? "text-danger" : "")">@Dinero(v.Utilidad, v.Moneda)</div>
+                        <div class="small text-muted mt-1">Venta menos costo, sin IVA</div>
+                    </div>
+                </div>
+            </div>
+            @if (Model.Cobrado is { } cobrado && v == Model.PorMoneda[0])
+            {
+                <div class="col-sm-6 col-xl-3">
+                    <div class="card kpi-card h-100">
+                        <div class="card-body">
+                            <div class="text-muted small fw-medium mb-2">Cobrado</div>
+                            <div class="fs-3 font-mono fw-semibold">@(Model.VariasMonedas ? cobrado.ToString("N2", cultura) : "Q " + cobrado.ToString("N2", cultura))</div>
+                            <div class="small text-muted mt-1">Pagos recibidos de clientes</div>
+                        </div>
+                    </div>
+                </div>
+            }
+        </div>
+    }
+
+    <div class="row g-3 mb-3">
+        <div class="col-lg-7">
+            <div class="card h-100">
+                <div class="card-body">
+                    <div class="d-flex justify-content-between align-items-baseline mb-1">
+                        <h2 class="h6 mb-0">Ventas por día</h2>
+                        <span class="small text-muted">Últimos 30 días@(Model.VariasMonedas ? $" · {Model.MonedaGrafica}" : "")</span>
+                    </div>
+                    @{ var maximo = Model.Grafica.Count == 0 ? 0m : Model.Grafica.Max(d => d.Venta); }
+                    <div class="d-flex align-items-end gap-1" style="height:140px;border-bottom:1px solid var(--color-border)">
+                        @foreach (var dia in Model.Grafica)
+                        {
+                            var alto = maximo > 0 && dia.Venta > 0 ? Math.Max(2, (int)Math.Round(dia.Venta / maximo * 100)) : 0;
+                            var color = Model.Rango.Contiene(dia.Fecha) ? "var(--color-accent)" : "var(--color-accent-soft)";
+                            var titulo = $"{dia.Fecha.ToString("dd/MM", cultura)}: {Dinero(dia.Venta, Model.MonedaGrafica)}";
+                            <div class="d-flex align-items-end h-100" style="flex:1" title="@titulo">
+                                <div class="w-100" style="height:@(alto)%;border-radius:3px 3px 0 0;background:@color"></div>
+                            </div>
+                        }
+                    </div>
+                    <div class="d-flex justify-content-between small text-muted mt-1">
+                        <span>@Model.Grafica[0].Fecha.ToString("dd/MM", cultura)</span>
+                        <span>Máximo @Dinero(maximo, Model.MonedaGrafica)</span>
+                        <span>@Model.Grafica[Model.Grafica.Count - 1].Fecha.ToString("dd/MM", cultura)</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <div class="col-lg-5">
+            <div class="card h-100">
+                <div class="card-body">
+                    <h2 class="h6 mb-3">Artículos más vendidos @delPeriodo</h2>
+                    @if (Model.TopArticulos.Count == 0)
+                    {
+                        <p class="text-muted small mb-0">Sin ventas en este período.</p>
+                    }
+                    else
+                    {
+                        var mayor = Model.TopArticulos.Max(a => a.Cantidad);
+                        <div class="d-flex flex-column gap-3">
+                            @foreach (var a in Model.TopArticulos)
+                            {
+                                <div>
+                                    <div class="d-flex justify-content-between gap-2 small mb-1">
+                                        <span class="fw-medium">@(a.Nombre == "" ? a.Codigo : a.Nombre)</span>
+                                        <span class="font-mono text-muted text-nowrap">@a.Cantidad.ToString("0.######", cultura) u. · @a.Venta.ToString("N2", cultura)</span>
+                                    </div>
+                                    <div style="height:7px;border-radius:999px;background:var(--color-surface-muted)">
+                                        <div style="width:@(mayor > 0 ? (int)Math.Max(0, Math.Round(a.Cantidad / mayor * 100)) : 0)%;height:7px;border-radius:999px;background:var(--color-accent)"></div>
+                                    </div>
+                                </div>
+                            }
+                        </div>
+                    }
+                </div>
+            </div>
+        </div>
+    </div>
+}

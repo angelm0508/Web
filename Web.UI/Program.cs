@@ -32,6 +32,7 @@ builder.Services.AddMemoryCache();
 builder.Services.AddScoped<IMarcaEmpresa, MarcaEmpresaServicio>();
 // Estado de la licencia (aviso del encabezado y filtro de licencia vencida): misma idea que la marca, caché compartida y servicio scoped.
 builder.Services.AddScoped<ILicenciaAviso, LicenciaAvisoServicio>();
+builder.Services.AddScoped<TableroServicio>();
 builder.Services.AddTransient<JwtAuthorizationHandler>();
 
 // Cliente de autenticación: el handler solo adjunta el JWT si hay sesión (el login sigue siendo anónimo);

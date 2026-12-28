@@ -1,0 +1,63 @@
+@model (string Titulo, string Socio, string SinDatos, Web.UI.Models.Home.Saldos? Saldos)
+@using System.Globalization
+@using Web.UI.Models.Home
+@{
+    var cultura = CultureInfo.InvariantCulture;
+}
+
+<div class="card h-100">
+    <div class="card-header d-flex justify-content-between align-items-center flex-wrap gap-2">
+        <h2 class="h6 mb-0">@Model.Titulo</h2>
+        <a asp-controller="Reportes" asp-action="Index" class="small">Ver en Reportes</a>
+    </div>
+    @if (Model.Saldos is not { } saldos)
+    {
+        <div class="card-body small text-muted">No se pudo cargar esta información.</div>
+    }
+    else
+    {
+        <div class="card-body py-2 small">
+            @if (saldos.Totales.Count == 0)
+            {
+                <span class="text-muted">Sin saldos pendientes.</span>
+            }
+            @foreach (var t in saldos.Totales)
+            {
+                var moneda = saldos.Totales.Count > 1 && t.Moneda != "" ? t.Moneda : "Q";
+                <div>
+                    Total <span class="font-mono fw-semibold">@moneda @t.Total.ToString("N2", cultura)</span>
+                    · vencido <span class="font-mono fw-semibold @(t.Vencido > 0 ? "text-danger" : "")">@moneda @t.Vencido.ToString("N2", cultura)</span>
+                </div>
+            }
+        </div>
+        <div class="table-responsive">
+            <table class="table table-hover align-middle mb-0 small">
+                <thead>
+                    <tr>
+                        <th>@Model.Socio</th>
+                        <th>Documento</th>
+                        <th>Vence</th>
+                        <th>Plazo</th>
+                        <th class="text-end">Saldo</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @if (saldos.Proximos.Count == 0)
+                    {
+                        <tr><td colspan="5" class="text-center text-muted py-3">@Model.SinDatos</td></tr>
+                    }
+                    @foreach (var s in saldos.Proximos)
+                    {
+                        <tr>
+                            <td>@(s.Nombre == "" ? "-" : s.Nombre)</td>
+                            <td>@s.Tipo <span class="font-mono">@s.NumDoc</span></td>
+                            <td class="text-nowrap">@s.Vencimiento.ToString("dd/MM/yyyy", cultura)</td>
+                            <td class="@(s.Dias < 0 ? "text-danger fw-semibold" : "")">@CalculoTablero.PlazoSaldo(s.Dias)</td>
+                            <td class="text-end font-mono text-nowrap">@s.Saldo.ToString("N2", cultura)</td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    }
+</div>
