@@ -102,6 +102,8 @@ namespace Web.UI.Controllers
                 .Distinct()
                 .Count();
 
+            var vencimientos = await ObtenerVencimientosAsync();
+
             var modelo = new DashboardViewModel
             {
                 NombreUsuario = User.Identity?.Name ?? string.Empty,
@@ -113,7 +115,9 @@ namespace Web.UI.Controllers
                 UltimasCotizaciones = ultimasCotizaciones,
                 ArticulosStockBajo = articulosStockBajo,
                 AlmacenesBajoMinimo = listaAlmacenesBajoMinimo,
-                Vencimientos = await ObtenerVencimientosAsync()
+                Vencimientos = vencimientos,
+                // Solo se piden los lotes si la tarjeta tiene algo que avisar (ya comprobó el permiso Lotes/Ver).
+                LotesPorVencer = vencimientos is null ? Array.Empty<Web.ApiClient.Dtos.Lote.LoteDTO>() : await ObtenerLotesPorVencerAsync()
             };
 
             return View(modelo);
@@ -133,6 +137,21 @@ namespace Web.UI.Controllers
             {
                 return null;
             }
+        }
+
+        // Un fallo aquí deja el inicio sin el cuadro, nunca lo tumba.
+        private async Task<IReadOnlyList<Web.ApiClient.Dtos.Lote.LoteDTO>> ObtenerLotesPorVencerAsync()
+        {
+            try
+            {
+                var respuesta = await _lotes.ListarAsync(null, null, null, false, true);
+                if (respuesta.Resultado && respuesta.Dato is { } lotes)
+                    return LotesPorVencer.Seleccionar(lotes);
+            }
+            catch (Exception)
+            {
+            }
+            return Array.Empty<Web.ApiClient.Dtos.Lote.LoteDTO>();
         }
 
         [AllowAnonymous]

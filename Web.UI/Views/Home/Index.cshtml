@@ -36,6 +36,44 @@
     </div>
 }
 
+@if (Model.LotesPorVencer.Count > 0)
+{
+    <div class="card mb-3">
+        <div class="card-header d-flex justify-content-between align-items-center">
+            <h2 class="h6 mb-0">Lotes por vencer</h2>
+            <a asp-controller="Lotes" asp-action="Index" class="small">Ver todos</a>
+        </div>
+        <div class="table-responsive">
+            <table class="table table-hover align-middle mb-0">
+                <thead>
+                    <tr>
+                        <th>Artículo</th>
+                        <th>Descripción</th>
+                        <th>Lote</th>
+                        <th>Vence</th>
+                        <th>Plazo</th>
+                        <th class="text-end">Existencia</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var lote in Model.LotesPorVencer)
+                    {
+                        var vencido = lote.AvisoVencimiento == "VENCIDO";
+                        <tr>
+                            <td class="font-mono">@lote.CodArticulo</td>
+                            <td>@(lote.NombreArticulo ?? "-")</td>
+                            <td class="font-mono">@lote.CodLote</td>
+                            <td class="text-nowrap">@lote.FechaVencimiento?.ToString("dd/MM/yyyy", System.Globalization.CultureInfo.InvariantCulture)</td>
+                            <td class="text-nowrap fw-semibold @(vencido ? "text-danger" : "")">@Web.UI.Models.Home.TextosVencimiento.Plazo(lote.AvisoVencimiento, lote.DiasParaVencer)</td>
+                            <td class="text-end font-mono">@lote.Existencia.ToString("0.######", System.Globalization.CultureInfo.InvariantCulture)</td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    </div>
+}
+
 <div class="row g-3 mb-3">
     <div class="col-sm-6 col-xl-3">
         <div class="card kpi-card h-100">
