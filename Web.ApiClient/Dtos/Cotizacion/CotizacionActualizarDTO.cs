@@ -1,3 +1,5 @@
+using Web.ApiClient.Dtos.DireccionDocumento;
+
 namespace Web.ApiClient.Dtos.Cotizacion
 {
     public class CotizacionActualizarDTO
@@ -26,5 +28,6 @@ namespace Web.ApiClient.Dtos.Cotizacion
         public decimal? TotalBruto { get; set; }
         public decimal? TotalDoc { get; set; }
         public string? Comentario { get; set; }
+        public DireccionesDocumentoDTO? Direcciones { get; set; }
     }
 }

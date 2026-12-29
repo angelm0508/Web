@@ -1,0 +1,56 @@
+using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Mvc;
+using Web.ApiClient.Clientes;
+using Web.UI.Models;
+
+namespace Web.UI.Controllers
+{
+    /// <summary>
+    /// Datos para las direcciones de envío y facturación de los documentos. Sin permiso de módulo propio:
+    /// la API aplica los suyos y, si una llamada no trae datos, la lista va vacía.
+    /// </summary>
+    [Authorize]
+    public class DireccionesDocumentoController : Controller
+    {
+        private readonly IDireccionSocioNegocioApiClient _direcciones;
+        private readonly IPaisApiClient _paises;
+        private readonly IDepartamentoApiClient _departamentos;
+        private readonly IMunicipioApiClient _municipios;
+
+        public DireccionesDocumentoController(
+            IDireccionSocioNegocioApiClient direcciones,
+            IPaisApiClient paises,
+            IDepartamentoApiClient departamentos,
+            IMunicipioApiClient municipios)
+        {
+            _direcciones = direcciones;
+            _paises = paises;
+            _departamentos = departamentos;
+            _municipios = municipios;
+        }
+
+        [HttpGet]
+        public async Task<IActionResult> Catalogos()
+        {
+            var paises = await _paises.ObtenerTodoAsync();
+            var departamentos = await _departamentos.ObtenerTodoAsync();
+            var municipios = await _municipios.ObtenerTodoAsync();
+            return Json(new
+            {
+                paises = paises.Dato ?? [],
+                departamentos = departamentos.Dato ?? [],
+                municipios = municipios.Dato ?? []
+            });
+        }
+
+        [HttpGet]
+        public async Task<IActionResult> DeSocio(string codigoSn)
+        {
+            if (string.IsNullOrWhiteSpace(codigoSn))
+                return Json(Array.Empty<DireccionDeSocio>());
+
+            var direcciones = await _direcciones.ObtenerTodoAsync();
+            return Json(DireccionesDocumentoDatos.DeSocio(direcciones.Dato ?? [], codigoSn));
+        }
+    }
+}

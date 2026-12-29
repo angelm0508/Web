@@ -1,4 +1,5 @@
 using System.ComponentModel.DataAnnotations;
+using Web.ApiClient.Dtos.DireccionDocumento;
 
 namespace Web.ApiClient.Dtos.Cotizacion
 {
@@ -42,5 +43,6 @@ namespace Web.ApiClient.Dtos.Cotizacion
         public decimal? TotalBruto { get; set; }
         public decimal? TotalDoc { get; set; }
         public string? Comentario { get; set; }
+        public DireccionesDocumentoDTO? Direcciones { get; set; }
     }
 }
