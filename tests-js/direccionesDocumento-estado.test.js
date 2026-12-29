@@ -23,6 +23,7 @@ function envolver(el) {
         data(k) { return k === 'tipo' ? el.tipo : el.datos[k]; },
         attr(k) { return el.atributos[k]; },
         addClass(c) { el.clases = c; return api; },
+        removeClass() { el.clases = ''; return api; },
         closest() { return envolver({ tipo: el.tipo }); }
     };
     return api;
@@ -507,15 +508,160 @@ test('compra: cambiar de proveedor reemplaza solo facturacion', async () => {
     assert.deepEqual($c.paneles.ENV.codigo.opciones.map(o => o.valor), ['']);
 });
 
-test('compra: cargar detiene la precarga de recepcion, tambien con null', async () => {
+test('compra: cargar con envio propio detiene la precarga de recepcion', async () => {
     const $c = await abrirCompra();
     const p = tomar('Recepcion');
-    D.cargar(null);
+    D.cargar(delDocumento);
     assert.equal(D.motivo(), null);
     await responderRecepcion(p, recepcion('S1'));
     cambiarSucursal('S2');
     sinRecepcion();
+    assert.equal($c.leerCampo('ENV', 'calle'), 'doc envio');
+});
+
+const sinEnvio = { 'sin fila': null, 'solo con facturacion': { envio: null, facturacion: { calle: 'doc fac' } } };
+for (const [caso, datos] of Object.entries(sinEnvio)) {
+    test(`compra: una factura base sin envio (${caso}) conserva la recepcion y sigue a la sucursal`, async () => {
+        const $c = await abrirCompra();
+        await responderRecepcion(tomar('Recepcion'), recepcion('S1'));
+        D.cargar(datos);
+        assert.equal($c.leerCampo('ENV', 'calle'), 'recepcion S1');
+        assert.equal($c.leerCampo('FAC', 'calle'), datos ? 'doc fac' : '');
+        cambiarSucursal('S2');
+        await responderRecepcion(tomar('Recepcion'), recepcion('S2'));
+        assert.equal($c.leerCampo('ENV', 'calle'), 'recepcion S2');
+    });
+}
+
+test('compra: con la recepcion pendiente, una factura base sin envio no la descarta', async () => {
+    const $c = await abrirCompra();
+    const p = tomar('Recepcion');
+    D.cargar(null);
+    assert.equal(D.motivo(), 'pendiente');
+    await responderRecepcion(p, recepcion('S1'));
+    assert.equal($c.leerCampo('ENV', 'calle'), 'recepcion S1');
+});
+
+test('compra: una factura base sin envio no toca lo que el usuario escribio', async () => {
+    const $c = await abrirCompra();
+    await responderRecepcion(tomar('Recepcion'), recepcion('S1'));
+    $c.escribir('ENV', 'calle', 'a mano');
+    D.cargar(null);
+    assert.equal($c.leerCampo('ENV', 'calle'), 'a mano');
+    cambiarSucursal('S2');
+    sinRecepcion();
+});
+
+test('compra: tras una base con envio, otra sin envio vuelve a la recepcion propia', async () => {
+    const $c = await abrirCompra();
+    await responderRecepcion(tomar('Recepcion'), recepcion('S1'));
+    D.cargar(delDocumento);
+    D.cargar(null);
     assert.equal($c.leerCampo('ENV', 'calle'), '');
+    await responderRecepcion(tomar('Recepcion'), recepcion('S1'));
+    assert.equal($c.leerCampo('ENV', 'calle'), 'recepcion S1');
+    cambiarSucursal('S2');
+    await responderRecepcion(tomar('Recepcion'), recepcion('S2'));
+    assert.equal($c.leerCampo('ENV', 'calle'), 'recepcion S2');
+});
+
+test('compra: lo editado sobre el envio de la factura base no se cambia por la recepcion', async () => {
+    const $c = await abrirCompra();
+    await responderRecepcion(tomar('Recepcion'), recepcion('S1'));
+    D.cargar(delDocumento);
+    $c.escribir('ENV', 'calle', 'a mano');
+    D.cargar(null);
+    sinRecepcion();
+    assert.equal($c.leerCampo('ENV', 'calle'), 'a mano');
+});
+
+// --- Texto registrado de la factura base ---
+
+test('cargar sin facturacion muestra el texto de la factura, y con ella lo oculta', async () => {
+    const $c = await abrir('', null);
+    D.cargar(null, 'texto viejo');
+    assert.equal($c.registrada.clases, '');
+    assert.equal($c.registrada.texto, 'Dirección registrada: texto viejo');
+    D.cargar(delDocumento, 'texto viejo');
+    assert.equal($c.registrada.clases, 'd-none');
+    D.cargar({ envio: { calle: 'e' }, facturacion: null }, 'texto viejo');
+    assert.equal($c.registrada.clases, '');
+    D.cargar(null, '  ');
+    assert.equal($c.registrada.clases, 'd-none');
+    D.cargar(null, 'otro');
+    D.ocultarTextoRegistrado();
+    assert.equal($c.registrada.clases, 'd-none');
+});
+
+// --- Documento nuevo: si algo no cargo, se guarda lo que se ve ---
+
+const DIALOGO_NUEVO = 'Las direcciones no se cargaron por completo. Se guardará lo que se ve en la pestaña «Direcciones». ' +
+    '¿Guardar de todos modos?';
+
+/** Documento nuevo cuya primera carga de catalogos y/o socio falla. */
+async function abrirNuevo(socio, datos, fallan) {
+    peticiones = [];
+    errores.length = 0;
+    avisos.length = 0;
+    confirmar = true;
+    const $c = contenedor(datos, socio, { 'data-nuevo': 'true' });
+    D.iniciar($c);
+    const catalogo = tomar('Catalogos');
+    if (fallan.includes('Catalogos')) catalogo.rechazar({ status: 502 });
+    else catalogo.resolver(catalogos);
+    if (socio) {
+        const delSocio = tomar('DeSocio');
+        if (fallan.includes('DeSocio')) delSocio.rechazar({ status: 502 });
+        else delSocio.resolver(deSocio(socio));
+    }
+    await tick();
+    return $c;
+}
+
+test('nuevo: «Copiar a» con DeSocio fallando envia las del origen y conserva el texto', async () => {
+    await abrirNuevo('A', guardadas, ['DeSocio']);
+    const r = await guardarFallando();
+    assert.equal(r.continuar, true);
+    assert.equal(r.direcciones.Envio.Calle, 'guardada');
+    assert.equal(r.direcciones.Facturacion, null);
+    assert.equal(r.socioReemplazado, false);
+    assert.equal(avisos.at(-1), DIALOGO_NUEVO);
+});
+
+test('nuevo: nota con factura base y Catalogos fallando envia las de la factura', async () => {
+    await abrirNuevo('', null, ['Catalogos']);
+    const p = D.cambiarSocio('B');
+    tomar('DeSocio').resolver(deSocio('B'));
+    await p;
+    D.cargar(delDocumento);
+
+    const guardado = D.prepararGuardado();
+    tomar('Catalogos').rechazar({ status: 502 });
+    const r = await guardado;
+    assert.equal(r.direcciones.Envio.Calle, 'doc envio');
+    assert.equal(r.direcciones.Facturacion.Calle, 'doc fac');
+    assert.equal(r.socioReemplazado, false);
+    assert.equal(avisos.at(-1), DIALOGO_NUEVO);
+});
+
+test('nuevo: con las dos secciones vacias no se vacia el texto heredado', async () => {
+    await abrirNuevo('A', null, ['DeSocio']);
+    assert.deepEqual(await guardarFallando(),
+        { continuar: true, direcciones: { Envio: null, Facturacion: null }, socioReemplazado: false });
+});
+
+test('nuevo: tras cambiar de socio con fallo se vacia el texto del anterior', async () => {
+    const $c = await abrirNuevo('A', null, []);
+    await fallarCambio($c, 'B');
+    const r = await guardarFallando();
+    assert.equal(r.socioReemplazado, true);
+    assert.equal(avisos.at(-1), DIALOGO_NUEVO);
+});
+
+test('nuevo: si cancela la confirmacion no se guarda', async () => {
+    await abrirNuevo('A', guardadas, ['DeSocio']);
+    confirmar = false;
+    assert.equal((await guardarFallando()).continuar, false);
 });
 
 test('compra: tras cerrar el formulario no pide, ni pinta, ni avisa', async () => {

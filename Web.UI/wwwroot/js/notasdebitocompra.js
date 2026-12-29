@@ -375,6 +375,7 @@ $(function () {
 
     // Invalida la respuesta de «Cargar» si mientras tanto cambió el formulario o la selección.
     let cargaBase = 0;
+    let textoDeBase = null; // el texto que la factura base puso en «Direccion»
 
     function hayFacturaBase() {
         return !!$('#baseEntry').val();
@@ -383,6 +384,12 @@ $(function () {
     function quitarFacturaBase() {
         cargaBase++;
         $('#baseEntry').val('');
+        // El texto que trajo la factura base se va con ella.
+        if (textoDeBase !== null) {
+            if ($('#Direccion').val() === textoDeBase) $('#Direccion').val('');
+            textoDeBase = null;
+            App.direccionesDocumento.ocultarTextoRegistrado();
+        }
         $('#textoFacturaBase').text('Sin factura de compra base: puedes crear la nota libremente.');
         $('#btnQuitarFacturaBase').addClass('d-none');
         $('#selectFacturaBase').val('');
@@ -458,10 +465,11 @@ $(function () {
 
         const monedaExiste = $('#MonedaDoc option').filter((_, o) => o.value === factura.monedaDoc).length > 0;
         if (factura.monedaDoc && monedaExiste) $('#MonedaDoc').val(factura.monedaDoc);
-        $('#Direccion').val(factura.direccion ?? '');
+        textoDeBase = factura.direccion ?? '';
+        $('#Direccion').val(textoDeBase);
         // Primero el socio: así un aviso posterior con el mismo código no cuenta como cambio y no pisa las de la factura.
         App.direccionesDocumento.cambiarSocio(factura.codigoSn ?? $('#CodigoSn').val());
-        App.direccionesDocumento.cargar(factura.direcciones);
+        App.direccionesDocumento.cargar(factura.direcciones, factura.direccion);
         if (factura.nit && !$('#Nit').prop('readonly')) $('#Nit').val(factura.nit);   // la nota lleva el NIT de la factura que acredita o debita
 
         // Por artículos: las líneas conservan artículo y almacén de la factura. Por concepto: solo el texto y los importes.

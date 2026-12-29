@@ -323,7 +323,7 @@
     </div>
 
     <div class="tab-pane" id="pestanaDirecciones" role="tabpanel">
-        @await Html.PartialAsync("_DireccionesDocumento", new DireccionesDocumentoVm(Model.Direcciones, Model.Direccion, direccionesSoloLectura, Model.CodigoSn))
+        @await Html.PartialAsync("_DireccionesDocumento", new DireccionesDocumentoVm(Model.Direcciones, Model.Direccion, direccionesSoloLectura, Model.CodigoSn, Nuevo: !esEdicion))
     </div>
     </div>
 

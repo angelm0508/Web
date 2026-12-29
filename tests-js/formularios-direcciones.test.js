@@ -80,7 +80,8 @@ function cargar(archivo) {
         direccionesDocumento: {
             iniciar: () => llamadas.push(['iniciar']),
             cambiarSocio: codigo => { llamadas.push(['cambiarSocio', codigo]); return Promise.resolve(false); },
-            cargar: d => llamadas.push(['cargar', d]),
+            cargar: (d, texto) => llamadas.push(['cargar', d, texto]),
+            ocultarTextoRegistrado: () => llamadas.push(['ocultarTexto']),
             prepararGuardado: async () => { llamadas.push(['preparar']); return mundo.preparado; }
         },
         autocompletar: o => { buscadores[o.endpoint] = o; return { establecer() {} }; },
@@ -226,6 +227,19 @@ for (const f of FORMULARIOS.filter(x => x.nombre === 'Pedidos' || x.nombre === '
     });
 }
 
+// En un documento nuevo, si algo no cargó, se guarda lo que se ve (data-nuevo).
+for (const nombre of ['Cotizaciones', ...FORMULARIOS.map(f => f.nombre).filter(n => !n.includes('Compra'))]) {
+    test(`${nombre}: la vista marca el documento nuevo`, () => {
+        const vista = fs.readFileSync(path.join(__dirname, '..', 'Web.UI', 'Views', nombre, '_Form.cshtml'), 'utf8');
+        assert.match(vista, /new DireccionesDocumentoVm\([^)]*Nuevo: !esEdicion\)/);
+    });
+}
+
+test('la línea de la dirección registrada existe siempre en la sección', () => {
+    const parcial = fs.readFileSync(path.join(__dirname, '..', 'Web.UI', 'Views', 'Shared', '_DireccionesDocumento.cshtml'), 'utf8');
+    assert.equal(/@if[^\n]*\s*\{\s*<p[^>]*data-direccion-registrada/.test(parcial), false);
+});
+
 // El parcial decide el modo compra: sin estos dos datos «Envío» se llenaría con las direcciones del proveedor.
 for (const f of FORMULARIOS.filter(x => x.nombre.includes('Compra'))) {
     test(`${f.nombre}: la vista pide la sección en modo compra y solo precarga la recepción al crear`, () => {
@@ -239,8 +253,23 @@ for (const f of FORMULARIOS.filter(x => x.nota)) {
     test(`${f.nombre}: la factura base aporta sus direcciones después de fijar el socio y deja su texto`, async () => {
         const m = await abrirAlta(f);
         const orden = m.llamadas.filter(l => l[0] === 'cambiarSocio' || l[0] === 'cargar');
-        assert.deepEqual(orden, [['cambiarSocio', 'C1'], ['cargar', factura.direcciones]]);
+        assert.deepEqual(orden, [['cambiarSocio', 'C1'], ['cargar', factura.direcciones, factura.direccion]]);
         assert.equal(m.elemento('#Direccion').valor, 'texto de la factura');
+    });
+
+    test(`${f.nombre}: al quitar la factura base se quita el texto que vino de ella`, async () => {
+        const m = await abrirAlta(f);
+        m.llamadas.length = 0;
+        await m.disparar('click #btnQuitarFacturaBase');
+        assert.equal(m.elemento('#Direccion').valor, '');
+        assert.equal(m.llamadas.filter(l => l[0] === 'ocultarTexto').length, 1);
+    });
+
+    test(`${f.nombre}: al quitar la factura base no se borra un texto que no vino de ella`, async () => {
+        const m = await abrirAlta(f);
+        m.elemento('#Direccion').valor = 'otro';
+        await m.disparar('click #btnQuitarFacturaBase');
+        assert.equal(m.elemento('#Direccion').valor, 'otro');
     });
 
     const descartes = {

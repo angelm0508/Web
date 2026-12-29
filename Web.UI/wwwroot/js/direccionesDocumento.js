@@ -9,8 +9,9 @@
 // Regla de seguridad: enviar las dos direcciones vacías BORRA las guardadas. Por eso leer() devuelve null (no enviar
 // «Direcciones») mientras la sección no haya cargado completa, si falló una petición o si es de solo lectura.
 // prepararGuardado() evita que esa omisión sea silenciosa: hace esperar, reintenta o pide confirmación.
-// Excepción: si se cambió de socio, las pestañas se vacían al instante y, si el usuario confirma tras el fallo, se envía
-// lo que hay en pantalla: nunca se guarda el documento con las direcciones del socio anterior.
+// Excepciones, en las que al confirmar tras el fallo se envía lo que hay en pantalla:
+// - documento nuevo (data-nuevo): no hay nada guardado que borrar y omitirlas perdería lo que se ve;
+// - se cambió de socio (las pestañas se vacían al instante): nunca se guarda con las direcciones del socio anterior.
 (function () {
     const CAMPOS = ['codigo', 'calle', 'bloque', 'codigoPostal', 'pais', 'departamento', 'municipio'];
     const TIPOS = ['ENV', 'FAC'];
@@ -77,6 +78,8 @@
     const CONFIRMAR = 'Las direcciones no se cargaron y no se guardarán. ¿Guardar de todos modos?';
     const CONFIRMAR_OTRO_SOCIO = 'Las direcciones no se cargaron por completo. Se quitarán las del socio anterior y lo ' +
         'que no se pudo cargar no se guardará. ¿Guardar de todos modos?';
+    const CONFIRMAR_NUEVO = 'Las direcciones no se cargaron por completo. Se guardará lo que se ve en la pestaña ' +
+        '«Direcciones». ¿Guardar de todos modos?';
     let actual = null; // estado del formulario abierto
 
     const $panel = (estado, tipo) => estado.$contenedor.find(`[data-tipo="${tipo}"]`);
@@ -153,6 +156,10 @@
 
     const ocultarRegistrada = estado => estado.$contenedor.find('[data-direccion-registrada]').addClass('d-none');
 
+    function mostrarRegistrada(estado, texto) {
+        estado.$contenedor.find('[data-direccion-registrada]').text(`Dirección registrada: ${texto}`).removeClass('d-none');
+    }
+
     /** Las pestañas pasan a ser las del socio elegido; `direcciones` vacío las deja en blanco. */
     function reemplazar(estado, tipos) {
         tipos.forEach(tipo => pintar(estado, tipo, primeraDe(estado.direcciones, tipo)));
@@ -213,6 +220,7 @@
     /** «Envío» deja de seguir a la sucursal; una respuesta de recepción pendiente ya no se aplica. */
     function dejarRecepcion(estado) {
         estado.sigueRecepcion = false;
+        estado.recepcionReemplazada = false;
         estado.recepcionPendiente = false;
         estado.peticionRecepcion++;
     }
@@ -309,8 +317,10 @@
                 soloLectura: String($contenedor.data('solo-lectura')) === 'true',
                 socio: String($contenedor.attr('data-socio') || ''),
                 compra: $contenedor.attr('data-compra') === 'true',
+                nuevo: $contenedor.attr('data-nuevo') === 'true',
                 porDocumento: false, // las direcciones en pantalla las puso cargar()
                 sigueRecepcion: false,
+                recepcionReemplazada: false, // «Envío» seguía a la sucursal hasta que la factura base trajo el suyo
                 recepcionPendiente: false,
                 peticionRecepcion: 0,
                 sucursal: null, // la de la última recepción pedida
@@ -338,8 +348,8 @@
             cargarCatalogos(estado);
             if (estado.socio && !estado.soloLectura) solicitar(estado, estado.socio, false, false);
 
-            estado.sigueRecepcion = estado.compra && !estado.soloLectura &&
-                $contenedor.attr('data-nuevo') === 'true' && aDireccion(valores(estado, 'ENV')) === null;
+            estado.sigueRecepcion = estado.compra && !estado.soloLectura && estado.nuevo &&
+                aDireccion(valores(estado, 'ENV')) === null;
             if (!estado.sigueRecepcion) return;
             $(document).on(CAMBIO_SUCURSAL, (e, datos) => pedirRecepcion(estado, String((datos && datos.codigo) || '')));
             pedirRecepcion(estado, App.sucursalDocumento.actual());
@@ -347,18 +357,38 @@
 
         /**
          * Pinta las direcciones que aporta otro documento (`null` = las dos vacías) y las da por elegidas: ni el socio
-         * pendiente ni la recepción las pisan. El texto de dirección del formulario sigue valiendo. Elegir después otro
-         * socio vuelve a reemplazarlas.
+         * pendiente ni la recepción las pisan. En compras, si no trae «Envío», se queda la recepción propia (o lo que el
+         * usuario haya escrito) y sigue a la sucursal. El texto de dirección del formulario sigue valiendo; `texto` (el
+         * del otro documento) se muestra cuando no trae «Facturación». Elegir después otro socio vuelve a reemplazarlas.
          */
-        cargar: function (direcciones) {
+        cargar: function (direcciones, texto) {
             const estado = actual;
             if (!estado) return;
             estado.porDocumento = true;
             estado.socioReemplazado = false;
-            dejarRecepcion(estado);
-            pintar(estado, 'ENV', direcciones && direcciones.envio);
-            pintar(estado, 'FAC', direcciones && direcciones.facturacion);
-            ocultarRegistrada(estado);
+            const envio = direcciones && direcciones.envio;
+            const facturacion = direcciones && direcciones.facturacion;
+            if (!estado.compra || aDireccion(envio) !== null) {
+                const seguia = estado.sigueRecepcion || estado.recepcionReemplazada;
+                dejarRecepcion(estado);
+                estado.recepcionReemplazada = seguia;
+                pintar(estado, 'ENV', envio);
+            } else if (estado.recepcionReemplazada) {
+                // El «Envío» en pantalla era de otra factura base: se vuelve a la recepción propia.
+                estado.recepcionReemplazada = false;
+                estado.sigueRecepcion = true;
+                estado.sucursal = null;
+                pintar(estado, 'ENV', null);
+                pedirRecepcion(estado, App.sucursalDocumento.actual());
+            }
+            pintar(estado, 'FAC', facturacion);
+            if (aDireccion(facturacion) === null && String(texto ?? '').trim() !== '') mostrarRegistrada(estado, texto);
+            else ocultarRegistrada(estado);
+        },
+
+        /** Para cuando el formulario descarta el texto del que venía la línea «Dirección registrada». */
+        ocultarTextoRegistrado: function () {
+            if (actual) ocultarRegistrada(actual);
         },
 
         /**
@@ -405,8 +435,8 @@
         /**
          * Para el botón Guardar. Resuelve { continuar, direcciones, socioReemplazado }:
          * - continuar false: no guardar (aún cargando, o el usuario canceló, o cerró el formulario);
-         * - direcciones: lo que se envía, o null para no enviarlas (solo lectura, o fallo confirmado sin cambio de
-         *   socio; con cambio de socio se envía lo que hay en pantalla);
+         * - direcciones: lo que se envía, o null para no enviarlas (solo lectura, o fallo confirmado al editar sin
+         *   cambio de socio; en un documento nuevo o con cambio de socio se envía lo que hay en pantalla);
          * - socioReemplazado: las direcciones que se envían sustituyen a las de otro socio, así que el texto de
          *   dirección que tenga el formulario ya no vale.
          */
@@ -421,10 +451,11 @@
                 if (!vigente(estado)) return respuesta(false, null);
                 motivo = this.motivo();
                 if (motivo === 'fallo') {
-                    const { quitaAnterior } = estado;
-                    const confirmado = await confirmarSinDirecciones(quitaAnterior ? CONFIRMAR_OTRO_SOCIO : CONFIRMAR);
+                    const { nuevo, quitaAnterior } = estado;
+                    const confirmado = await confirmarSinDirecciones(
+                        nuevo ? CONFIRMAR_NUEVO : quitaAnterior ? CONFIRMAR_OTRO_SOCIO : CONFIRMAR);
                     if (!confirmado || !vigente(estado)) return respuesta(false, null);
-                    return respuesta(true, quitaAnterior ? enPantalla(estado) : null);
+                    return respuesta(true, nuevo || quitaAnterior ? enPantalla(estado) : null);
                 }
             }
             if (motivo === 'pendiente') {
