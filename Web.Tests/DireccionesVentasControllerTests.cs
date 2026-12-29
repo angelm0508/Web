@@ -5,6 +5,7 @@ using System.Text.Json;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
 using Web.ApiClient.Clientes;
+using Web.ApiClient.Dtos.Cotizacion;
 using Web.ApiClient.Dtos.DireccionDocumento;
 using Web.ApiClient.Dtos.Entrega;
 using Web.ApiClient.Dtos.Factura;
@@ -91,6 +92,34 @@ public class DireccionesVentasControllerTests
         TieneDirecciones(Modelo<PedidoCrearDTO>(await Controlador<PedidosController>(new Api()).FormularioCrear(3, 9)).Direcciones);
         TieneDirecciones(Modelo<EntregaCrearDTO>(await Controlador<EntregasController>(new Api()).FormularioCrear(4, 9)).Direcciones);
         TieneDirecciones(Modelo<FacturaCrearDTO>(await Controlador<FacturasController>(new Api()).FormularioCrear(4, 9)).Direcciones);
+    }
+
+    private static DireccionesDocumentoDTO Escritas() => new()
+    {
+        Envio = new DireccionDocumentoDTO { Calle = "calle envio" },
+        Facturacion = new DireccionDocumentoDTO { Calle = "calle fac" }
+    };
+
+    /// <summary>Al crear con ese controlador, la API recibe las direcciones del formulario.</summary>
+    private static async Task CreaConDirecciones<T>(Func<T, Task<IActionResult>> crear) where T : Controller
+    {
+        var api = new Api();
+        await crear(Controlador<T>(api));
+
+        using var json = JsonDocument.Parse(api.Peticiones.Single(p => p.Metodo == HttpMethod.Post).Cuerpo);
+        var enviado = json.RootElement.EnumerateObject().Single(p => p.Name.Equals("direcciones", StringComparison.OrdinalIgnoreCase)).Value;
+        TieneDirecciones(enviado.Deserialize<DireccionesDocumentoDTO>(new JsonSerializerOptions(JsonSerializerDefaults.Web)));
+    }
+
+    [Fact]
+    public async Task AlCrearUnDocumento_LasDireccionesViajanALaApi()
+    {
+        await CreaConDirecciones<CotizacionesController>(c => c.Crear(new CotizacionCrearDTO { Direcciones = Escritas() }));
+        await CreaConDirecciones<PedidosController>(c => c.Crear(new PedidoCrearDTO { Direcciones = Escritas() }));
+        await CreaConDirecciones<EntregasController>(c => c.Crear(new EntregaCrearDTO { Direcciones = Escritas() }));
+        await CreaConDirecciones<FacturasController>(c => c.Crear(new FacturaCrearDTO { Direcciones = Escritas() }));
+        await CreaConDirecciones<NotasCreditoController>(c => c.Crear(new NotaCreditoCrearDTO { Direcciones = Escritas() }));
+        await CreaConDirecciones<NotasDebitoController>(c => c.Crear(new NotaDebitoCrearDTO { Direcciones = Escritas() }));
     }
 
     [Fact]

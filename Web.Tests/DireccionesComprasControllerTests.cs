@@ -92,6 +92,33 @@ public class DireccionesComprasControllerTests
         TieneDirecciones(Modelo<FacturaCompraCrearDTO>(await Controlador<FacturasCompraController>(new Api()).FormularioCrear(11, 9)).Direcciones);
     }
 
+    private static DireccionesDocumentoDTO Escritas() => new()
+    {
+        Envio = new DireccionDocumentoDTO { Calle = "calle envio" },
+        Facturacion = new DireccionDocumentoDTO { Calle = "calle fac" }
+    };
+
+    /// <summary>Al crear con ese controlador, la API recibe las direcciones del formulario.</summary>
+    private static async Task CreaConDirecciones<T>(Func<T, Task<IActionResult>> crear) where T : Controller
+    {
+        var api = new Api();
+        await crear(Controlador<T>(api));
+
+        using var json = JsonDocument.Parse(api.Peticiones.Single(p => p.Metodo == HttpMethod.Post).Cuerpo);
+        var enviado = json.RootElement.EnumerateObject().Single(p => p.Name.Equals("direcciones", StringComparison.OrdinalIgnoreCase)).Value;
+        TieneDirecciones(enviado.Deserialize<DireccionesDocumentoDTO>(new JsonSerializerOptions(JsonSerializerDefaults.Web)));
+    }
+
+    [Fact]
+    public async Task AlCrearUnDocumento_LasDireccionesViajanALaApi()
+    {
+        await CreaConDirecciones<PedidosCompraController>(c => c.Crear(new PedidoCompraCrearDTO { Direcciones = Escritas() }));
+        await CreaConDirecciones<EntregasCompraController>(c => c.Crear(new EntregaCompraCrearDTO { Direcciones = Escritas() }));
+        await CreaConDirecciones<FacturasCompraController>(c => c.Crear(new FacturaCompraCrearDTO { Direcciones = Escritas() }));
+        await CreaConDirecciones<NotasCreditoCompraController>(c => c.Crear(new NotaCreditoCompraCrearDTO { Direcciones = Escritas() }));
+        await CreaConDirecciones<NotasDebitoCompraController>(c => c.Crear(new NotaDebitoCompraCrearDTO { Direcciones = Escritas() }));
+    }
+
     [Fact]
     public async Task AlActualizarUnPedidoDeCompra_LasDireccionesViajanALaApi()
     {
