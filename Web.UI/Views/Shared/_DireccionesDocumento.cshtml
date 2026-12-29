@@ -3,13 +3,13 @@
 @* Direcciones de envío y facturación de un documento. La maneja wwwroot/js/direccionesDocumento.js
    (App.direccionesDocumento). Los campos no llevan "name": no viajan con App.recolectarFormulario. *@
 @{
-    var sinDatos = Model.Datos?.Envio is null && Model.Datos?.Facturacion is null;
+    var sinFacturacion = Model.Datos?.Facturacion is null;
     var json = JsonSerializer.Serialize(Model.Datos, new JsonSerializerOptions(JsonSerializerDefaults.Web)).Replace("</", "<\\/");
     var pestanas = new[] { (Tipo: "ENV", Titulo: "Envío"), (Tipo: "FAC", Titulo: "Facturación") };
 }
 <div id="direccionesDocumento" class="border rounded p-3" data-solo-lectura="@(Model.SoloLectura ? "true" : "false")" data-socio="@Model.CodigoSn">
     <h6 class="mb-3">Direcciones</h6>
-    @if (sinDatos && !string.IsNullOrWhiteSpace(Model.Texto))
+    @if (sinFacturacion && !string.IsNullOrWhiteSpace(Model.Texto))
     {
         <p class="small text-muted" data-direccion-registrada>Dirección registrada: @Model.Texto</p>
     }

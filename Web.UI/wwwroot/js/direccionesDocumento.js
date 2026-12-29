@@ -5,6 +5,8 @@
 // Regla de seguridad: enviar las dos direcciones vacías BORRA las guardadas. Por eso leer() devuelve null (no enviar
 // «Direcciones») mientras la sección no haya cargado completa, si falló una petición o si es de solo lectura.
 // prepararGuardado() evita que esa omisión sea silenciosa: hace esperar, reintenta o pide confirmación.
+// Excepción: si se cambió de socio, las pestañas se vacían al instante y, si el usuario confirma tras el fallo, se envía
+// lo que hay en pantalla: nunca se guarda el documento con las direcciones del socio anterior.
 (function () {
     const CAMPOS = ['codigo', 'calle', 'bloque', 'codigoPostal', 'pais', 'departamento', 'municipio'];
     const TIPOS = ['ENV', 'FAC'];
@@ -65,6 +67,8 @@
     const ERROR_CARGA = 'No se pudieron cargar las direcciones.';
     const ESPERA = 'Las direcciones todavía se están cargando. Espera un momento y vuelve a guardar.';
     const CONFIRMAR = 'Las direcciones no se cargaron y no se guardarán. ¿Guardar de todos modos?';
+    const CONFIRMAR_OTRO_SOCIO = 'Las direcciones no se cargaron por completo. Se quitarán las del socio anterior y lo ' +
+        'que no se pudo cargar no se guardará. ¿Guardar de todos modos?';
     let actual = null; // estado del formulario abierto
 
     const $panel = (estado, tipo) => estado.$contenedor.find(`[data-tipo="${tipo}"]`);
@@ -75,6 +79,9 @@
         CAMPOS.forEach(c => { salida[c] = $campo(estado, tipo, c).val() || ''; });
         return salida;
     }
+
+    const enPantalla = estado =>
+        ({ Envio: aDireccion(valores(estado, 'ENV')), Facturacion: aDireccion(valores(estado, 'FAC')) });
 
     function llenarSelect($select, opciones, valor) {
         $select.empty().append($('<option>').val('').text('-- Seleccione --'));
@@ -103,8 +110,8 @@
         llenarUbicacion(estado, tipo, v.pais, v.departamento, v.municipio);
     }
 
-    /** El formulario sigue abierto y es el último que se inició. */
-    const vigente = estado => estado === actual && document.contains(estado.$contenedor[0]);
+    /** El formulario sigue abierto (su modal no se ha cerrado) y es el último que se inició. */
+    const vigente = estado => estado === actual && !estado.cerrado && document.contains(estado.$contenedor[0]);
 
     function avisarError(estado) {
         if (vigente(estado)) App.mostrarError(ERROR_CARGA);
@@ -145,8 +152,8 @@
     /**
      * Pide las direcciones del socio según estado.solicitud. Las respuestas tardías (otro socio u otro formulario) se
      * descartan. Resuelve true solo si reemplazó las pestañas. Al reintentar no se pisa una pestaña ya editada.
-     * Con 403 (sin permiso para ver socios) no hay lista ni precarga y no se avisa; si había un socio anterior, sus
-     * datos se quitan.
+     * Con 403 (sin permiso para ver socios) no hay lista ni precarga y no se avisa (los datos de un socio anterior ya
+     * se quitaron al cambiarlo).
      */
     function pedirDirecciones(estado, reintento) {
         const { codigo, cambio, habiaSocio } = estado.solicitud;
@@ -161,10 +168,8 @@
                 estado.socioPendiente = false;
                 estado.direcciones = [];
                 if (xhr && xhr.status === 403) {
-                    const quitar = cambio && habiaSocio;
-                    if (quitar) reemplazar(estado, tiposAReemplazar());
                     soloListas(estado, TIPOS);
-                    return resolver(quitar);
+                    return resolver(cambio && habiaSocio);
                 }
                 estado.socioFallo = true;
                 if (cambio) soloListas(estado, TIPOS); // la lista del socio anterior ya no vale
@@ -199,11 +204,11 @@
 
     const avisarEspera = () => Swal.fire({ icon: 'info', title: 'Un momento', text: ESPERA });
 
-    async function confirmarSinDirecciones() {
+    async function confirmarSinDirecciones(texto) {
         const resultado = await Swal.fire({
             icon: 'warning',
             title: 'Direcciones sin cargar',
-            text: CONFIRMAR,
+            text: texto,
             showCancelButton: true,
             confirmButtonText: 'Guardar de todos modos',
             cancelButtonText: 'Cancelar'
@@ -261,9 +266,14 @@
                 editado: { ENV: false, FAC: false },
                 socioPendiente: false,
                 socioFallo: false,
-                socioReemplazado: false
+                socioReemplazado: false,
+                quitaAnterior: false, // se cambió un socio por otro: lo guardado del anterior ya no vale
+                cerrado: false
             };
             actual = estado;
+            // Al cerrar el modal el contenido sigue en la página: se marca para no guardar ni avisar después.
+            $contenedor.closest('.modal').off('hide.bs.modal.direcciones')
+                .on('hide.bs.modal.direcciones', e => { if (!e || e.target === e.currentTarget) estado.cerrado = true; });
 
             // Lo guardado se pinta de inmediato; las peticiones que llegan después solo completan las listas.
             pintar(estado, 'ENV', guardadas.envio);
@@ -274,8 +284,8 @@
         },
 
         /**
-         * Reemplaza las dos direcciones con la primera de cada tipo del socio (o las vacía sin socio).
-         * Resuelve true si las reemplazó.
+         * Reemplaza las dos direcciones con la primera de cada tipo del socio (o las vacía sin socio). Si había un
+         * socio anterior, sus datos se quitan al instante, antes de pedir los del nuevo. Resuelve true si las reemplazó.
          */
         cambiarSocio: function (codigoSn) {
             const estado = actual;
@@ -287,12 +297,15 @@
             const habiaSocio = estado.socio !== '';
             estado.socio = codigo;
 
+            if (habiaSocio) {
+                estado.quitaAnterior = true;
+                estado.direcciones = [];
+                reemplazar(estado, TIPOS);
+            }
             if (!codigo) {
                 estado.peticion++;
                 estado.socioPendiente = false;
                 estado.socioFallo = false;
-                estado.direcciones = [];
-                reemplazar(estado, TIPOS);
                 return Promise.resolve(true);
             }
             return solicitar(estado, codigo, true, habiaSocio);
@@ -301,7 +314,7 @@
         /** { Envio, Facturacion } para guardar, o null si no se debe enviar (ver motivo()). */
         leer: function () {
             if (this.motivo() !== null) return null;
-            return { Envio: aDireccion(valores(actual, 'ENV')), Facturacion: aDireccion(valores(actual, 'FAC')) };
+            return enPantalla(actual);
         },
 
         /** Por qué leer() devuelve null: 'sin-seccion', 'solo-lectura', 'pendiente', 'fallo' o null. */
@@ -312,7 +325,8 @@
         /**
          * Para el botón Guardar. Resuelve { continuar, direcciones, socioReemplazado }:
          * - continuar false: no guardar (aún cargando, o el usuario canceló, o cerró el formulario);
-         * - direcciones: lo que se envía, o null para no enviarlas (solo lectura, o fallo confirmado por el usuario);
+         * - direcciones: lo que se envía, o null para no enviarlas (solo lectura, o fallo confirmado sin cambio de
+         *   socio; con cambio de socio se envía lo que hay en pantalla);
          * - socioReemplazado: las direcciones que se envían sustituyen a las de otro socio, así que el texto de
          *   dirección que tenga el formulario ya no vale.
          */
@@ -327,8 +341,10 @@
                 if (!vigente(estado)) return respuesta(false, null);
                 motivo = this.motivo();
                 if (motivo === 'fallo') {
-                    const confirmado = await confirmarSinDirecciones();
-                    return respuesta(confirmado && vigente(estado), null);
+                    const { quitaAnterior } = estado;
+                    const confirmado = await confirmarSinDirecciones(quitaAnterior ? CONFIRMAR_OTRO_SOCIO : CONFIRMAR);
+                    if (!confirmado || !vigente(estado)) return respuesta(false, null);
+                    return respuesta(true, quitaAnterior ? enPantalla(estado) : null);
                 }
             }
             if (motivo === 'pendiente') {

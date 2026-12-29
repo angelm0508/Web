@@ -39,8 +39,15 @@ function contenedor(guardadas, socio) {
     const eventos = [];
     const registrada = { valor: '' };
     const $c = envolver(el);
+    let alCerrar = [];
+    const modal = {
+        off() { alCerrar = []; return modal; },
+        on(nombre, fn) { if (nombre.startsWith('hide.bs.modal')) alCerrar.push(fn); return modal; }
+    };
     Object.assign($c, {
         paneles,
+        closest: () => modal,
+        cerrarModal: () => alCerrar.forEach(fn => fn()),
         registrada,
         find(selector) {
             const tipo = selector.match(/^\[data-tipo="(\w+)"\]$/);
@@ -163,17 +170,102 @@ test('el reintento no pisa la pestana que el usuario escribio', async () => {
     assert.equal(r.direcciones.Facturacion.Calle, 'B fac');
 });
 
-test('si sigue fallando pide confirmacion y no envia direcciones ni borra el texto', async () => {
+const DIALOGO_SIN_CAMBIO = 'Las direcciones no se cargaron y no se guardarán. ¿Guardar de todos modos?';
+const DIALOGO_OTRO_SOCIO = 'Las direcciones no se cargaron por completo. Se quitarán las del socio anterior y lo que no se ' +
+    'pudo cargar no se guardará. ¿Guardar de todos modos?';
+
+/** Guarda con la carga del socio fallando otra vez. */
+async function guardarFallando() {
+    const p = D.prepararGuardado();
+    tomar('DeSocio').rechazar({ status: 502 });
+    return p;
+}
+
+test('al cambiar de socio las pestanas se vacian antes de que responda', async () => {
+    const $c = await abrir();
+    D.cambiarSocio('B');
+    for (const tipo of ['ENV', 'FAC']) {
+        assert.equal($c.leerCampo(tipo, 'calle'), '');
+        assert.equal($c.leerCampo(tipo, 'codigo'), '');
+    }
+    assert.equal($c.registrada.clases, 'd-none');
+});
+
+test('en la primera eleccion lo escrito se conserva mientras carga y si falla', async () => {
+    const $c = await abrir('', null);
+    $c.escribir('ENV', 'calle', 'a mano');
+    const p = D.cambiarSocio('B');
+    assert.equal($c.leerCampo('ENV', 'calle'), 'a mano');
+    tomar('DeSocio').rechazar({ status: 502 });
+    await p;
+    assert.deepEqual(await guardarFallando(), { continuar: true, direcciones: null, socioReemplazado: false });
+    assert.equal(avisos.at(-1), DIALOGO_SIN_CAMBIO);
+});
+
+test('si tras cambiar de socio sigue fallando y confirma, se quitan las del anterior', async () => {
     const $c = await abrir();
     await fallarCambio($c, 'B');
-    for (const respuesta of [true, false]) {
-        confirmar = respuesta;
-        const p = D.prepararGuardado();
-        tomar('DeSocio').rechazar({ status: 502 });
-        assert.deepEqual(await p, { continuar: respuesta, direcciones: null, socioReemplazado: false });
-    }
-    assert.equal(avisos.at(-1), 'Las direcciones no se cargaron y no se guardarán. ¿Guardar de todos modos?');
+    assert.deepEqual(await guardarFallando(),
+        { continuar: true, direcciones: { Envio: null, Facturacion: null }, socioReemplazado: true });
+    assert.equal(avisos.at(-1), DIALOGO_OTRO_SOCIO);
 });
+
+test('al confirmar tras el fallo se envia lo escrito a mano', async () => {
+    const $c = await abrir();
+    await fallarCambio($c, 'B');
+    $c.escribir('ENV', 'calle', 'a mano');
+    const r = await guardarFallando();
+    assert.equal(r.direcciones.Envio.Calle, 'a mano');
+    assert.equal(r.direcciones.Facturacion, null);
+    assert.equal(r.socioReemplazado, true);
+});
+
+test('si cancela la confirmacion no se guarda', async () => {
+    const $c = await abrir();
+    await fallarCambio($c, 'B');
+    confirmar = false;
+    assert.deepEqual(await guardarFallando(), { continuar: false, direcciones: null, socioReemplazado: false });
+});
+
+test('si fallo la carga sin cambiar de socio no envia direcciones ni borra el texto', async () => {
+    peticiones = [];
+    avisos.length = 0;
+    confirmar = true;
+    D.iniciar(contenedor(guardadas, 'A'));
+    tomar('Catalogos').resolver(catalogos);
+    tomar('DeSocio').rechazar({ status: 502 });
+    await tick();
+    assert.deepEqual(await guardarFallando(), { continuar: true, direcciones: null, socioReemplazado: false });
+    assert.equal(avisos.at(-1), DIALOGO_SIN_CAMBIO);
+});
+
+test('editar tras el fallo y reintentar con exito no mezcla dos socios', async () => {
+    const $c = await abrir('A', { envio: { calle: 'A guardada' }, facturacion: { calle: 'A fiscal' } });
+    await fallarCambio($c, 'B');
+    $c.escribir('ENV', 'bloque', 'B1');
+    const p = D.prepararGuardado();
+    tomar('DeSocio').resolver(deSocio('B'));
+    const r = await p;
+    assert.equal(r.direcciones.Envio.Calle, null);
+    assert.equal(r.direcciones.Envio.Bloque, 'B1');
+    assert.equal(r.direcciones.Facturacion.Calle, 'B fac');
+});
+
+for (const exito of [true, false]) {
+    test(`cerrar el modal durante el reintento no guarda ni pregunta (reintento ${exito ? 'correcto' : 'fallido'})`, async () => {
+        const $c = await abrir();
+        await fallarCambio($c, 'B');
+        errores.length = 0;
+        const p = D.prepararGuardado();
+        $c.cerrarModal();
+        const peticion = tomar('DeSocio');
+        if (exito) peticion.resolver(deSocio('B'));
+        else peticion.rechazar({ status: 502 });
+        assert.equal((await p).continuar, false);
+        assert.equal(avisos.length, 0);
+        assert.equal(errores.length, 0);
+    });
+}
 
 test('elegir otra vez el mismo socio reintenta la carga fallida', async () => {
     const $c = await abrir();
