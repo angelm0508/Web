@@ -51,9 +51,7 @@ $(function () {
             obtenerEtiqueta: s => `${s.codigo ?? s.Codigo} - ${s.nombre ?? s.Nombre}`,
             onSeleccion: async s => {
                 $('#NombreSn').val(s ? (s.nombre ?? s.Nombre) : '');
-                // Sin await: el resto de la selección no espera. Al reemplazarlas, el texto del socio anterior ya no vale.
-                App.direccionesDocumento.cambiarSocio(s ? (s.codigo ?? s.Codigo) : '')
-                    .then(reemplazadas => { if (reemplazadas) $('#Direccion').val(''); });
+                App.direccionesDocumento.cambiarSocio(s ? (s.codigo ?? s.Codigo) : ''); // sin await: el resto no espera
                 // NIT del socio: sugerido al elegirlo; el usuario puede cambiarlo al crear (queda fijo al editar: el campo es de solo lectura).
                 if (!$('#Nit').prop('readonly')) $('#Nit').val(s ? (s.nit ?? s.Nit ?? '') : '');
                 const nueva = s ? (s.numLstPrecio ?? s.NumLstPrecio ?? null) : null;
@@ -160,10 +158,14 @@ $(function () {
         // manuales: el servidor lo calcula y avanza el consecutivo al registrar la cotización
         // (ver CotizacionDomain.InsertarAsync en la API), no antes. Para series Manual, el campo
         // #NumDoc está habilitado y su valor viaja normalmente en recolectarFormulario.
+        // Va antes de recolectar: puede reintentar la carga o preguntar al usuario.
+        const direcciones = await App.direccionesDocumento.prepararGuardado();
+        if (!direcciones.continuar) return;
+
         const datos = App.recolectarFormulario('#formCotizacion');
-        // null = no enviar: la sección no cargó completa y mandarla vacía borraría las direcciones guardadas.
-        const direcciones = App.direccionesDocumento.leer();
-        if (direcciones) datos.Direcciones = direcciones;
+        if (direcciones.direcciones) datos.Direcciones = direcciones.direcciones;
+        // Texto vacío (no null): con las dos direcciones vacías la API respetaría el texto del socio anterior.
+        if (direcciones.socioReemplazado) datos.Direccion = '';
         if (!esEdicion) {
             datos.Serie = $('#selectSerieCotizacion').val();
         }

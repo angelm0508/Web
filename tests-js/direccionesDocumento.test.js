@@ -35,11 +35,13 @@ test('la precarga toma la primera de cada tipo', () => {
     assert.equal(D.primeraDe([], 'ENV'), null);
 });
 
-test('no se envian direcciones si la seccion no cargo completa o es de solo lectura', () => {
-    const listo = { soloLectura: false, catalogos: {}, socioPendiente: false, socioFallo: false };
-    assert.equal(D.puedeLeer(listo), true);
-    assert.equal(D.puedeLeer(null), false);
-    for (const cambio of [{ soloLectura: true }, { catalogos: null }, { socioPendiente: true }, { socioFallo: true }]) {
-        assert.equal(D.puedeLeer({ ...listo, ...cambio }), false, JSON.stringify(cambio));
-    }
+test('dice por que no se pueden leer las direcciones', () => {
+    const listo = { soloLectura: false, catalogos: {}, catalogosPendiente: false, socioPendiente: false, socioFallo: false };
+    assert.equal(D.motivoSinLectura(listo), null);
+    assert.equal(D.motivoSinLectura(null), 'sin-seccion');
+    assert.equal(D.motivoSinLectura({ ...listo, soloLectura: true }), 'solo-lectura');
+    assert.equal(D.motivoSinLectura({ ...listo, socioPendiente: true }), 'pendiente');
+    assert.equal(D.motivoSinLectura({ ...listo, catalogos: null, catalogosPendiente: true }), 'pendiente');
+    assert.equal(D.motivoSinLectura({ ...listo, socioFallo: true }), 'fallo');
+    assert.equal(D.motivoSinLectura({ ...listo, catalogos: null }), 'fallo');
 });

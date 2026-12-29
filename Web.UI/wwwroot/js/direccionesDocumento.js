@@ -1,9 +1,10 @@
 // Sección «Direcciones» (envío y facturación) de los documentos; la dibuja Views/Shared/_DireccionesDocumento.cshtml.
 // No depende de ningún documento en particular: el formulario llama a iniciar al abrirse, a cambiarSocio al elegir
-// socio y a leer al guardar.
+// socio y a prepararGuardado al guardar.
 //
 // Regla de seguridad: enviar las dos direcciones vacías BORRA las guardadas. Por eso leer() devuelve null (no enviar
 // «Direcciones») mientras la sección no haya cargado completa, si falló una petición o si es de solo lectura.
+// prepararGuardado() evita que esa omisión sea silenciosa: hace esperar, reintenta o pide confirmación.
 (function () {
     const CAMPOS = ['codigo', 'calle', 'bloque', 'codigoPostal', 'pais', 'departamento', 'municipio'];
     const TIPOS = ['ENV', 'FAC'];
@@ -45,11 +46,16 @@
         return direcciones.find(d => d.tipo === tipo) || null;
     }
 
-    function puedeLeer(estado) {
-        return !!estado && !estado.soloLectura && estado.catalogos !== null && !estado.socioPendiente && !estado.socioFallo;
+    /** Por qué no se pueden leer las direcciones, o null si se pueden. */
+    function motivoSinLectura(estado) {
+        if (!estado) return 'sin-seccion';
+        if (estado.soloLectura) return 'solo-lectura';
+        if (estado.socioPendiente || estado.catalogosPendiente) return 'pendiente';
+        if (estado.socioFallo || estado.catalogos === null) return 'fallo';
+        return null;
     }
 
-    const Puro = { normalizar, aDireccion, departamentosDe, municipiosDe, conActual, primeraDe, puedeLeer };
+    const Puro = { normalizar, aDireccion, departamentosDe, municipiosDe, conActual, primeraDe, motivoSinLectura };
     if (typeof module !== 'undefined' && module.exports) module.exports = Puro;
     if (typeof jQuery === 'undefined' || typeof App === 'undefined') return;
 
@@ -57,6 +63,8 @@
 
     const $ = jQuery;
     const ERROR_CARGA = 'No se pudieron cargar las direcciones.';
+    const ESPERA = 'Las direcciones todavía se están cargando. Espera un momento y vuelve a guardar.';
+    const CONFIRMAR = 'Las direcciones no se cargaron y no se guardarán. ¿Guardar de todos modos?';
     let actual = null; // estado del formulario abierto
 
     const $panel = (estado, tipo) => estado.$contenedor.find(`[data-tipo="${tipo}"]`);
@@ -95,62 +103,121 @@
         llenarUbicacion(estado, tipo, v.pais, v.departamento, v.municipio);
     }
 
+    /** El formulario sigue abierto y es el último que se inició. */
+    const vigente = estado => estado === actual && document.contains(estado.$contenedor[0]);
+
     function avisarError(estado) {
-        if (document.contains(estado.$contenedor[0])) App.mostrarError(ERROR_CARGA);
+        if (vigente(estado)) App.mostrarError(ERROR_CARGA);
     }
 
     function cargarCatalogos(estado) {
-        const fallo = () => avisarError(estado);
-        $.get('/DireccionesDocumento/Catalogos').then(r => {
-            if (!r || !Array.isArray(r.paises) || !Array.isArray(r.departamentos) || !Array.isArray(r.municipios)) return fallo();
-            estado.catalogos = r;
-            // Se rellenan las listas conservando lo que haya en pantalla (guardado, precargado o elegido).
-            TIPOS.forEach(tipo => {
-                const v = valores(estado, tipo);
-                llenarUbicacion(estado, tipo, v.pais, v.departamento, v.municipio);
-            });
-        }, fallo);
-    }
-
-    /**
-     * Pide las direcciones del socio. Las respuestas tardías se descartan. Resuelve true solo si llegó la respuesta
-     * vigente (y ya se aplicó). Con 403 (sin permiso para ver socios) no hay lista ni precarga y no se avisa.
-     */
-    function pedirDirecciones(estado, codigoSn, reemplazar) {
-        const id = ++estado.peticion;
-        estado.socioPendiente = true;
-        estado.socioFallo = false;
+        estado.catalogosPendiente = true;
         return new Promise(resolver => {
-            const fallo = xhr => {
-                if (id !== estado.peticion) return resolver(false);
-                estado.socioPendiente = false;
-                if (xhr && xhr.status === 403) {
-                    estado.direcciones = [];
-                    TIPOS.forEach(tipo => llenarListaSocio(estado, tipo, valores(estado, tipo).codigo));
-                } else {
-                    estado.socioFallo = true;
-                    if (reemplazar) estado.socio = null; // volver a elegirlo reintenta
-                    avisarError(estado);
-                }
+            const fallo = () => {
+                estado.catalogosPendiente = false;
+                avisarError(estado);
                 resolver(false);
             };
-            $.get('/DireccionesDocumento/DeSocio', { codigoSn }).then(r => {
-                if (id !== estado.peticion) return resolver(false); // ya eligió otro socio
-                if (!Array.isArray(r)) return fallo();
-                estado.socioPendiente = false;
-                estado.direcciones = r;
+            $.get('/DireccionesDocumento/Catalogos').then(r => {
+                if (!r || !Array.isArray(r.paises) || !Array.isArray(r.departamentos) || !Array.isArray(r.municipios)) return fallo();
+                estado.catalogos = r;
+                estado.catalogosPendiente = false;
+                // Se rellenan las listas conservando lo que haya en pantalla (guardado, precargado o elegido).
                 TIPOS.forEach(tipo => {
-                    if (reemplazar) pintar(estado, tipo, primeraDe(r, tipo));
-                    else llenarListaSocio(estado, tipo, valores(estado, tipo).codigo);
+                    const v = valores(estado, tipo);
+                    llenarUbicacion(estado, tipo, v.pais, v.departamento, v.municipio);
                 });
                 resolver(true);
             }, fallo);
         });
     }
 
+    /** Las pestañas pasan a ser las del socio elegido; `direcciones` vacío las deja en blanco. */
+    function reemplazar(estado, tipos) {
+        tipos.forEach(tipo => pintar(estado, tipo, primeraDe(estado.direcciones, tipo)));
+        estado.socioReemplazado = true;
+        estado.$contenedor.find('[data-direccion-registrada]').addClass('d-none');
+    }
+
+    const soloListas = (estado, tipos) =>
+        tipos.forEach(tipo => llenarListaSocio(estado, tipo, valores(estado, tipo).codigo));
+
+    /**
+     * Pide las direcciones del socio según estado.solicitud. Las respuestas tardías (otro socio u otro formulario) se
+     * descartan. Resuelve true solo si reemplazó las pestañas. Al reintentar no se pisa una pestaña ya editada.
+     * Con 403 (sin permiso para ver socios) no hay lista ni precarga y no se avisa; si había un socio anterior, sus
+     * datos se quitan.
+     */
+    function pedirDirecciones(estado, reintento) {
+        const { codigo, cambio, habiaSocio } = estado.solicitud;
+        const id = ++estado.peticion;
+        estado.socioPendiente = true;
+        estado.socioFallo = false;
+        const tiposAReemplazar = () => TIPOS.filter(tipo => !(reintento && estado.editado[tipo]));
+        return new Promise(resolver => {
+            const descartada = () => id !== estado.peticion || estado !== actual;
+            const fallo = xhr => {
+                if (descartada()) return resolver(false);
+                estado.socioPendiente = false;
+                estado.direcciones = [];
+                if (xhr && xhr.status === 403) {
+                    const quitar = cambio && habiaSocio;
+                    if (quitar) reemplazar(estado, tiposAReemplazar());
+                    soloListas(estado, TIPOS);
+                    return resolver(quitar);
+                }
+                estado.socioFallo = true;
+                if (cambio) soloListas(estado, TIPOS); // la lista del socio anterior ya no vale
+                avisarError(estado);
+                resolver(false);
+            };
+            $.get('/DireccionesDocumento/DeSocio', { codigoSn: codigo }).then(r => {
+                if (descartada()) return resolver(false);
+                if (!Array.isArray(r)) return fallo();
+                estado.socioPendiente = false;
+                estado.direcciones = r;
+                if (cambio) reemplazar(estado, tiposAReemplazar());
+                soloListas(estado, TIPOS);
+                resolver(cambio);
+            }, fallo);
+        });
+    }
+
+    function solicitar(estado, codigo, cambio, habiaSocio) {
+        estado.solicitud = { codigo, cambio, habiaSocio };
+        estado.editado = { ENV: false, FAC: false };
+        return pedirDirecciones(estado, false);
+    }
+
+    /** Repite las peticiones que fallaron. */
+    function reintentar(estado) {
+        const pendientes = [];
+        if (estado.catalogos === null) pendientes.push(cargarCatalogos(estado));
+        if (estado.socioFallo) pendientes.push(pedirDirecciones(estado, true));
+        return Promise.all(pendientes);
+    }
+
+    const avisarEspera = () => Swal.fire({ icon: 'info', title: 'Un momento', text: ESPERA });
+
+    async function confirmarSinDirecciones() {
+        const resultado = await Swal.fire({
+            icon: 'warning',
+            title: 'Direcciones sin cargar',
+            text: CONFIRMAR,
+            showCancelButton: true,
+            confirmButtonText: 'Guardar de todos modos',
+            cancelButtonText: 'Cancelar'
+        });
+        return resultado.isConfirmed;
+    }
+
     function enlazarEventos(estado) {
         const $c = estado.$contenedor;
         $c.off('.direcciones');
+
+        $c.on('input.direcciones change.direcciones', '[data-campo]', function () {
+            estado.editado[$(this).closest('[data-tipo]').data('tipo')] = true;
+        });
 
         $c.on('change.direcciones', '[data-campo="codigo"]', function () {
             const tipo = $(this).closest('[data-tipo]').data('tipo');
@@ -171,6 +238,7 @@
 
         $c.on('click.direcciones', '[data-accion="copiar-direccion"]', function () {
             pintar(estado, 'ENV', { ...valores(estado, 'FAC'), codigo: '' });
+            estado.editado.ENV = true;
         });
     }
 
@@ -187,9 +255,13 @@
                 socio: String($contenedor.attr('data-socio') || ''),
                 direcciones: [],
                 catalogos: null,
+                catalogosPendiente: false,
                 peticion: 0,
+                solicitud: null,
+                editado: { ENV: false, FAC: false },
                 socioPendiente: false,
-                socioFallo: false
+                socioFallo: false,
+                socioReemplazado: false
             };
             actual = estado;
 
@@ -198,40 +270,72 @@
             pintar(estado, 'FAC', guardadas.facturacion);
             enlazarEventos(estado);
             cargarCatalogos(estado);
-            if (estado.socio && !estado.soloLectura) pedirDirecciones(estado, estado.socio, false);
+            if (estado.socio && !estado.soloLectura) solicitar(estado, estado.socio, false, false);
         },
 
         /**
          * Reemplaza las dos direcciones con la primera de cada tipo del socio (o las vacía sin socio).
-         * Resuelve true si las reemplazó; el texto de dirección anterior deja entonces de valer.
+         * Resuelve true si las reemplazó.
          */
         cambiarSocio: function (codigoSn) {
             const estado = actual;
             const codigo = String(codigoSn ?? '');
-            // Sin cambio de socio no se toca nada (el buscador avisa también al salir de un campo vacío).
-            if (!estado || estado.soloLectura || codigo === estado.socio) return Promise.resolve(false);
+            if (!estado || estado.soloLectura) return Promise.resolve(false);
+            // Sin cambio de socio no se toca nada (el buscador avisa también al salir de un campo vacío), salvo que
+            // su carga hubiera fallado: elegirlo de nuevo la reintenta.
+            if (codigo === estado.socio) return estado.socioFallo ? pedirDirecciones(estado, true) : Promise.resolve(false);
+            const habiaSocio = estado.socio !== '';
             estado.socio = codigo;
 
-            const reemplazada = () => estado.$contenedor.find('[data-direccion-registrada]').addClass('d-none');
             if (!codigo) {
                 estado.peticion++;
                 estado.socioPendiente = false;
                 estado.socioFallo = false;
                 estado.direcciones = [];
-                TIPOS.forEach(tipo => pintar(estado, tipo, null));
-                reemplazada();
+                reemplazar(estado, TIPOS);
                 return Promise.resolve(true);
             }
-            return pedirDirecciones(estado, codigo, true).then(ok => {
-                if (ok) reemplazada();
-                return ok;
-            });
+            return solicitar(estado, codigo, true, habiaSocio);
         },
 
-        /** { Envio, Facturacion } para guardar, o null si no se debe enviar (ver la regla de seguridad de arriba). */
+        /** { Envio, Facturacion } para guardar, o null si no se debe enviar (ver motivo()). */
         leer: function () {
-            if (!puedeLeer(actual) || !document.contains(actual.$contenedor[0])) return null;
+            if (this.motivo() !== null) return null;
             return { Envio: aDireccion(valores(actual, 'ENV')), Facturacion: aDireccion(valores(actual, 'FAC')) };
+        },
+
+        /** Por qué leer() devuelve null: 'sin-seccion', 'solo-lectura', 'pendiente', 'fallo' o null. */
+        motivo: function () {
+            return motivoSinLectura(actual && document.contains(actual.$contenedor[0]) ? actual : null);
+        },
+
+        /**
+         * Para el botón Guardar. Resuelve { continuar, direcciones, socioReemplazado }:
+         * - continuar false: no guardar (aún cargando, o el usuario canceló, o cerró el formulario);
+         * - direcciones: lo que se envía, o null para no enviarlas (solo lectura, o fallo confirmado por el usuario);
+         * - socioReemplazado: las direcciones que se envían sustituyen a las de otro socio, así que el texto de
+         *   dirección que tenga el formulario ya no vale.
+         */
+        prepararGuardado: async function () {
+            const estado = actual;
+            const respuesta = (continuar, direcciones) =>
+                ({ continuar, direcciones, socioReemplazado: !!direcciones && estado.socioReemplazado });
+
+            let motivo = this.motivo();
+            if (motivo === 'fallo') {
+                await reintentar(estado);
+                if (!vigente(estado)) return respuesta(false, null);
+                motivo = this.motivo();
+                if (motivo === 'fallo') {
+                    const confirmado = await confirmarSinDirecciones();
+                    return respuesta(confirmado && vigente(estado), null);
+                }
+            }
+            if (motivo === 'pendiente') {
+                await avisarEspera();
+                return respuesta(false, null);
+            }
+            return respuesta(true, this.leer());
         }
     };
 })();
