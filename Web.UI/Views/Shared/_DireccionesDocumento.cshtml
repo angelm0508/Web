@@ -1,0 +1,71 @@
+@using System.Text.Json
+@model DireccionesDocumentoVm
+@* Direcciones de envío y facturación de un documento. La maneja wwwroot/js/direccionesDocumento.js
+   (App.direccionesDocumento). Los campos no llevan "name": no viajan con App.recolectarFormulario. *@
+@{
+    var sinDatos = Model.Datos?.Envio is null && Model.Datos?.Facturacion is null;
+    var json = JsonSerializer.Serialize(Model.Datos, new JsonSerializerOptions(JsonSerializerDefaults.Web)).Replace("</", "<\\/");
+    var pestanas = new[] { (Tipo: "ENV", Titulo: "Envío"), (Tipo: "FAC", Titulo: "Facturación") };
+}
+<div id="direccionesDocumento" class="border rounded p-3" data-solo-lectura="@(Model.SoloLectura ? "true" : "false")" data-socio="@Model.CodigoSn">
+    <h6 class="mb-3">Direcciones</h6>
+    @if (sinDatos && !string.IsNullOrWhiteSpace(Model.Texto))
+    {
+        <p class="small text-muted" data-direccion-registrada>Dirección registrada: @Model.Texto</p>
+    }
+    <script type="application/json">@Html.Raw(json)</script>
+
+    <ul class="nav nav-tabs" role="tablist">
+        @foreach (var p in pestanas)
+        {
+            <li class="nav-item" role="presentation">
+                <button type="button" class="nav-link @(p.Tipo == "ENV" ? "active" : "")" data-bs-toggle="tab" data-bs-target="#direcciones@(p.Tipo)" role="tab">@p.Titulo</button>
+            </li>
+        }
+    </ul>
+    <fieldset disabled="@Model.SoloLectura">
+        <div class="tab-content pt-3">
+            @foreach (var p in pestanas)
+            {
+                <div class="tab-pane @(p.Tipo == "ENV" ? "show active" : "")" id="direcciones@(p.Tipo)" data-tipo="@p.Tipo" role="tabpanel">
+                    <div class="row g-3">
+                        <div class="col-md-4">
+                            <label class="form-label" for="dir@(p.Tipo)Codigo">Dirección del socio</label>
+                            <select class="form-select" id="dir@(p.Tipo)Codigo" data-campo="codigo"></select>
+                        </div>
+                        <div class="col-md-8">
+                            <label class="form-label" for="dir@(p.Tipo)Calle">Calle</label>
+                            <input type="text" class="form-control" id="dir@(p.Tipo)Calle" data-campo="calle" maxlength="100" autocomplete="off" />
+                        </div>
+                        <div class="col-md-8">
+                            <label class="form-label" for="dir@(p.Tipo)Bloque">Bloque</label>
+                            <input type="text" class="form-control" id="dir@(p.Tipo)Bloque" data-campo="bloque" maxlength="100" autocomplete="off" />
+                        </div>
+                        <div class="col-md-4">
+                            <label class="form-label" for="dir@(p.Tipo)CodigoPostal">Código postal</label>
+                            <input type="text" class="form-control" id="dir@(p.Tipo)CodigoPostal" data-campo="codigoPostal" maxlength="20" autocomplete="off" />
+                        </div>
+                        <div class="col-md-4">
+                            <label class="form-label" for="dir@(p.Tipo)Pais">País</label>
+                            <select class="form-select" id="dir@(p.Tipo)Pais" data-campo="pais"></select>
+                        </div>
+                        <div class="col-md-4">
+                            <label class="form-label" for="dir@(p.Tipo)Departamento">Departamento</label>
+                            <select class="form-select" id="dir@(p.Tipo)Departamento" data-campo="departamento"></select>
+                        </div>
+                        <div class="col-md-4">
+                            <label class="form-label" for="dir@(p.Tipo)Municipio">Municipio</label>
+                            <select class="form-select" id="dir@(p.Tipo)Municipio" data-campo="municipio"></select>
+                        </div>
+                    </div>
+                </div>
+            }
+        </div>
+        @if (!Model.SoloLectura)
+        {
+            <button type="button" class="btn btn-sm btn-outline-secondary mt-3" data-accion="copiar-direccion">
+                <i class="fa-solid fa-copy me-1" aria-hidden="true"></i>Copiar facturación a envío
+            </button>
+        }
+    </fieldset>
+</div>

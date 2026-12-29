@@ -34,6 +34,7 @@ $(function () {
         $('#modalFormulario').off('.autocompletar'); // limpia los listeners de la apertura anterior antes de que los 4 widgets registren los suyos
         new bootstrap.Modal('#modalFormulario').show();
         inicializarSerieCotizacion();
+        App.direccionesDocumento.iniciar($('#direccionesDocumento'));
         inicializarBuscadorSocio();
         inicializarDetalle();
     }
@@ -50,7 +51,9 @@ $(function () {
             obtenerEtiqueta: s => `${s.codigo ?? s.Codigo} - ${s.nombre ?? s.Nombre}`,
             onSeleccion: async s => {
                 $('#NombreSn').val(s ? (s.nombre ?? s.Nombre) : '');
-                App.direccionFacturacion.aplicar(s ? (s.codigo ?? s.Codigo) : '', $('#Direccion'));
+                // Sin await: el resto de la selección no espera. Al reemplazarlas, el texto del socio anterior ya no vale.
+                App.direccionesDocumento.cambiarSocio(s ? (s.codigo ?? s.Codigo) : '')
+                    .then(reemplazadas => { if (reemplazadas) $('#Direccion').val(''); });
                 // NIT del socio: sugerido al elegirlo; el usuario puede cambiarlo al crear (queda fijo al editar: el campo es de solo lectura).
                 if (!$('#Nit').prop('readonly')) $('#Nit').val(s ? (s.nit ?? s.Nit ?? '') : '');
                 const nueva = s ? (s.numLstPrecio ?? s.NumLstPrecio ?? null) : null;
@@ -158,6 +161,9 @@ $(function () {
         // (ver CotizacionDomain.InsertarAsync en la API), no antes. Para series Manual, el campo
         // #NumDoc está habilitado y su valor viaja normalmente en recolectarFormulario.
         const datos = App.recolectarFormulario('#formCotizacion');
+        // null = no enviar: la sección no cargó completa y mandarla vacía borraría las direcciones guardadas.
+        const direcciones = App.direccionesDocumento.leer();
+        if (direcciones) datos.Direcciones = direcciones;
         if (!esEdicion) {
             datos.Serie = $('#selectSerieCotizacion').val();
         }

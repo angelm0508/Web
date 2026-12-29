@@ -1,13 +1,15 @@
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Web.ApiClient.Clientes;
+using Web.UI.Authorization;
 using Web.UI.Models;
 
 namespace Web.UI.Controllers
 {
     /// <summary>
     /// Datos para las direcciones de envío y facturación de los documentos. Sin permiso de módulo propio:
-    /// la API aplica los suyos y, si una llamada no trae datos, la lista va vacía.
+    /// la API aplica los suyos. Un fallo responde con error (no con listas vacías): el formulario no debe
+    /// confundirlo con «el socio no tiene direcciones», porque guardar dos direcciones vacías borra las guardadas.
     /// </summary>
     [Authorize]
     public class DireccionesDocumentoController : Controller
@@ -35,6 +37,9 @@ namespace Web.UI.Controllers
             var paises = await _paises.ObtenerTodoAsync();
             var departamentos = await _departamentos.ObtenerTodoAsync();
             var municipios = await _municipios.ObtenerTodoAsync();
+            if (!paises.Resultado || !departamentos.Resultado || !municipios.Resultado)
+                return StatusCode(StatusCodes.Status502BadGateway);
+
             return Json(new
             {
                 paises = paises.Dato ?? [],
@@ -49,7 +54,14 @@ namespace Web.UI.Controllers
             if (string.IsNullOrWhiteSpace(codigoSn))
                 return Json(Array.Empty<DireccionDeSocio>());
 
+            // Sin permiso para ver socios no hay lista ni precarga (y el formulario no avisa de error).
+            if (!User.TienePermiso("SociosNegocio", Accion.Ver))
+                return StatusCode(StatusCodes.Status403Forbidden);
+
             var direcciones = await _direcciones.ObtenerTodoAsync();
+            if (!direcciones.Resultado)
+                return StatusCode(StatusCodes.Status502BadGateway);
+
             return Json(DireccionesDocumentoDatos.DeSocio(direcciones.Dato ?? [], codigoSn));
         }
     }

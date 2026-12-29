@@ -5,6 +5,7 @@
     // Flechas de enlace al registro maestro: solo si el usuario puede abrir esa pantalla (el formulario de artículo pide Actualizar).
     bool verSocios = User.TienePermiso("SociosNegocio", Accion.Ver);
     bool verArticulos = User.TienePermiso("Articulos", Accion.Actualizar);
+    bool direccionesSoloLectura = Model.EstadoDoc == "C" || Model.Cancelado == "S" || (esEdicion && !User.TienePermiso("Cotizaciones", Accion.Actualizar));
     var opcionesJson = new JsonSerializerOptions(JsonSerializerDefaults.Web);
 }
 
@@ -47,10 +48,6 @@
                         <div class="col-12">
                             <label asp-for="Nit" class="form-label">NIT</label>
                             <input asp-for="Nit" class="form-control" maxlength="15" autocomplete="off" readonly="@esEdicion" />
-                        </div>
-                        <div class="col-12">
-                            <label asp-for="Direccion" class="form-label"></label>
-                            <input asp-for="Direccion" class="form-control" />
                         </div>
                     </div>
                 </div>
@@ -113,6 +110,11 @@
                         </div>
                     </div>
                 </div>
+            </div>
+
+            <div class="col-12">
+                <input type="hidden" asp-for="Direccion" />
+                @await Html.PartialAsync("_DireccionesDocumento", new DireccionesDocumentoVm(Model.Direcciones, Model.Direccion, direccionesSoloLectura, Model.CodigoSn))
             </div>
         </div>
     </form>
