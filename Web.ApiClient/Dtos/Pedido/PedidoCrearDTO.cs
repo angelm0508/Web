@@ -1,3 +1,4 @@
+using Web.ApiClient.Dtos.DireccionDocumento;
 using System.ComponentModel.DataAnnotations;
 using Web.ApiClient.Dtos.PedidoDetalle;
 
@@ -49,5 +50,6 @@ namespace Web.ApiClient.Dtos.Pedido
 
         /// <summary>El usuario pide registrar el pedido aunque supere el límite de crédito del cliente (requiere el permiso AutorizarExcesoCredito).</summary>
         public bool AutorizarExcesoCredito { get; set; }
+        public DireccionesDocumentoDTO? Direcciones { get; set; }
     }
 }

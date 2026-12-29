@@ -1,3 +1,5 @@
+using Web.ApiClient.Dtos.DireccionDocumento;
+
 namespace Web.ApiClient.Dtos.Pedido
 {
     public class PedidoActualizarDTO
@@ -29,5 +31,6 @@ namespace Web.ApiClient.Dtos.Pedido
 
         /// <summary>El usuario pide reabrir el pedido o cambiar su socio aunque supere el límite de crédito del cliente (requiere el permiso AutorizarExcesoCredito).</summary>
         public bool AutorizarExcesoCredito { get; set; }
+        public DireccionesDocumentoDTO? Direcciones { get; set; }
     }
 }

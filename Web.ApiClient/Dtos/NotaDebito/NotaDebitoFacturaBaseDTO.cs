@@ -1,3 +1,5 @@
+using Web.ApiClient.Dtos.DireccionDocumento;
+
 namespace Web.ApiClient.Dtos.NotaDebito
 {
     /// <summary>Factura base con sus lineas convertidas en conceptos listos para precargar la nota.</summary>
@@ -11,5 +13,6 @@ namespace Web.ApiClient.Dtos.NotaDebito
         public string? Direccion { get; set; }
         public string? Nit { get; set; }
         public List<NotaDebitoDetalleCrearDTO> Lineas { get; set; } = new();
+        public DireccionesDocumentoDTO? Direcciones { get; set; }
     }
 }

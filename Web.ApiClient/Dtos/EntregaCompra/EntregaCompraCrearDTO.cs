@@ -1,3 +1,4 @@
+using Web.ApiClient.Dtos.DireccionDocumento;
 using System.ComponentModel.DataAnnotations;
 using Web.ApiClient.Dtos.EntregaCompraDetalle;
 
@@ -44,5 +45,6 @@ namespace Web.ApiClient.Dtos.EntregaCompra
         public decimal? TotalDoc { get; set; }
         public string? Comentario { get; set; }
         public List<EntregaCompraDetalleCrearDTO> Lineas { get; set; } = new();
+        public DireccionesDocumentoDTO? Direcciones { get; set; }
     }
 }

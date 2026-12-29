@@ -1,3 +1,5 @@
+using Web.ApiClient.Dtos.DireccionDocumento;
+
 namespace Web.ApiClient.Dtos.NotaCreditoCompra
 {
     /// <summary>Factura de compra base con sus lineas convertidas en conceptos y su saldo acreditable.</summary>
@@ -14,5 +16,6 @@ namespace Web.ApiClient.Dtos.NotaCreditoCompra
         public decimal TotalAcreditado { get; set; }
         public decimal Disponible { get; set; }
         public List<NotaCreditoCompraDetalleCrearDTO> Lineas { get; set; } = new();
+        public DireccionesDocumentoDTO? Direcciones { get; set; }
     }
 }

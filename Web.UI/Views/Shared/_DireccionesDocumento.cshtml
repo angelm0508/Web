@@ -7,7 +7,8 @@
     var json = JsonSerializer.Serialize(Model.Datos, new JsonSerializerOptions(JsonSerializerDefaults.Web)).Replace("</", "<\\/");
     var secciones = new[] { (Tipo: "ENV", Titulo: "Envío"), (Tipo: "FAC", Titulo: "Facturación") };
 }
-<div id="direccionesDocumento" data-solo-lectura="@(Model.SoloLectura ? "true" : "false")" data-socio="@Model.CodigoSn">
+<div id="direccionesDocumento" data-solo-lectura="@(Model.SoloLectura ? "true" : "false")" data-socio="@Model.CodigoSn"
+     data-compra="@(Model.Compra ? "true" : "false")" data-nuevo="@(Model.Nuevo ? "true" : "false")">
     @if (sinFacturacion && !string.IsNullOrWhiteSpace(Model.Texto))
     {
         <p class="small text-muted" data-direccion-registrada>Dirección registrada: @Model.Texto</p>
@@ -18,15 +19,18 @@
         <div class="row g-3">
             @foreach (var p in secciones)
             {
+                // En compras «Envío» es la recepción propia: no se ofrece la lista del socio. El nombre guardado, si lo
+                // hubiera, viaja en el campo oculto para no perderlo.
+                var conLista = !(Model.Compra && p.Tipo == "ENV");
                 <div class="col-lg-6" data-tipo="@p.Tipo">
                     <div class="border rounded p-3 h-100">
                         <h6 class="mb-3">@p.Titulo</h6>
                         <div class="row g-2">
-                            <div class="col-sm-6">
+                            <div class="col-sm-6@(conLista ? "" : " d-none")">
                                 <label class="form-label" for="dir@(p.Tipo)Codigo">Dirección del socio</label>
                                 <select class="form-select" id="dir@(p.Tipo)Codigo" data-campo="codigo"></select>
                             </div>
-                            <div class="col-sm-6">
+                            <div class="@(conLista ? "col-sm-6" : "col-12")">
                                 <label class="form-label" for="dir@(p.Tipo)Pais">País</label>
                                 <select class="form-select" id="dir@(p.Tipo)Pais" data-campo="pais"></select>
                             </div>
@@ -55,7 +59,7 @@
                 </div>
             }
         </div>
-        @if (!Model.SoloLectura)
+        @if (!Model.SoloLectura && !Model.Compra)
         {
             <button type="button" class="btn btn-sm btn-outline-secondary mt-3" data-accion="copiar-direccion">
                 <i class="fa-solid fa-copy me-1" aria-hidden="true"></i>Copiar facturación a envío

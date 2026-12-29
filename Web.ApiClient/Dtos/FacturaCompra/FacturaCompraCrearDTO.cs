@@ -1,3 +1,4 @@
+using Web.ApiClient.Dtos.DireccionDocumento;
 using System.ComponentModel.DataAnnotations;
 using Web.ApiClient.Dtos.FacturaCompraDetalle;
 
@@ -49,5 +50,6 @@ namespace Web.ApiClient.Dtos.FacturaCompra
         /// <summary>Fecha de vencimiento (solo el día) editable al crear; si se omite, la API la calcula (fecha del documento + días de la condición). No puede ser anterior a la fecha del documento. No se envía al editar.</summary>
         public DateTime? FechaVencimiento { get; set; }
         public List<FacturaCompraDetalleCrearDTO> Lineas { get; set; } = new();
+        public DireccionesDocumentoDTO? Direcciones { get; set; }
     }
 }

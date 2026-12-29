@@ -1,3 +1,5 @@
+using Web.ApiClient.Dtos.DireccionDocumento;
+
 namespace Web.ApiClient.Dtos.DocumentoBase
 {
     public class DocumentoBaseBorradorDTO
@@ -22,6 +24,7 @@ namespace Web.ApiClient.Dtos.DocumentoBase
         public decimal? PrctjeDesc { get; set; }
         public decimal? PrctjeImpuesto { get; set; }
         public string? Comentario { get; set; }
+        public DireccionesDocumentoDTO? Direcciones { get; set; }
     }
 
     public class DocumentoBaseLineaDTO

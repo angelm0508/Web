@@ -1,6 +1,10 @@
 // Sección «Direcciones» (envío y facturación) de los documentos; la dibuja Views/Shared/_DireccionesDocumento.cshtml.
 // No depende de ningún documento en particular: el formulario llama a iniciar al abrirse, a cambiarSocio al elegir
-// socio y a prepararGuardado al guardar.
+// socio, a cargar cuando otro documento aporta las direcciones (factura base) y a prepararGuardado al guardar.
+//
+// Modo compra (data-compra): «Facturación» es la del proveedor y «Envío» es la de recepción propia. Cambiar de
+// proveedor solo reemplaza «Facturación»; en un documento nuevo (data-nuevo) «Envío» se precarga con la recepción de la
+// sucursal del documento y la sigue mientras el usuario no la toque.
 //
 // Regla de seguridad: enviar las dos direcciones vacías BORRA las guardadas. Por eso leer() devuelve null (no enviar
 // «Direcciones») mientras la sección no haya cargado completa, si falló una petición o si es de solo lectura.
@@ -52,8 +56,10 @@
     function motivoSinLectura(estado) {
         if (!estado) return 'sin-seccion';
         if (estado.soloLectura) return 'solo-lectura';
-        if (estado.socioPendiente || estado.catalogosPendiente) return 'pendiente';
-        if (estado.socioFallo || estado.catalogos === null) return 'fallo';
+        // Con las direcciones ya elegidas por el documento, lo del socio solo completa las listas: no detiene nada.
+        const socio = !estado.porDocumento;
+        if ((socio && estado.socioPendiente) || estado.catalogosPendiente || estado.recepcionPendiente) return 'pendiente';
+        if ((socio && estado.socioFallo) || estado.catalogos === null) return 'fallo';
         return null;
     }
 
@@ -65,6 +71,8 @@
 
     const $ = jQuery;
     const ERROR_CARGA = 'No se pudieron cargar las direcciones.';
+    const ERROR_RECEPCION = 'No se pudo cargar la dirección de recepción. Revisa «Envío» antes de guardar.';
+    const CAMBIO_SUCURSAL = 'sucursal-documento:cambio.direcciones';
     const ESPERA = 'Las direcciones todavía se están cargando. Espera un momento y vuelve a guardar.';
     const CONFIRMAR = 'Las direcciones no se cargaron y no se guardarán. ¿Guardar de todos modos?';
     const CONFIRMAR_OTRO_SOCIO = 'Las direcciones no se cargaron por completo. Se quitarán las del socio anterior y lo ' +
@@ -98,8 +106,12 @@
         llenarSelect($campo(estado, tipo, 'municipio'), comoOpciones(municipiosDe(c.municipios, pais, departamento)), municipio);
     }
 
+    /** Las pestañas que se llenan con las direcciones del socio: en compras «Envío» es la recepción propia. */
+    const tiposDeSocio = estado => estado.compra ? ['FAC'] : TIPOS;
+
     function llenarListaSocio(estado, tipo, codigo) {
-        const opciones = estado.direcciones.filter(d => d.tipo === tipo).map(d => ({ valor: d.codigo, texto: d.codigo }));
+        const delSocio = tiposDeSocio(estado).includes(tipo) ? estado.direcciones.filter(d => d.tipo === tipo) : [];
+        const opciones = delSocio.map(d => ({ valor: d.codigo, texto: d.codigo }));
         llenarSelect($campo(estado, tipo, 'codigo'), opciones, codigo);
     }
 
@@ -139,11 +151,13 @@
         });
     }
 
+    const ocultarRegistrada = estado => estado.$contenedor.find('[data-direccion-registrada]').addClass('d-none');
+
     /** Las pestañas pasan a ser las del socio elegido; `direcciones` vacío las deja en blanco. */
     function reemplazar(estado, tipos) {
         tipos.forEach(tipo => pintar(estado, tipo, primeraDe(estado.direcciones, tipo)));
         estado.socioReemplazado = true;
-        estado.$contenedor.find('[data-direccion-registrada]').addClass('d-none');
+        ocultarRegistrada(estado);
     }
 
     const soloListas = (estado, tipos) =>
@@ -160,7 +174,7 @@
         const id = ++estado.peticion;
         estado.socioPendiente = true;
         estado.socioFallo = false;
-        const tiposAReemplazar = () => TIPOS.filter(tipo => !(reintento && estado.editado[tipo]));
+        const tiposAReemplazar = () => tiposDeSocio(estado).filter(tipo => !(reintento && estado.editado[tipo]));
         return new Promise(resolver => {
             const descartada = () => id !== estado.peticion || estado !== actual;
             const fallo = xhr => {
@@ -181,9 +195,11 @@
                 if (!Array.isArray(r)) return fallo();
                 estado.socioPendiente = false;
                 estado.direcciones = r;
-                if (cambio) reemplazar(estado, tiposAReemplazar());
+                // Lo que cargó el documento mientras tanto manda sobre las del socio.
+                const reemplaza = cambio && !estado.porDocumento;
+                if (reemplaza) reemplazar(estado, tiposAReemplazar());
                 soloListas(estado, TIPOS);
-                resolver(cambio);
+                resolver(reemplaza);
             }, fallo);
         });
     }
@@ -192,6 +208,37 @@
         estado.solicitud = { codigo, cambio, habiaSocio };
         estado.editado = { ENV: false, FAC: false };
         return pedirDirecciones(estado, false);
+    }
+
+    /** «Envío» deja de seguir a la sucursal; una respuesta de recepción pendiente ya no se aplica. */
+    function dejarRecepcion(estado) {
+        estado.sigueRecepcion = false;
+        estado.recepcionPendiente = false;
+        estado.peticionRecepcion++;
+    }
+
+    /**
+     * Pone en «Envío» la dirección de recepción de la sucursal (null = la deja vacía). Si falla se avisa y se deja lo
+     * que hay: no detiene el guardado de un documento nuevo, y el siguiente aviso de sucursal lo vuelve a intentar.
+     */
+    function pedirRecepcion(estado, codSucursal) {
+        if (!estado.sigueRecepcion || !vigente(estado) || codSucursal === estado.sucursal) return;
+        estado.sucursal = codSucursal;
+        estado.recepcionPendiente = true;
+        const id = ++estado.peticionRecepcion;
+        const descartada = () => id !== estado.peticionRecepcion || !vigente(estado);
+        const fallo = () => {
+            if (descartada()) return;
+            estado.recepcionPendiente = false;
+            estado.sucursal = null;
+            App.mostrarError(ERROR_RECEPCION);
+        };
+        $.get('/DireccionesDocumento/Recepcion', { codSucursal }).then(r => {
+            if (descartada()) return;
+            if (typeof r !== 'object') return fallo();
+            estado.recepcionPendiente = false;
+            pintar(estado, 'ENV', r);
+        }, fallo);
     }
 
     /** Repite las peticiones que fallaron. */
@@ -221,7 +268,9 @@
         $c.off('.direcciones');
 
         $c.on('input.direcciones change.direcciones', '[data-campo]', function () {
-            estado.editado[$(this).closest('[data-tipo]').data('tipo')] = true;
+            const tipo = $(this).closest('[data-tipo]').data('tipo');
+            estado.editado[tipo] = true;
+            if (tipo === 'ENV') dejarRecepcion(estado);
         });
 
         $c.on('change.direcciones', '[data-campo="codigo"]', function () {
@@ -250,6 +299,7 @@
     App.direccionesDocumento = {
         iniciar: function ($contenedor) {
             actual = null;
+            $(document).off(CAMBIO_SUCURSAL);
             if (!$contenedor || $contenedor.length === 0) return;
 
             const datosEl = $contenedor.find('script[type="application/json"]')[0];
@@ -258,6 +308,12 @@
                 $contenedor,
                 soloLectura: String($contenedor.data('solo-lectura')) === 'true',
                 socio: String($contenedor.attr('data-socio') || ''),
+                compra: $contenedor.attr('data-compra') === 'true',
+                porDocumento: false, // las direcciones en pantalla las puso cargar()
+                sigueRecepcion: false,
+                recepcionPendiente: false,
+                peticionRecepcion: 0,
+                sucursal: null, // la de la última recepción pedida
                 direcciones: [],
                 catalogos: null,
                 catalogosPendiente: false,
@@ -281,10 +337,33 @@
             enlazarEventos(estado);
             cargarCatalogos(estado);
             if (estado.socio && !estado.soloLectura) solicitar(estado, estado.socio, false, false);
+
+            estado.sigueRecepcion = estado.compra && !estado.soloLectura &&
+                $contenedor.attr('data-nuevo') === 'true' && aDireccion(valores(estado, 'ENV')) === null;
+            if (!estado.sigueRecepcion) return;
+            $(document).on(CAMBIO_SUCURSAL, (e, datos) => pedirRecepcion(estado, String((datos && datos.codigo) || '')));
+            pedirRecepcion(estado, App.sucursalDocumento.actual());
         },
 
         /**
-         * Reemplaza las dos direcciones con la primera de cada tipo del socio (o las vacía sin socio). Si había un
+         * Pinta las direcciones que aporta otro documento (`null` = las dos vacías) y las da por elegidas: ni el socio
+         * pendiente ni la recepción las pisan. El texto de dirección del formulario sigue valiendo. Elegir después otro
+         * socio vuelve a reemplazarlas.
+         */
+        cargar: function (direcciones) {
+            const estado = actual;
+            if (!estado) return;
+            estado.porDocumento = true;
+            estado.socioReemplazado = false;
+            dejarRecepcion(estado);
+            pintar(estado, 'ENV', direcciones && direcciones.envio);
+            pintar(estado, 'FAC', direcciones && direcciones.facturacion);
+            ocultarRegistrada(estado);
+        },
+
+        /**
+         * Reemplaza las direcciones del socio (en compras solo «Facturación») con la primera de cada tipo (o las vacía
+         * sin socio). Si había un
          * socio anterior, sus datos se quitan al instante, antes de pedir los del nuevo. Resuelve true si las reemplazó.
          */
         cambiarSocio: function (codigoSn) {
@@ -296,11 +375,12 @@
             if (codigo === estado.socio) return estado.socioFallo ? pedirDirecciones(estado, true) : Promise.resolve(false);
             const habiaSocio = estado.socio !== '';
             estado.socio = codigo;
+            estado.porDocumento = false;
 
             if (habiaSocio) {
                 estado.quitaAnterior = true;
                 estado.direcciones = [];
-                reemplazar(estado, TIPOS);
+                reemplazar(estado, tiposDeSocio(estado));
             }
             if (!codigo) {
                 estado.peticion++;

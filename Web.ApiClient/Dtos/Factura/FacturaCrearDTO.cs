@@ -1,3 +1,4 @@
+using Web.ApiClient.Dtos.DireccionDocumento;
 using System.ComponentModel.DataAnnotations;
 using Web.ApiClient.Dtos.FacturaDetalle;
 
@@ -55,5 +56,6 @@ namespace Web.ApiClient.Dtos.Factura
 
         /// <summary>Monto cobrado al momento de facturar; se descuenta de lo que el control de crédito suma a la exposición. No puede exceder el total del documento. Nulo equivale a 0.</summary>
         public decimal? PagoInmediato { get; set; }
+        public DireccionesDocumentoDTO? Direcciones { get; set; }
     }
 }

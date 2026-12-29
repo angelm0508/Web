@@ -1,3 +1,4 @@
+using Web.ApiClient.Dtos.DireccionDocumento;
 using System.ComponentModel.DataAnnotations;
 
 namespace Web.ApiClient.Dtos.NotaDebito
@@ -51,5 +52,6 @@ namespace Web.ApiClient.Dtos.NotaDebito
 
         /// <summary>Lineas del documento (artículos o conceptos según DocType): se registran junto con el encabezado y no se pueden modificar despues.</summary>
         public List<NotaDebitoDetalleCrearDTO> Lineas { get; set; } = new();
+        public DireccionesDocumentoDTO? Direcciones { get; set; }
     }
 }

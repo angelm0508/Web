@@ -1,3 +1,4 @@
+using Web.ApiClient.Dtos.DireccionDocumento;
 using System.ComponentModel.DataAnnotations;
 
 namespace Web.ApiClient.Dtos.PedidoCompra
@@ -42,5 +43,6 @@ namespace Web.ApiClient.Dtos.PedidoCompra
         public decimal? TotalBruto { get; set; }
         public decimal? TotalDoc { get; set; }
         public string? Comentario { get; set; }
+        public DireccionesDocumentoDTO? Direcciones { get; set; }
     }
 }

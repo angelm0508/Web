@@ -14,13 +14,13 @@ namespace Web.UI.Controllers
     [Authorize]
     public class DireccionesDocumentoController : Controller
     {
-        private readonly IDireccionSocioNegocioApiClient _direcciones;
+        private readonly IDireccionDocumentoApiClient _direcciones;
         private readonly IPaisApiClient _paises;
         private readonly IDepartamentoApiClient _departamentos;
         private readonly IMunicipioApiClient _municipios;
 
         public DireccionesDocumentoController(
-            IDireccionSocioNegocioApiClient direcciones,
+            IDireccionDocumentoApiClient direcciones,
             IPaisApiClient paises,
             IDepartamentoApiClient departamentos,
             IMunicipioApiClient municipios)
@@ -58,11 +58,22 @@ namespace Web.UI.Controllers
             if (!User.TienePermiso("SociosNegocio", Accion.Ver))
                 return StatusCode(StatusCodes.Status403Forbidden);
 
-            var direcciones = await _direcciones.ObtenerTodoAsync();
+            var direcciones = await _direcciones.DeSocioAsync(codigoSn);
             if (!direcciones.Resultado)
                 return StatusCode(StatusCodes.Status502BadGateway);
 
             return Json(DireccionesDocumentoDatos.DeSocio(direcciones.Dato ?? [], codigoSn));
+        }
+
+        /// <summary>Direccion de recepcion propia (compras): la de la sucursal o la de la empresa; `null` si no hay.</summary>
+        [HttpGet]
+        public async Task<IActionResult> Recepcion(string? codSucursal)
+        {
+            var recepcion = await _direcciones.RecepcionAsync(codSucursal);
+            if (!recepcion.Resultado)
+                return StatusCode(StatusCodes.Status502BadGateway);
+
+            return Json(recepcion.Dato);
         }
     }
 }

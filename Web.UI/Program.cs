@@ -65,6 +65,8 @@ builder.Services.AddHttpClient<IListadoPrecioApiClient, ListadoPrecioApiClient>(
     .AddHttpMessageHandler<JwtAuthorizationHandler>();
 builder.Services.AddHttpClient<IDireccionSocioNegocioApiClient, DireccionSocioNegocioApiClient>(c => c.BaseAddress = new Uri(apiBaseUrl))
     .AddHttpMessageHandler<JwtAuthorizationHandler>();
+builder.Services.AddHttpClient<IDireccionDocumentoApiClient, DireccionDocumentoApiClient>(c => c.BaseAddress = new Uri(apiBaseUrl))
+    .AddHttpMessageHandler<JwtAuthorizationHandler>();
 builder.Services.AddHttpClient<INumeracionDocumentoApiClient, NumeracionDocumentoApiClient>(c => c.BaseAddress = new Uri(apiBaseUrl))
     .AddHttpMessageHandler<JwtAuthorizationHandler>();
 builder.Services.AddHttpClient<INumeracionDocumentoDetApiClient, NumeracionDocumentoDetApiClient>(c => c.BaseAddress = new Uri(apiBaseUrl))

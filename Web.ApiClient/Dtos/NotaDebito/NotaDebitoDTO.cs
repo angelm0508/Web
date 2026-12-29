@@ -1,3 +1,5 @@
+using Web.ApiClient.Dtos.DireccionDocumento;
+
 namespace Web.ApiClient.Dtos.NotaDebito
 {
     public class NotaDebitoDTO
@@ -42,5 +44,6 @@ namespace Web.ApiClient.Dtos.NotaDebito
         public decimal? Saldo { get; set; }
         /// <summary>Pendiente, Parcial o Pagada.</summary>
         public string? EstadoPago { get; set; }
+        public DireccionesDocumentoDTO? Direcciones { get; set; }
     }
 }

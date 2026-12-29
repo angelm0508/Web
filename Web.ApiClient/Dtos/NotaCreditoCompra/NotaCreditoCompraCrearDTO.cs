@@ -1,3 +1,4 @@
+using Web.ApiClient.Dtos.DireccionDocumento;
 using System.ComponentModel.DataAnnotations;
 
 namespace Web.ApiClient.Dtos.NotaCreditoCompra
@@ -47,5 +48,6 @@ namespace Web.ApiClient.Dtos.NotaCreditoCompra
         /// <summary>Lineas (conceptos) del documento: se registran junto con el encabezado y no se
         /// pueden modificar despues.</summary>
         public List<NotaCreditoCompraDetalleCrearDTO> Lineas { get; set; } = new();
+        public DireccionesDocumentoDTO? Direcciones { get; set; }
     }
 }

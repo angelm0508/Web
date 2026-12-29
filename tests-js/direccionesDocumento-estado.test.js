@@ -28,14 +28,14 @@ function envolver(el) {
     return api;
 }
 
-function contenedor(guardadas, socio) {
+function contenedor(guardadas, socio, extra = {}) {
     const paneles = {};
     for (const tipo of ['ENV', 'FAC']) {
         const campos = {};
         for (const n of ['codigo', 'calle', 'bloque', 'codigoPostal', 'pais', 'departamento', 'municipio']) campos[n] = campo(tipo, n);
         paneles[tipo] = campos;
     }
-    const el = { datos: { 'solo-lectura': false }, atributos: { 'data-socio': socio } };
+    const el = { datos: { 'solo-lectura': false }, atributos: { 'data-socio': socio, ...extra } };
     const eventos = [];
     const registrada = { valor: '' };
     const $c = envolver(el);
@@ -75,13 +75,25 @@ const avisos = [];
 let confirmar = true;
 
 global.document = { contains: () => true };
-global.App = { mostrarError: m => errores.push(m) };
+
+// Eventos delegados en document (la sucursal del documento) y sucursal elegida.
+let delegados = [];
+let sucursal = '';
+const documentoJq = {
+    off(nombre) { delegados = delegados.filter(d => d.nombre !== nombre); return documentoJq; },
+    on(nombre, fn) { delegados.push({ nombre, fn }); return documentoJq; }
+};
+function cambiarSucursal(codigo) {
+    sucursal = codigo;
+    delegados.filter(d => d.nombre.startsWith('sucursal-documento:cambio')).forEach(d => d.fn({}, { codigo }));
+}
+global.App = { mostrarError: m => errores.push(m), sucursalDocumento: { actual: () => sucursal } };
 global.Swal = { fire: async o => { avisos.push(o.text); return { isConfirmed: confirmar }; } };
-global.jQuery = x => typeof x === 'string' ? envolver({ valor: '' }) : envolver(x);
-global.jQuery.get = url => {
+global.jQuery = x => x === global.document ? documentoJq : typeof x === 'string' ? envolver({ valor: '' }) : envolver(x);
+global.jQuery.get = (url, datos) => {
     let resolver, rechazar;
     const promesa = new Promise((a, b) => { resolver = a; rechazar = b; });
-    peticiones.push({ url, resolver, rechazar });
+    peticiones.push({ url, datos, resolver, rechazar });
     return promesa;
 };
 
@@ -317,4 +329,210 @@ test('403 en la primera eleccion conserva lo escrito a mano', async () => {
     assert.equal(await fallarCambio($c, 'B', 403), false);
     assert.equal($c.leerCampo('ENV', 'calle'), 'a mano');
     assert.equal(D.leer().Envio.Calle, 'a mano');
+});
+
+// --- Direcciones elegidas por el documento (cargar) ---
+
+const delDocumento = { envio: { calle: 'doc envio' }, facturacion: { codigo: 'DF', calle: 'doc fac' } };
+
+test('cargar pinta las dos, oculta el texto registrado y se envian', async () => {
+    const $c = await abrir();
+    D.cargar(delDocumento);
+    assert.equal($c.leerCampo('ENV', 'calle'), 'doc envio');
+    assert.equal($c.leerCampo('FAC', 'codigo'), 'DF');
+    assert.equal($c.registrada.clases, 'd-none');
+    assert.equal(D.leer().Facturacion.Calle, 'doc fac');
+});
+
+test('cargar(null) deja las dos vacias y conserva el texto del formulario', async () => {
+    const $c = await abrir();
+    const p = D.cambiarSocio('B');
+    tomar('DeSocio').resolver(deSocio('B'));
+    await p;
+    D.cargar(null);
+    for (const tipo of ['ENV', 'FAC']) assert.equal($c.leerCampo(tipo, 'calle'), '');
+    assert.deepEqual(await D.prepararGuardado(),
+        { continuar: true, direcciones: { Envio: null, Facturacion: null }, socioReemplazado: false });
+});
+
+test('una respuesta pendiente del socio no pisa lo cargado', async () => {
+    const $c = await abrir('', null);
+    const p = D.cambiarSocio('B');
+    D.cargar(delDocumento);
+    assert.equal(D.motivo(), null);
+    tomar('DeSocio').resolver(deSocio('B'));
+    assert.equal(await p, false);
+    assert.equal($c.leerCampo('ENV', 'calle'), 'doc envio');
+    assert.equal($c.leerCampo('FAC', 'calle'), 'doc fac');
+});
+
+test('si falla la peticion pendiente, lo cargado se envia sin preguntar', async () => {
+    await abrir('', null);
+    const p = D.cambiarSocio('B');
+    D.cargar(delDocumento);
+    tomar('DeSocio').rechazar({ status: 502 });
+    await p;
+    const r = await D.prepararGuardado();
+    assert.equal(r.direcciones.Envio.Calle, 'doc envio');
+    assert.equal(avisos.length, 0);
+});
+
+test('cambiar de socio despues de cargar vuelve a reemplazar', async () => {
+    const $c = await abrir();
+    D.cargar(delDocumento);
+    const p = D.cambiarSocio('B');
+    tomar('DeSocio').resolver(deSocio('B'));
+    assert.equal(await p, true);
+    assert.equal($c.leerCampo('ENV', 'calle'), 'B envio');
+    assert.equal(D.leer().Facturacion.Calle, 'B fac');
+});
+
+// --- Compras ---
+
+const recepcion = c => ({ codigo: null, calle: `recepcion ${c}` });
+
+/** Formulario de compra con las cargas iniciales (catalogos y socio) resueltas; la recepcion queda pendiente. */
+async function abrirCompra({ socio = 'A', datos = null, nuevo = true, suc = 'S1' } = {}) {
+    peticiones = [];
+    errores.length = 0;
+    avisos.length = 0;
+    confirmar = true;
+    sucursal = suc;
+    const $c = contenedor(datos, socio, { 'data-compra': 'true', 'data-nuevo': String(nuevo) });
+    D.iniciar($c);
+    tomar('Catalogos').resolver(catalogos);
+    if (socio) tomar('DeSocio').resolver(deSocio(socio));
+    await tick();
+    return $c;
+}
+
+const sinRecepcion = () => assert.equal(peticiones.filter(p => p.url.includes('Recepcion')).length, 0);
+
+async function responderRecepcion(peticion, valor) {
+    peticion.resolver(valor);
+    await tick();
+}
+
+test('compra: un documento nuevo precarga la recepcion de la sucursal en envio', async () => {
+    const $c = await abrirCompra();
+    const p = tomar('Recepcion');
+    assert.deepEqual(p.datos, { codSucursal: 'S1' });
+    await responderRecepcion(p, recepcion('S1'));
+    assert.equal($c.leerCampo('ENV', 'calle'), 'recepcion S1');
+    assert.equal($c.leerCampo('FAC', 'calle'), '');
+    assert.equal(D.leer().Envio.Calle, 'recepcion S1');
+});
+
+test('compra: no precarga en un documento guardado ni con envio ya elegido', async () => {
+    await abrirCompra({ nuevo: false });
+    sinRecepcion();
+    cambiarSucursal('S2');
+    sinRecepcion();
+    await abrirCompra({ datos: { envio: { calle: 'del origen' }, facturacion: null } });
+    sinRecepcion();
+    cambiarSucursal('S2');
+    sinRecepcion();
+});
+
+test('ventas: no pide la recepcion', async () => {
+    await abrir();
+    cambiarSucursal('S2');
+    sinRecepcion();
+});
+
+test('compra: sigue a la sucursal y descarta la respuesta tardia', async () => {
+    const $c = await abrirCompra({ suc: '' });
+    const vieja = tomar('Recepcion');
+    cambiarSucursal('S2');
+    const nueva = tomar('Recepcion');
+    assert.deepEqual(nueva.datos, { codSucursal: 'S2' });
+    await responderRecepcion(nueva, recepcion('S2'));
+    await responderRecepcion(vieja, recepcion('vieja'));
+    assert.equal($c.leerCampo('ENV', 'calle'), 'recepcion S2');
+    cambiarSucursal('S2');
+    sinRecepcion();
+    cambiarSucursal('S3');
+    await responderRecepcion(tomar('Recepcion'), null);
+    assert.equal($c.leerCampo('ENV', 'calle'), '');
+});
+
+test('compra: si el usuario edita envio, ni la respuesta ni la sucursal lo pisan', async () => {
+    const $c = await abrirCompra();
+    const p = tomar('Recepcion');
+    $c.escribir('ENV', 'calle', 'a mano');
+    assert.equal(D.motivo(), null);
+    await responderRecepcion(p, recepcion('S1'));
+    assert.equal($c.leerCampo('ENV', 'calle'), 'a mano');
+    const cambio = D.cambiarSocio('B');
+    tomar('DeSocio').resolver(deSocio('B'));
+    await cambio;
+    cambiarSucursal('S2');
+    sinRecepcion();
+    assert.equal($c.leerCampo('ENV', 'calle'), 'a mano');
+});
+
+test('compra: con la recepcion pendiente, guardar pide esperar', async () => {
+    await abrirCompra();
+    assert.equal(D.motivo(), 'pendiente');
+    assert.equal((await D.prepararGuardado()).continuar, false);
+});
+
+test('compra: un fallo de recepcion avisa, no borra ni bloquea el guardado y se puede repetir', async () => {
+    const $c = await abrirCompra();
+    await responderRecepcion(tomar('Recepcion'), recepcion('S1'));
+    cambiarSucursal('S2');
+    tomar('Recepcion').rechazar({ status: 502 });
+    await tick();
+    assert.equal(errores.length, 1);
+    assert.equal($c.leerCampo('ENV', 'calle'), 'recepcion S1');
+    const r = await D.prepararGuardado();
+    assert.equal(r.continuar, true);
+    assert.equal(r.direcciones.Envio.Calle, 'recepcion S1');
+    assert.equal(avisos.length, 0);
+    cambiarSucursal('S2');
+    await responderRecepcion(tomar('Recepcion'), recepcion('S2'));
+    assert.equal($c.leerCampo('ENV', 'calle'), 'recepcion S2');
+});
+
+test('compra: cambiar de proveedor reemplaza solo facturacion', async () => {
+    const $c = await abrirCompra();
+    await responderRecepcion(tomar('Recepcion'), recepcion('S1'));
+    const p = D.cambiarSocio('B');
+    assert.equal($c.leerCampo('FAC', 'calle'), '');
+    assert.equal($c.leerCampo('ENV', 'calle'), 'recepcion S1');
+    tomar('DeSocio').resolver(deSocio('B'));
+    assert.equal(await p, true);
+    assert.equal($c.leerCampo('FAC', 'calle'), 'B fac');
+    assert.equal($c.leerCampo('ENV', 'calle'), 'recepcion S1');
+    assert.deepEqual($c.paneles.ENV.codigo.opciones.map(o => o.valor), ['']);
+});
+
+test('compra: cargar detiene la precarga de recepcion, tambien con null', async () => {
+    const $c = await abrirCompra();
+    const p = tomar('Recepcion');
+    D.cargar(null);
+    assert.equal(D.motivo(), null);
+    await responderRecepcion(p, recepcion('S1'));
+    cambiarSucursal('S2');
+    sinRecepcion();
+    assert.equal($c.leerCampo('ENV', 'calle'), '');
+});
+
+test('compra: tras cerrar el formulario no pide, ni pinta, ni avisa', async () => {
+    const $c = await abrirCompra();
+    const p = tomar('Recepcion');
+    $c.cerrarModal();
+    p.rechazar({ status: 502 });
+    cambiarSucursal('S2');
+    await tick();
+    sinRecepcion();
+    assert.equal(errores.length, 0);
+});
+
+test('compra: la suscripcion a la sucursal no se acumula entre formularios', async () => {
+    await abrirCompra();
+    await abrirCompra();
+    assert.equal(delegados.length, 1);
+    await abrir();
+    assert.equal(delegados.length, 0);
 });
