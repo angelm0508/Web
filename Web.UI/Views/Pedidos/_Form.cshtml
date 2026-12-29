@@ -7,6 +7,7 @@
     bool verSocios = User.TienePermiso("SociosNegocio", Accion.Ver);
     bool verArticulos = User.TienePermiso("Articulos", Accion.Actualizar);
     var opcionesJson = new JsonSerializerOptions(JsonSerializerDefaults.Web);
+    bool direccionesSoloLectura = Model.EstadoDoc == "C" || Model.Cancelado == "S" || (esEdicion && !User.TienePermiso("Pedidos", Accion.Actualizar));
     var borrador = ViewBag.Borrador as DocumentoBaseBorradorDTO;
     bool conBase = borrador is not null;
 }
@@ -52,10 +53,6 @@
                         <div class="col-12">
                             <label asp-for="Nit" class="form-label">NIT</label>
                             <input asp-for="Nit" class="form-control" maxlength="15" autocomplete="off" readonly="@esEdicion" />
-                        </div>
-                        <div class="col-12">
-                            <label asp-for="Direccion" class="form-label"></label>
-                            <input asp-for="Direccion" class="form-control" readonly="@conBase" />
                         </div>
                     </div>
                 </div>
@@ -117,9 +114,20 @@
                 </div>
             </div>
         </div>
+        <input type="hidden" asp-for="Direccion" />
     </form>
 
-    <hr />
+    @* El socio y los datos del documento quedan siempre visibles; el resto va en pestañas para no desplazarse. *@
+    <ul class="nav nav-tabs mt-3" role="tablist">
+        <li class="nav-item" role="presentation">
+            <button type="button" class="nav-link active" data-bs-toggle="tab" data-bs-target="#pestanaDetalle" role="tab">Detalle</button>
+        </li>
+        <li class="nav-item" role="presentation">
+            <button type="button" class="nav-link" data-bs-toggle="tab" data-bs-target="#pestanaDirecciones" role="tab">Direcciones</button>
+        </li>
+    </ul>
+    <div class="tab-content pt-3">
+    <div class="tab-pane show active" id="pestanaDetalle" role="tabpanel">
     <div class="d-flex justify-content-between align-items-center mb-2">
         <h6 class="mb-0">Detalle</h6>
         @if (User.TienePermiso("Pedidos", Accion.Agregar))
@@ -261,6 +269,12 @@
             <label asp-for="Comentario" class="form-label"></label>
             <textarea asp-for="Comentario" form="formPedido" class="form-control" rows="2"></textarea>
         </div>
+    </div>
+    </div>
+
+    <div class="tab-pane" id="pestanaDirecciones" role="tabpanel">
+        @await Html.PartialAsync("_DireccionesDocumento", new DireccionesDocumentoVm(Model.Direcciones, Model.Direccion, direccionesSoloLectura, Model.CodigoSn))
+    </div>
     </div>
 
     @if (ViewBag.CreditoDatos is string creditoDatos)

@@ -106,6 +106,7 @@ namespace Web.UI.Controllers
                 dto.PrctjeDesc = borrador.Cabecera.PrctjeDesc;
                 dto.PrctjeImpuesto = borrador.Cabecera.PrctjeImpuesto;
                 dto.Comentario = borrador.Cabecera.Comentario;
+                dto.Direcciones = borrador.Cabecera.Direcciones;
                 dto.FechaDoc = DateTime.Today;
                 dto.FechaEmision = DateTime.Today;
             }
@@ -152,7 +153,8 @@ namespace Web.UI.Controllers
                 TotalDesc = respuesta.Dato.TotalDesc,
                 TotalBruto = respuesta.Dato.TotalBruto,
                 TotalDoc = respuesta.Dato.TotalDoc,
-                Comentario = respuesta.Dato.Comentario
+                Comentario = respuesta.Dato.Comentario,
+                Direcciones = respuesta.Dato.Direcciones
             };
 
             return PartialView("_Form", dto);
@@ -203,6 +205,7 @@ namespace Web.UI.Controllers
                 TotalBruto = dto.TotalBruto,
                 TotalDoc = dto.TotalDoc,
                 Comentario = dto.Comentario,
+                Direcciones = dto.Direcciones,
                 // Reabrir o cambiar de cliente se controla igual que el alta; la bandera solo viaja al reintentar desde el diálogo
                 // de autorización (con la bandera y sin el permiso la API responde 403 aun en una actualización normal).
                 AutorizarExcesoCredito = CreditoDocumento.Autoriza(User, dto.AutorizarExcesoCredito)

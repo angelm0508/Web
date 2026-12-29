@@ -32,6 +32,7 @@ $(function () {
         sucursalLinea = null;
         $('#modalFormulario').off('.autocompletar'); // limpia los listeners de la apertura anterior antes de que los 4 buscadores registren los suyos
         new bootstrap.Modal('#modalFormulario').show();
+        App.direccionesDocumento.iniciar($('#direccionesDocumento'));
         inicializarSeriePedido();
         inicializarBuscadorSocio();
         // En edición el pedido ya está contado como comprometido: solo se informa el disponible (el control real es el de la API).
@@ -51,7 +52,7 @@ $(function () {
             obtenerEtiqueta: s => `${s.codigo ?? s.Codigo} - ${s.nombre ?? s.Nombre}`,
             onSeleccion: async s => {
                 $('#NombreSn').val(s ? (s.nombre ?? s.Nombre) : '');
-                App.direccionFacturacion.aplicar(s ? (s.codigo ?? s.Codigo) : '', $('#Direccion'));
+                App.direccionesDocumento.cambiarSocio(s ? (s.codigo ?? s.Codigo) : ''); // sin await: el resto no espera
                 // NIT del socio: sugerido al elegirlo; el usuario puede cambiarlo al crear (queda fijo al editar: el campo es de solo lectura).
                 if (!$('#Nit').prop('readonly')) $('#Nit').val(s ? (s.nit ?? s.Nit ?? '') : '');
                 CreditoDoc.alElegirSocio(s ? (s.codigo ?? s.Codigo) : null);
@@ -155,11 +156,20 @@ $(function () {
             }
         }
 
+        // Va antes de recolectar: puede reintentar la carga o preguntar al usuario (botón inactivo: sin doble guardado).
+        $boton.prop('disabled', true);
+        const direcciones = await App.direccionesDocumento.prepararGuardado();
+        $boton.prop('disabled', false);
+        if (!direcciones.continuar) return;
+
         // El número de documento (No. documento) no se solicita aquí para series no manuales: el
         // servidor lo calcula y avanza el consecutivo al registrar el pedido (ver
         // PedidoDomain.InsertarAsync en la API), no antes. Para series Manual, el campo #NumDoc
         // está habilitado y su valor viaja normalmente en recolectarFormulario.
         const datos = App.recolectarFormulario('#formPedido');
+        if (direcciones.direcciones) datos.Direcciones = direcciones.direcciones;
+        // Texto vacío (no null): con las dos direcciones vacías la API respetaría el texto del socio anterior.
+        if (direcciones.socioReemplazado) datos.Direccion = '';
         if (!esEdicion) {
             datos.Serie = $('#selectSeriePedido').val();
         }

@@ -155,7 +155,8 @@ namespace Web.UI.Controllers
                 TotalBruto = respuesta.Dato.TotalBruto,
                 TotalDoc = respuesta.Dato.TotalDoc,
                 Comentario = respuesta.Dato.Comentario,
-                CondicionPago = respuesta.Dato.CondicionPago
+                CondicionPago = respuesta.Dato.CondicionPago,
+                Direcciones = respuesta.Dato.Direcciones
             };
 
             // En edición la condición y el vencimiento solo se muestran (los fijó el servidor al crear el documento).

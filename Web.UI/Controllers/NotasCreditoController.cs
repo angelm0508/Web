@@ -128,7 +128,8 @@ namespace Web.UI.Controllers
                 TotalDesc = respuesta.Dato.TotalDesc,
                 TotalBruto = respuesta.Dato.TotalBruto,
                 TotalDoc = respuesta.Dato.TotalDoc,
-                Comentario = respuesta.Dato.Comentario
+                Comentario = respuesta.Dato.Comentario,
+                Direcciones = respuesta.Dato.Direcciones
             };
 
             return PartialView("_Form", dto);
