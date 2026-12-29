@@ -80,6 +80,7 @@ $(function () {
         sucursalLinea = null;
         $('#modalFormulario').off('.autocompletar'); // limpia los listeners de la apertura anterior antes de que los buscadores registren los suyos
         bootstrap.Modal.getOrCreateInstance(document.getElementById('modalFormulario')).show();
+        App.direccionesDocumento.iniciar($('#direccionesDocumento'));
         inicializarSerie();
         inicializarBuscadorSocio();
         CondicionPagoDoc.inicializar();
@@ -154,7 +155,7 @@ $(function () {
             obtenerEtiqueta: s => `${s.codigo ?? s.Codigo} - ${s.nombre ?? s.Nombre}`,
             onSeleccion: s => {
                 $('#NombreSn').val(s ? (s.nombre ?? s.Nombre) : '');
-                App.direccionFacturacion.aplicar(s ? (s.codigo ?? s.Codigo) : '', $('#Direccion'));
+                App.direccionesDocumento.cambiarSocio(s ? (s.codigo ?? s.Codigo) : ''); // sin await: el resto no espera
                 // NIT del socio: sugerido al elegirlo; el usuario puede cambiarlo al crear (queda fijo al editar: el campo es de solo lectura).
                 if (!$('#Nit').prop('readonly')) $('#Nit').val(s ? (s.nit ?? s.Nit ?? '') : '');
                 CondicionPagoDoc.preseleccionar(s ? (s.condicionPago ?? s.CondicionPago ?? null) : null);
@@ -328,8 +329,17 @@ $(function () {
             return;
         }
 
+        // Va antes de recolectar: puede reintentar la carga o preguntar al usuario (botón inactivo: sin doble guardado).
+        $boton.prop('disabled', true);
+        const direcciones = await App.direccionesDocumento.prepararGuardado();
+        $boton.prop('disabled', false);
+        if (!direcciones.continuar) return;
+
         // El número de documento no se pide para series no manuales: el servidor lo calcula al registrar.
         const datos = App.recolectarFormulario('#formNotaDebitoCompra');
+        if (direcciones.direcciones) datos.Direcciones = direcciones.direcciones;
+        // Texto vacío (no null): con las dos direcciones vacías la API respetaría el texto del socio anterior.
+        if (direcciones.socioReemplazado) datos.Direccion = '';
         datos.Serie = $('#selectSerieNotaDebitoCompra').val();
         datos.DocType = $('#DocType').val();
 
@@ -363,11 +373,15 @@ $(function () {
 
     // --- Factura base (opcional, solo al crear) ---
 
+    // Invalida la respuesta de «Cargar» si mientras tanto cambió el formulario o la selección.
+    let cargaBase = 0;
+
     function hayFacturaBase() {
         return !!$('#baseEntry').val();
     }
 
     function quitarFacturaBase() {
+        cargaBase++;
         $('#baseEntry').val('');
         $('#textoFacturaBase').text('Sin factura de compra base: puedes crear la nota libremente.');
         $('#btnQuitarFacturaBase').addClass('d-none');
@@ -376,6 +390,7 @@ $(function () {
     }
 
     async function cargarFacturasBase() {
+        cargaBase++; // formulario recién abierto u otro socio
         const $sel = $('#selectFacturaBase');
         if ($sel.length === 0) return;
 
@@ -408,6 +423,7 @@ $(function () {
     }
 
     $(document).on('change', '#selectFacturaBase', function () {
+        cargaBase++;
         $('#btnCargarFacturaBase').prop('disabled', !$('#selectFacturaBase').val());
     });
 
@@ -427,7 +443,9 @@ $(function () {
             if (!ok) return;
         }
 
+        const carga = ++cargaBase;
         const respuesta = await $.get('/NotasDebitoCompra/ObtenerFacturaBase', { entry });
+        if (carga !== cargaBase || !$('#modalFormulario').hasClass('show')) return; // respuesta atrasada
         if (!respuesta.resultado || !respuesta.dato) {
             App.mostrarError(respuesta.mensaje || 'No se pudo cargar la factura.');
             return;
@@ -440,7 +458,10 @@ $(function () {
 
         const monedaExiste = $('#MonedaDoc option').filter((_, o) => o.value === factura.monedaDoc).length > 0;
         if (factura.monedaDoc && monedaExiste) $('#MonedaDoc').val(factura.monedaDoc);
-        if (factura.direccion) $('#Direccion').val(factura.direccion);
+        $('#Direccion').val(factura.direccion ?? '');
+        // Primero el socio: así un aviso posterior con el mismo código no cuenta como cambio y no pisa las de la factura.
+        App.direccionesDocumento.cambiarSocio(factura.codigoSn ?? $('#CodigoSn').val());
+        App.direccionesDocumento.cargar(factura.direcciones);
         if (factura.nit && !$('#Nit').prop('readonly')) $('#Nit').val(factura.nit);   // la nota lleva el NIT de la factura que acredita o debita
 
         // Por artículos: las líneas conservan artículo y almacén de la factura. Por concepto: solo el texto y los importes.

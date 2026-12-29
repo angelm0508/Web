@@ -116,7 +116,8 @@ namespace Web.UI.Controllers
                 TotalDesc = respuesta.Dato.TotalDesc,
                 TotalBruto = respuesta.Dato.TotalBruto,
                 TotalDoc = respuesta.Dato.TotalDoc,
-                Comentario = respuesta.Dato.Comentario
+                Comentario = respuesta.Dato.Comentario,
+                Direcciones = respuesta.Dato.Direcciones
             };
 
             return PartialView("_Form", dto);
@@ -162,7 +163,8 @@ namespace Web.UI.Controllers
                 TotalDesc = dto.TotalDesc,
                 TotalBruto = dto.TotalBruto,
                 TotalDoc = dto.TotalDoc,
-                Comentario = dto.Comentario
+                Comentario = dto.Comentario,
+                Direcciones = dto.Direcciones
             };
 
             var respuesta = await _pedidosCompra.ActualizarAsync(entry, actualizar);

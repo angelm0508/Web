@@ -1,5 +1,5 @@
-// Cableado de la sección «Direcciones» en los cinco formularios de ventas: cada script se carga con un jQuery simulado y se
-// disparan sus propios manejadores (abrir, elegir socio, factura base y guardar).
+// Cableado de la sección «Direcciones» en los diez formularios de ventas y compras: cada script se carga con un jQuery
+// simulado y se disparan sus propios manejadores (abrir, elegir socio, factura base y guardar).
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
@@ -139,7 +139,12 @@ const FORMULARIOS = [
     { nombre: 'Entregas', archivo: 'entregas.js', doc: 'Entrega' },
     { nombre: 'Facturas', archivo: 'facturas.js', doc: 'Factura' },
     { nombre: 'NotasCredito', archivo: 'notascredito.js', doc: 'NotaCredito', nota: true },
-    { nombre: 'NotasDebito', archivo: 'notasdebito.js', doc: 'NotaDebito', nota: true }
+    { nombre: 'NotasDebito', archivo: 'notasdebito.js', doc: 'NotaDebito', nota: true },
+    { nombre: 'PedidosCompra', archivo: 'pedidoscompra.js', doc: 'PedidoCompra', sinBorrador: true },
+    { nombre: 'EntregasCompra', archivo: 'entregascompra.js', doc: 'EntregaCompra' },
+    { nombre: 'FacturasCompra', archivo: 'facturascompra.js', doc: 'FacturaCompra' },
+    { nombre: 'NotasCreditoCompra', archivo: 'notascreditocompra.js', doc: 'NotaCreditoCompra', nota: true },
+    { nombre: 'NotasDebitoCompra', archivo: 'notasdebitocompra.js', doc: 'NotaDebitoCompra', nota: true }
 ];
 
 /** Abre el formulario de alta y lo deja listo para guardar. */
@@ -150,7 +155,7 @@ async function abrirAlta(f) {
     m.elemento('#MonedaDoc').valor = 'GTQ';
     m.elemento('#DocType').valor = 'I';
     m.elemento(`#tblDetalle${f.doc}`).datos['es-edicion'] = false;
-    m.mundo.borrador = f.nota || f.nombre === 'Pedidos' ? null : {};
+    m.mundo.borrador = f.nota || f.nombre === 'Pedidos' || f.sinBorrador ? null : {};
     await m.disparar('click #btnNuevo');
     await tick();
     if (f.nota) {
@@ -209,16 +214,26 @@ for (const f of FORMULARIOS) {
     });
 }
 
-test('Pedidos: al editar envía las direcciones', async () => {
-    const f = FORMULARIOS[0];
-    const m = cargar(f.archivo);
-    m.elemento('#tblDetallePedido').datos['es-edicion'] = true;
-    await guardar(m, f, true);
+for (const f of FORMULARIOS.filter(x => x.nombre === 'Pedidos' || x.nombre === 'PedidosCompra')) {
+    test(`${f.nombre}: al editar envía las direcciones`, async () => {
+        const m = cargar(f.archivo);
+        m.elemento(`#tblDetalle${f.doc}`).datos['es-edicion'] = true;
+        await guardar(m, f, true);
 
-    const [[, url, datos]] = enviados(m);
-    assert.equal(url, '/Pedidos/Editar?entry=5');
-    assert.deepEqual(datos.Direcciones, m.mundo.preparado.direcciones);
-});
+        const [[, url, datos]] = enviados(m);
+        assert.equal(url, `/${f.nombre}/Editar?entry=5`);
+        assert.deepEqual(datos.Direcciones, m.mundo.preparado.direcciones);
+    });
+}
+
+// El parcial decide el modo compra: sin estos dos datos «Envío» se llenaría con las direcciones del proveedor.
+for (const f of FORMULARIOS.filter(x => x.nombre.includes('Compra'))) {
+    test(`${f.nombre}: la vista pide la sección en modo compra y solo precarga la recepción al crear`, () => {
+        const vista = fs.readFileSync(path.join(__dirname, '..', 'Web.UI', 'Views', f.nombre, '_Form.cshtml'), 'utf8');
+        assert.match(vista, /new DireccionesDocumentoVm\([^)]*Compra: true, Nuevo: !esEdicion\)/);
+        assert.match(vista, /<input type="hidden" asp-for="Direccion" \/>/);
+    });
+}
 
 for (const f of FORMULARIOS.filter(x => x.nota)) {
     test(`${f.nombre}: la factura base aporta sus direcciones después de fijar el socio y deja su texto`, async () => {
