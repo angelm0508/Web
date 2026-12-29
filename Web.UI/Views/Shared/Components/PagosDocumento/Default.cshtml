@@ -1,0 +1,53 @@
+@model Web.UI.ViewComponents.PagosDocumentoModelo
+
+<div class="mb-3" id="seccionPagosDocumento">
+    <h6 class="mb-2">Pagos</h6>
+    @if (Model.Pagos is null)
+    {
+        <p class="small text-muted mb-0">No se pudieron cargar los pagos.</p>
+    }
+    else if (Model.Pagos.Count == 0)
+    {
+        <p class="small text-muted mb-1">Sin pagos registrados.</p>
+    }
+    else
+    {
+        <div class="table-responsive">
+            <table class="table table-sm align-middle mb-1">
+                <thead>
+                    <tr>
+                        <th>Pago</th>
+                        <th>Fecha</th>
+                        <th>Forma de pago</th>
+                        <th>Referencia</th>
+                        <th class="text-end">Aplicado</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var p in Model.Pagos)
+                    {
+                        <tr>
+                            <td class="text-nowrap">
+                                <a class="me-1" href="@Model.UrlPagos?abrir=@p.Entry" target="_blank" rel="noopener" title="Ir al pago" aria-label="Ir al pago @p.NumDoc"><i class="fa-solid fa-arrow-right text-warning" aria-hidden="true"></i></a>@p.NumDoc
+                            </td>
+                            <td>@p.FechaDoc?.ToString("dd/MM/yyyy")</td>
+                            <td>@p.FormasPago</td>
+                            <td>@p.Referencias</td>
+                            <td class="text-end">@p.MontoAplicado.ToString("N2")</td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    }
+    @if (Model.Pagos is not null)
+    {
+        <div class="text-end small">
+            Total pagado: <strong>@Model.Pagos.Sum(p => p.MontoAplicado).ToString("N2")</strong>
+            @if (Model.Saldo is decimal saldo)
+            {
+                <span class="ms-3">Saldo pendiente: <strong>@saldo.ToString("N2")</strong></span>
+            }
+        </div>
+    }
+</div>

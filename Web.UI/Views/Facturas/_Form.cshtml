@@ -304,6 +304,11 @@
         </div>
     </div>
 
+    @if (esEdicion)
+    {
+        @await Component.InvokeAsync("PagosDocumento", new { compra = false, entry = (int)ViewBag.EntryActual })
+    }
+
     @if (!esEdicion && User.TienePermiso("PagosRecibidos", Accion.Agregar))
     {
         <hr />

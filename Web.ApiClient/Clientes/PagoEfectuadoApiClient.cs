@@ -18,6 +18,9 @@ namespace Web.ApiClient.Clientes
         public Task<Respuesta<IEnumerable<PagoEfectuadoFacturaDTO>>> ObtenerFacturasAsync(int entry) =>
             GetAsync<IEnumerable<PagoEfectuadoFacturaDTO>>($"{Recurso}/{entry}/Facturas");
 
+        public Task<Respuesta<IEnumerable<Web.ApiClient.Dtos.PagoDeDocumento.PagoDeDocumentoDTO>>> ObtenerPorFacturaAsync(int facturaEntry) =>
+            GetAsync<IEnumerable<Web.ApiClient.Dtos.PagoDeDocumento.PagoDeDocumentoDTO>>($"api/FacturaCompra/{facturaEntry}/Pagos");
+
         public Task<Respuesta<IEnumerable<PagoEfectuadoMedioDTO>>> ObtenerMediosAsync(int entry) =>
             GetAsync<IEnumerable<PagoEfectuadoMedioDTO>>($"{Recurso}/{entry}/Medios");
 

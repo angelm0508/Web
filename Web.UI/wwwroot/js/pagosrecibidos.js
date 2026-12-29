@@ -42,6 +42,13 @@ $(function () {
         }
     }
 
+    // Enlace desde las facturas (flecha del pago): /PagosRecibidos?abrir=<entry> muestra ese pago.
+    const pagoAbrir = new URLSearchParams(window.location.search).get('abrir');
+    if (pagoAbrir) {
+        history.replaceState(null, '', window.location.pathname);
+        abrirDetalle(pagoAbrir);
+    }
+
     $('#tblPagosRecibidos').on('click', '.btn-ver', function () {
         abrirDetalle($(this).data('entry'));
     });

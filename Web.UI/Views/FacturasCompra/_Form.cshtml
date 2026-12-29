@@ -303,6 +303,11 @@
         </div>
     </div>
 
+    @if (esEdicion)
+    {
+        @await Component.InvokeAsync("PagosDocumento", new { compra = true, entry = (int)ViewBag.EntryActual })
+    }
+
     @if (!esEdicion)
     {
         <script id="datosSeriesFacturaCompra" type="application/json">
