@@ -18,7 +18,11 @@ namespace Web.UI.Models.Home
     public sealed record VentaDia(DateOnly Fecha, decimal Venta);
 
     /// <summary>Documento con saldo; <see cref="Dias"/> negativo = vencido.</summary>
-    public sealed record SaldoPendiente(string Tipo, int NumDoc, string Nombre, DateOnly Vencimiento, int Dias, string Moneda, decimal Saldo);
+    public sealed record SaldoPendiente(string Tipo, int NumDoc, string Nombre, DateOnly Vencimiento, int Dias, string Moneda, decimal Saldo,
+        int Entry = 0, string CodigoSn = "");
+
+    /// <summary>A dónde llevan las flechas de un saldo y el módulo cuyo permiso exige cada una.</summary>
+    public sealed record EnlacesSaldo(string ModuloDocumento, string UrlDocumento, string ModuloPago, string UrlPago);
 
     public sealed record TotalSaldo(string Moneda, decimal Total, decimal Vencido);
 
@@ -107,13 +111,32 @@ namespace Web.UI.Models.Home
             {
                 var vence = Fecha(f, "vencimiento");
                 return new SaldoPendiente(Texto(f, "tipo"), (int)Numero(f, "numDoc"), Texto(f, "nombreSn"), vence,
-                    vence.DayNumber - hoy.DayNumber, Texto(f, "moneda"), Numero(f, "saldo"));
+                    vence.DayNumber - hoy.DayNumber, Texto(f, "moneda"), Numero(f, "saldo"), (int)Numero(f, "entry"), Texto(f, "codigoSn"));
             }).ToList();
 
             var proximos = todos.Where(s => s.Dias <= DiasAviso).OrderBy(s => s.Vencimiento).ThenBy(s => s.NumDoc).Take(MaximoSaldos).ToList();
             var totales = todos.GroupBy(s => s.Moneda).OrderBy(g => g.Key, StringComparer.Ordinal)
                 .Select(g => new TotalSaldo(g.Key, g.Sum(s => s.Saldo), g.Where(s => s.Dias < 0).Sum(s => s.Saldo))).ToList();
             return new Saldos(proximos, totales);
+        }
+
+        /// <summary>Nulo si la fila no identifica el documento (una API anterior) o el tipo no se conoce.</summary>
+        public static EnlacesSaldo? Enlaces(SaldoPendiente saldo)
+        {
+            var (documento, compra) = saldo.Tipo switch
+            {
+                "Factura" => ("Facturas", false),
+                "Nota de débito" => ("NotasDebito", false),
+                "Factura de compra" => ("FacturasCompra", true),
+                "Nota de débito de compra" => ("NotasDebitoCompra", true),
+                _ => ("", false)
+            };
+            if (documento == "" || saldo.Entry <= 0) return null;
+
+            var pago = compra ? "PagosEfectuados" : "PagosRecibidos";
+            var parametro = compra ? "facturaCompraEntry" : "facturaEntry";
+            return new EnlacesSaldo(documento, $"/{documento}?abrir={saldo.Entry}",
+                pago, $"/{pago}/Crear?codigoSn={Uri.EscapeDataString(saldo.CodigoSn)}&{parametro}={saldo.Entry}");
         }
 
         public static IReadOnlyList<ArticuloVendido> TopArticulos(JsonElement filas) =>

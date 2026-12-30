@@ -450,6 +450,14 @@ const App = {
         abrir(baseTipo, baseEntry);
     },
 
+    /** Si la URL trae ?abrir=<entry> (flecha desde el inicio), limpia la URL y llama a abrir(entry). */
+    abrirDocumentoSiCorresponde: function (abrir) {
+        const entry = new URLSearchParams(window.location.search).get('abrir');
+        if (!entry) return;
+        history.replaceState(null, '', window.location.pathname);
+        abrir(entry);
+    },
+
     /** Botón desplegable "Copiar a" de una fila de un listado. destinos: [{ nombre, url }]; '' si no hay destinos. */
     botonCopiarA: function (tipoOrigen, entry, destinos) {
         if (!destinos || destinos.length === 0) return '';

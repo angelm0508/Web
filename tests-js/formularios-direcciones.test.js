@@ -99,6 +99,7 @@ function cargar(archivo) {
         enlaceMaestroHtml: () => '',
         botonCopiarA: () => '',
         abrirCopiaSiCorresponde() {},
+        abrirDocumentoSiCorresponde() {},
         mostrarError: m => llamadas.push(['error', m]),
         mostrarExito: async () => {},
         confirmarEliminar: async () => true

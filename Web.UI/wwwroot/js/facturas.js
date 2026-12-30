@@ -798,4 +798,13 @@ $(function () {
             App.mostrarError((xhr && xhr.responseText) || 'No se pudo copiar el documento.');
         }
     });
+
+    // Flecha desde el inicio: /Facturas?abrir=<entry> muestra ese documento.
+    App.abrirDocumentoSiCorresponde(async entry => {
+        try {
+            abrirModal(await $.get('/Facturas/FormularioEditar', { entry }));
+        } catch (xhr) {
+            App.mostrarError((xhr && xhr.responseText) || 'No se pudo abrir el documento.');
+        }
+    });
 });

@@ -1,6 +1,7 @@
 @model (string Titulo, string Socio, string SinDatos, Web.UI.Models.Home.Saldos? Saldos)
 @using System.Globalization
 @using Web.UI.Models.Home
+@using Web.UI.Authorization
 @{
     var cultura = CultureInfo.InvariantCulture;
 }
@@ -39,21 +40,35 @@
                         <th>Vence</th>
                         <th>Plazo</th>
                         <th class="text-end">Saldo</th>
+                        <th><span class="visually-hidden">Registrar pago</span></th>
                     </tr>
                 </thead>
                 <tbody>
                     @if (saldos.Proximos.Count == 0)
                     {
-                        <tr><td colspan="5" class="text-center text-muted py-3">@Model.SinDatos</td></tr>
+                        <tr><td colspan="6" class="text-center text-muted py-3">@Model.SinDatos</td></tr>
                     }
                     @foreach (var s in saldos.Proximos)
                     {
+                        var enlaces = CalculoTablero.Enlaces(s);
                         <tr>
                             <td>@(s.Nombre == "" ? "-" : s.Nombre)</td>
-                            <td>@s.Tipo <span class="font-mono">@s.NumDoc</span></td>
+                            <td>
+                                @if (enlaces is not null && User.TienePermiso(enlaces.ModuloDocumento, Accion.Ver))
+                                {
+                                    <a class="me-1" href="@enlaces.UrlDocumento" target="_blank" rel="noopener" title="Ver documento" aria-label="Ver @s.Tipo @s.NumDoc"><i class="fa-solid fa-arrow-right text-warning" aria-hidden="true"></i></a>
+                                }
+                                @s.Tipo <span class="font-mono">@s.NumDoc</span>
+                            </td>
                             <td class="text-nowrap">@s.Vencimiento.ToString("dd/MM/yyyy", cultura)</td>
                             <td class="@(s.Dias < 0 ? "text-danger fw-semibold" : "")">@CalculoTablero.PlazoSaldo(s.Dias)</td>
                             <td class="text-end font-mono text-nowrap">@s.Saldo.ToString("N2", cultura)</td>
+                            <td class="text-end">
+                                @if (enlaces is not null && User.TienePermiso(enlaces.ModuloPago, Accion.Agregar))
+                                {
+                                    <a href="@enlaces.UrlPago" target="_blank" rel="noopener" title="Registrar pago" aria-label="Registrar pago de @s.Tipo @s.NumDoc"><i class="fa-solid fa-arrow-right text-success" aria-hidden="true"></i></a>
+                                }
+                            </td>
                         </tr>
                     }
                 </tbody>

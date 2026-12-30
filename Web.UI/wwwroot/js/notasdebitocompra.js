@@ -891,4 +891,13 @@ $(function () {
         $('#panelLineaDetalle').addClass('d-none');
         pintarDetalle();
     });
+
+    // Flecha desde el inicio: /NotasDebitoCompra?abrir=<entry> muestra ese documento.
+    App.abrirDocumentoSiCorresponde(async entry => {
+        try {
+            abrirModal(await $.get('/NotasDebitoCompra/FormularioEditar', { entry }));
+        } catch (xhr) {
+            App.mostrarError((xhr && xhr.responseText) || 'No se pudo abrir el documento.');
+        }
+    });
 });

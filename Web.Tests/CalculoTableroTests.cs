@@ -125,6 +125,30 @@ public class CalculoTableroTests
         Assert.Equal((75m, 20m), (total.Total, total.Vencido));
     }
 
+    [Theory]
+    [InlineData("Factura", "Facturas", "PagosRecibidos", "/Facturas?abrir=9", "/PagosRecibidos/Crear?codigoSn=C%261&facturaEntry=9")]
+    [InlineData("Nota de débito", "NotasDebito", "PagosRecibidos", "/NotasDebito?abrir=9", "/PagosRecibidos/Crear?codigoSn=C%261&facturaEntry=9")]
+    [InlineData("Factura de compra", "FacturasCompra", "PagosEfectuados", "/FacturasCompra?abrir=9", "/PagosEfectuados/Crear?codigoSn=C%261&facturaCompraEntry=9")]
+    [InlineData("Nota de débito de compra", "NotasDebitoCompra", "PagosEfectuados", "/NotasDebitoCompra?abrir=9", "/PagosEfectuados/Crear?codigoSn=C%261&facturaCompraEntry=9")]
+    public void Enlaces_de_un_saldo(string tipo, string moduloDocumento, string moduloPago, string urlDocumento, string urlPago)
+    {
+        var filas = Filas($$"""{"entry":9,"codigoSn":"C&1","tipo":"{{tipo}}","numDoc":1,"vencimiento":"2027-03-31T00:00:00","saldo":1}""");
+
+        var enlaces = CalculoTablero.Enlaces(CalculoTablero.Saldos(filas, Hoy).Proximos.Single());
+
+        Assert.NotNull(enlaces);
+        Assert.Equal((moduloDocumento, moduloPago, urlDocumento, urlPago),
+            (enlaces.ModuloDocumento, enlaces.ModuloPago, enlaces.UrlDocumento, enlaces.UrlPago));
+    }
+
+    [Fact]
+    public void Un_saldo_sin_identificador_no_tiene_enlaces()
+    {
+        var filas = Filas("""{"tipo":"Factura","numDoc":1,"vencimiento":"2027-03-31T00:00:00","saldo":1}""");
+
+        Assert.Null(CalculoTablero.Enlaces(CalculoTablero.Saldos(filas, Hoy).Proximos.Single()));
+    }
+
     [Fact]
     public void Saldos_muestra_como_maximo_ocho()
     {

@@ -11,6 +11,9 @@ namespace Web.UI.Services
     /// </summary>
     public class TableroServicio
     {
+        // Se piden explícitas: el código del socio (para registrar el pago) está oculto por defecto en el reporte.
+        private static readonly string[] ColumnasSaldos = { "tipo", "numDoc", "codigoSn", "nombreSn", "vencimiento", "moneda", "saldo" };
+
         private readonly IReporteApiClient _reportes;
 
         public TableroServicio(IReporteApiClient reportes) => _reportes = reportes;
@@ -43,8 +46,8 @@ namespace Web.UI.Services
 
         public async Task<TableroCobros> CobrosAsync(DateOnly hoy)
         {
-            var cobrar = EjecutarAsync("facturas-por-cobrar", new());
-            var pagar = EjecutarAsync("facturas-por-pagar", new());
+            var cobrar = EjecutarAsync("facturas-por-cobrar", new(), ColumnasSaldos);
+            var pagar = EjecutarAsync("facturas-por-pagar", new(), ColumnasSaldos);
             await Task.WhenAll(cobrar, pagar);
             return new TableroCobros
             {
@@ -63,11 +66,11 @@ namespace Web.UI.Services
             return filtros;
         }
 
-        private async Task<JsonElement?> EjecutarAsync(string codigo, Dictionary<string, object> filtros)
+        private async Task<JsonElement?> EjecutarAsync(string codigo, Dictionary<string, object> filtros, string[]? columnas = null)
         {
             try
             {
-                var respuesta = await _reportes.EjecutarAsync(codigo, JsonSerializer.SerializeToElement(new { filtros }));
+                var respuesta = await _reportes.EjecutarAsync(codigo, JsonSerializer.SerializeToElement(new { filtros, columnas = columnas ?? Array.Empty<string>() }));
                 return respuesta.Resultado ? respuesta.Dato : null;
             }
             catch (Exception)
