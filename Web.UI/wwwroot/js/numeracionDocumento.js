@@ -20,6 +20,7 @@ $(function () {
                 `
             }
         ],
+        dom: App.domTablaFija,
         language: App.datatableEsEs
     });
 

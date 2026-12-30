@@ -31,7 +31,8 @@ $(function () {
                 data: 'codArticulo', className: 'text-end', orderable: false,
                 render: c => `<button class="btn btn-sm btn-outline-primary btn-kardex" data-articulo="${esc(c)}">Ver</button>`
             }
-        ]
+        ],
+        dom: App.domTablaFija
     });
 
     App.autocompletar({

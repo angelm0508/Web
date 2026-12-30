@@ -302,6 +302,7 @@ $(function () {
             })),
             ordering: false,
             pageLength: 25,
+            dom: App.domTablaFija,
             language: App.datatableEsEs
         });
     }

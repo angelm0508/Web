@@ -59,6 +59,7 @@ $(function () {
             });
         },
         createdRow: row => $(row).css('cursor', 'pointer'),
+        dom: App.domTablaFija,
         language: App.datatableEsEs
     });
 

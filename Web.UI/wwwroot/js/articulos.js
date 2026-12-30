@@ -19,7 +19,8 @@ $(function () {
                 `
             }
         ],
-        language: App.datatableEsEs
+        language: App.datatableEsEs,
+        dom: App.domTablaFija
     });
 
     function recargarTabla() { tabla.ajax.reload(null, false); }

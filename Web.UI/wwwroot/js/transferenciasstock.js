@@ -26,6 +26,7 @@ $(function () {
             }
         ],
         order: [[0, 'desc']],
+        dom: App.domTablaFija,
         language: App.datatableEsEs
     });
 

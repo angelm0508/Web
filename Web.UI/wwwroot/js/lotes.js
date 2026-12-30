@@ -77,6 +77,7 @@ if (typeof jQuery !== 'undefined') jQuery(function () {
             }
         ],
         order: [[5, 'asc']],
+        dom: App.domTablaFija,
         language: App.datatableEsEs
     });
 

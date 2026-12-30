@@ -22,6 +22,7 @@ $(function () {
                 render: entry => `<button class="btn btn-sm btn-outline-primary btn-ver" data-entry="${entry}" title="Ver detalle"><i class="fa-solid fa-eye"></i></button>`
             }
         ],
+        dom: App.domTablaFija,
         language: App.datatableEsEs
     });
 

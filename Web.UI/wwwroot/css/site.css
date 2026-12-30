@@ -353,6 +353,41 @@ table.dataTable {
   border-bottom: 1px solid var(--color-border);
 }
 
+/* Listados con encabezados fijos (App.domTablaFija): se desplazan las filas, no los nombres de columna. */
+.tabla-fija {
+  overflow: auto;
+  /* Nunca menos de 240px, para pantallas bajas. */
+  max-height: max(240px, calc(100vh - 300px));
+  /* Al llegar a la ultima fila no se arrastra la pagina (se perderia el encabezado). */
+  overscroll-behavior-y: contain;
+}
+
+.tabla-fija > table.dataTable {
+  margin-top: 0 !important;
+  margin-bottom: 0 !important;
+}
+
+/* table.dataTable: DataTables pone position:relative en las columnas ordenables y hay que ganarle. */
+.tabla-fija > table.dataTable > thead > tr > th {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+}
+
+/* Fila de totales (antiguedad, reportes): fija abajo. */
+.tabla-fija > table.dataTable > tfoot > tr > * {
+  position: sticky;
+  bottom: 0;
+  z-index: 2;
+  background-color: var(--color-surface-muted);
+}
+
+@media print {
+  .tabla-fija { max-height: none; overflow: visible; }
+  .tabla-fija > table.dataTable > thead > tr > th,
+  .tabla-fija > table.dataTable > tfoot > tr > * { position: static; }
+}
+
 .table-hover > tbody > tr:hover > * {
   background-color: var(--color-surface-muted);
 }

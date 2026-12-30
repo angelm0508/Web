@@ -74,6 +74,15 @@ const App = {
         }
     },
 
+    /**
+     * Distribucion de DataTables con los encabezados fijos: la tabla va en su propio cuadro con
+     * desplazamiento (.tabla-fija, en site.css) y el buscador y la paginacion quedan fuera.
+     * Usar como `dom: App.domTablaFija`.
+     */
+    domTablaFija: "<'row'<'col-sm-12 col-md-6'l><'col-sm-12 col-md-6'f>>" +
+        "<'row'<'col-sm-12'<'tabla-fija't>r>>" +
+        "<'row'<'col-sm-12 col-md-5'i><'col-sm-12 col-md-7'p>>",
+
     csrfToken: function () {
         return document.querySelector('meta[name="csrf-token"]').content;
     },
@@ -951,3 +960,6 @@ $(document).on('click', '.btn-lista-catalogo', function () {
         devolverFoco: $boton
     });
 });
+
+// Listados con encabezados fijos: al cambiar de pagina se vuelve a la primera fila (recargar tras guardar conserva la posicion).
+$(document).on('page.dt', '.tabla-fija table', function () { $(this).closest('.tabla-fija').scrollTop(0); });
