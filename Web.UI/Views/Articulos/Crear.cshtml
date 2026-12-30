@@ -125,11 +125,11 @@
                             <div class="row g-3">
                                 <div class="col-md-4">
                                     <label asp-for="PrecioUnitario" class="form-label"></label>
-                                    <input asp-for="PrecioUnitario" type="number" step="0.01" class="form-control" />
+                                    <input asp-for="PrecioUnitario" asp-format="{0:0.00####}" type="number" step="0.01" class="form-control" />
                                 </div>
                                 <div class="col-md-4">
                                     <label asp-for="PrecioCompra" class="form-label"></label>
-                                    <input asp-for="PrecioCompra" type="number" step="0.01" class="form-control" />
+                                    <input asp-for="PrecioCompra" asp-format="{0:0.00####}" type="number" step="0.01" class="form-control" />
                                 </div>
                             </div>
                         </div>
@@ -144,15 +144,15 @@
                             <div class="row g-3">
                                 <div class="col-md-3">
                                     <label asp-for="CantDisponible" class="form-label"></label>
-                                    <input asp-for="CantDisponible" type="number" step="0.01" class="form-control" readonly />
+                                    <input asp-for="CantDisponible" asp-format="{0:0.00####}" type="number" step="0.01" class="form-control" readonly />
                                 </div>
                                 <div class="col-md-3">
                                     <label asp-for="Minimo" class="form-label"></label>
-                                    <input asp-for="Minimo" type="number" step="0.01" class="form-control" />
+                                    <input asp-for="Minimo" asp-format="{0:0.00####}" type="number" step="0.01" class="form-control" />
                                 </div>
                                 <div class="col-md-3">
                                     <label asp-for="Maximo" class="form-label"></label>
-                                    <input asp-for="Maximo" type="number" step="0.01" class="form-control" />
+                                    <input asp-for="Maximo" asp-format="{0:0.00####}" type="number" step="0.01" class="form-control" />
                                 </div>
                                 <div class="col-md-3 position-relative">
                                     <label asp-for="AlmacenDefecto" class="form-label"></label>
