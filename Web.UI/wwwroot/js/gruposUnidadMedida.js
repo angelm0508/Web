@@ -89,7 +89,9 @@ $(function () {
                 }
             }
 
-            bootstrap.Modal.getInstance(document.getElementById('modalFormulario')).hide();
+            // La ventana puede ser la del catálogo o la de alta rápida del formulario de artículo.
+            bootstrap.Modal.getInstance($boton.closest('.modal')[0]).hide();
+            $(document).trigger('maestro:creado', [{ maestro: 'grupoMedida', valor: nuevoEntry, nombre: datos.Nombre }]);
             if (fallidas > 0) {
                 App.mostrarExito(`Grupo creado correctamente. Líneas guardadas: ${exitosas} de ${exitosas + fallidas}.`);
             } else {
@@ -137,6 +139,9 @@ $(function () {
             pintarDetalle();
         }
     }
+
+    // En el formulario de artículo la ventana de alta rápida no pasa por abrirModal.
+    $(document).on('shown.bs.modal', '#modalAltaMaestro', inicializarDetalle);
 
     async function cargarDetalleRemoto() {
         const grpMedidaEntry = $('#tblDetalleGrupoUnidadMedida').data('grupo');

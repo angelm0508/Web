@@ -46,8 +46,14 @@
       "eliminar": @(User.TienePermiso("Articulos", Accion.Eliminar) ? "true" : "false") }
 </script>
 
+<partial name="_VentanaAltaMaestro" />
+
 @section Scripts {
     <script src="~/js/articulo-almacenes.js" asp-append-version="true"></script>
     <script src="~/js/articulos.js" asp-append-version="true"></script>
     <script src="~/js/articulos-tipo.js" asp-append-version="true"></script>
+    <script src="~/js/fabricantes.js" asp-append-version="true"></script>
+    <script src="~/js/gruposArticulo.js" asp-append-version="true"></script>
+    <script src="~/js/gruposUnidadMedida.js" asp-append-version="true"></script>
+    <script src="~/js/altaMaestros.js" asp-append-version="true"></script>
 }

@@ -1,0 +1,16 @@
+@model string
+@{
+    var (modulo, titulo) = Model switch
+    {
+        "fabricante" => ("Fabricantes", "Nuevo fabricante"),
+        "grupo" => ("GruposArticulo", "Nuevo grupo"),
+        "grupoMedida" => ("GruposUnidadMedida", "Nuevo grupo de unidad de medida"),
+        _ => throw new ArgumentOutOfRangeException(nameof(Model), Model, "Catálogo sin alta rápida.")
+    };
+}
+@if (User.TienePermiso(modulo, Accion.Agregar))
+{
+    <button type="button" class="btn btn-outline-primary btn-alta-maestro" data-maestro="@Model" title="@titulo" aria-label="@titulo">
+        <i class="fa-solid fa-plus"></i>
+    </button>
+}

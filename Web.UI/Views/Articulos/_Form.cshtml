@@ -59,18 +59,27 @@
                     </div>
                     <div class="col-md-4">
                         <label asp-for="FabricanteEntry" class="form-label"></label>
-                        <select asp-for="FabricanteEntry" class="form-select" asp-items="ViewBag.Fabricantes">
-                        </select>
+                        <div class="input-group">
+                            <select asp-for="FabricanteEntry" class="form-select" asp-items="ViewBag.Fabricantes">
+                            </select>
+                            <partial name="_BotonAltaMaestro" model='"fabricante"' />
+                        </div>
                     </div>
                     <div class="col-md-4">
                         <label asp-for="CodigoGrupo" class="form-label"></label>
-                        <select asp-for="CodigoGrupo" class="form-select" asp-items="ViewBag.Grupos">
-                        </select>
+                        <div class="input-group">
+                            <select asp-for="CodigoGrupo" class="form-select" asp-items="ViewBag.Grupos">
+                            </select>
+                            <partial name="_BotonAltaMaestro" model='"grupo"' />
+                        </div>
                     </div>
                     <div class="col-md-4">
                         <label asp-for="CodigoGrpUnidadMedida" class="form-label"></label>
-                        <select asp-for="CodigoGrpUnidadMedida" class="form-select" asp-items="ViewBag.GruposMedida">
-                        </select>
+                        <div class="input-group">
+                            <select asp-for="CodigoGrpUnidadMedida" class="form-select" asp-items="ViewBag.GruposMedida">
+                            </select>
+                            <partial name="_BotonAltaMaestro" model='"grupoMedida"' />
+                        </div>
                     </div>
                     <div class="col-md-6">
                         <label asp-for="CodigoBarras" class="form-label"></label>

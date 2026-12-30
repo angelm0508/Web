@@ -67,8 +67,10 @@ $(function () {
             return;
         }
 
-        bootstrap.Modal.getInstance(document.getElementById('modalFormulario')).hide();
+        // La ventana puede ser la del catálogo o la de alta rápida del formulario de artículo.
+        bootstrap.Modal.getInstance($boton.closest('.modal')[0]).hide();
         App.mostrarExito(esEdicion ? 'Grupo de artículo actualizado correctamente.' : 'Grupo de artículo creado correctamente.');
+        if (!esEdicion) $(document).trigger('maestro:creado', [{ maestro: 'grupo', valor: respuesta.dato, nombre: datos.Nombre }]);
         recargarTabla();
     });
 });

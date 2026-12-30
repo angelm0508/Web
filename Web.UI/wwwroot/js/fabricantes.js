@@ -63,8 +63,10 @@ $(function () {
             return;
         }
 
-        bootstrap.Modal.getInstance(document.getElementById('modalFormulario')).hide();
+        // La ventana puede ser la del catálogo o la de alta rápida del formulario de artículo.
+        bootstrap.Modal.getInstance($boton.closest('.modal')[0]).hide();
         App.mostrarExito(esEdicion ? 'Fabricante actualizado correctamente.' : 'Fabricante creado correctamente.');
+        if (!esEdicion) $(document).trigger('maestro:creado', [{ maestro: 'fabricante', valor: respuesta.dato, nombre: datos.Nombre }]);
         recargarTabla();
     });
 });
