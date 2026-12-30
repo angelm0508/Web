@@ -688,11 +688,11 @@ $(function () {
         recalcularLinea();
     }
 
-    // Coloca en #detPrecio el precio de lista del socio, o el PrecioUnitario base si no hay lista.
+    // Coloca en #detPrecio el precio de lista del socio, o el precio de compra del artículo si no hay lista.
     async function aplicarPrecioDeArticulo(a) {
-        const base = a.precioUnitario ?? a.PrecioUnitario ?? 0;
+        const base = a.precioCompra ?? a.PrecioCompra ?? 0;
         const codArt = a.codigo ?? a.Codigo;
-        const pLista = await App.resolverPrecioLista(codArt, listaPrecioSocio);
+        const pLista = await App.resolverPrecioLista(codArt, listaPrecioSocio, true);
         const precioBase = pLista != null ? pLista : base;
         $('#detPrecio').val(precioBase);
         if (selectorUnidad) {

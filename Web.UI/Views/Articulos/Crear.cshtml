@@ -121,11 +121,15 @@
                     <div class="card">
                         <div class="card-body">
                             <h2 class="h6 mb-1">Precios</h2>
-                            <p class="small text-muted mb-3">Precio unitario de venta del artículo.</p>
+                            <p class="small text-muted mb-3">Precio de venta y de compra del artículo; se sugieren en los documentos.</p>
                             <div class="row g-3">
                                 <div class="col-md-4">
                                     <label asp-for="PrecioUnitario" class="form-label"></label>
                                     <input asp-for="PrecioUnitario" type="number" step="0.01" class="form-control" />
+                                </div>
+                                <div class="col-md-4">
+                                    <label asp-for="PrecioCompra" class="form-label"></label>
+                                    <input asp-for="PrecioCompra" type="number" step="0.01" class="form-control" />
                                 </div>
                             </div>
                         </div>
@@ -212,7 +216,7 @@
                             <i class="fa-regular fa-circle text-muted"></i><span>Grupo</span>
                         </div>
                         <div class="d-flex align-items-center gap-2" data-check="PrecioUnitario">
-                            <i class="fa-regular fa-circle text-muted"></i><span>Precio unitario</span>
+                            <i class="fa-regular fa-circle text-muted"></i><span>Precio de venta</span>
                         </div>
                         <div class="d-flex align-items-center gap-2" data-check="AlmacenDefecto">
                             <i class="fa-regular fa-circle text-muted"></i><span>Almacén por defecto</span>

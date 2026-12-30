@@ -431,7 +431,7 @@ $(function () {
 
         for (const l of lineasLocales) {
             const cod = l.codArticulo ?? l.CodArticulo ?? l.codigo ?? l.Codigo;
-            const nuevoBase = await App.resolverPrecioLista(cod, listaPrecioSocio);
+            const nuevoBase = await App.resolverPrecioLista(cod, listaPrecioSocio, true);
             if (nuevoBase == null) continue;
             const factorUom = Number(l._factorUom ?? l.factorUom ?? l.FactorUom ?? 1) || 1;
             const nuevo = Number((nuevoBase * factorUom).toFixed(2));
@@ -531,11 +531,11 @@ $(function () {
         recalcularLinea();
     }
 
-    // Coloca en #detPrecio el precio de lista del socio, o el PrecioUnitario base si no hay lista.
+    // Coloca en #detPrecio el precio de lista del socio, o el precio de compra del artículo si no hay lista.
     async function aplicarPrecioDeArticulo(a) {
-        const base = a.precioUnitario ?? a.PrecioUnitario ?? 0;
+        const base = a.precioCompra ?? a.PrecioCompra ?? 0;
         const codArt = a.codigo ?? a.Codigo;
-        const pLista = await App.resolverPrecioLista(codArt, listaPrecioSocio);
+        const pLista = await App.resolverPrecioLista(codArt, listaPrecioSocio, true);
         const precioBase = pLista != null ? pLista : base;
         $('#detPrecio').val(precioBase);
         if (selectorUnidad) {

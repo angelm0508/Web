@@ -38,8 +38,11 @@ namespace Web.ApiClient.Dtos.Articulo
         [Display(Name = "Artículo de inventario")]
         public string? ArticuloInventario { get; set; } = "S";
 
-        [Display(Name = "Precio unitario")]
+        [Display(Name = "Precio de venta")]
         public decimal? PrecioUnitario { get; set; }
+
+        [Display(Name = "Precio de compra")]
+        public decimal? PrecioCompra { get; set; }
 
         [Display(Name = "Cantidad disponible")]
         public decimal? CantDisponible { get; set; }

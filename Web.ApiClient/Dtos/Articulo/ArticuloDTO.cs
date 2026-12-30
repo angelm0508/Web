@@ -12,6 +12,7 @@ namespace Web.ApiClient.Dtos.Articulo
         public string? ArticuloVenta { get; set; }
         public string? ArticuloInventario { get; set; }
         public decimal? PrecioUnitario { get; set; }
+        public decimal? PrecioCompra { get; set; }
         public decimal? CantDisponible { get; set; }
         public decimal? CantConfirmada { get; set; }
         public decimal? CantPedida { get; set; }

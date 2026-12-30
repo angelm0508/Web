@@ -31,10 +31,13 @@ namespace Web.ApiClient.Clientes
         public Task<Respuesta<IEnumerable<ArticuloDTO>>> ObtenerContenganCodigoAsync(string codigo) =>
             GetAsync<IEnumerable<ArticuloDTO>>($"{Recurso}/ContengaCodigo/{Uri.EscapeDataString(codigo)}");
 
-        public Task<Respuesta<PrecioResueltoDTO>> ObtenerPrecioAsync(string codigo, int? listaPrecio)
+        public Task<Respuesta<PrecioResueltoDTO>> ObtenerPrecioAsync(string codigo, int? listaPrecio, bool compra = false)
         {
             var ruta = $"{Recurso}/{Uri.EscapeDataString(codigo)}/Precio";
-            if (listaPrecio.HasValue) ruta += $"?listaPrecio={listaPrecio.Value}";
+            var parametros = new List<string>();
+            if (listaPrecio.HasValue) parametros.Add($"listaPrecio={listaPrecio.Value}");
+            if (compra) parametros.Add("compra=true");
+            if (parametros.Count > 0) ruta += "?" + string.Join("&", parametros);
             return GetAsync<PrecioResueltoDTO>(ruta);
         }
 

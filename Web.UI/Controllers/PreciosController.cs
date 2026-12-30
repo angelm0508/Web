@@ -17,8 +17,8 @@ namespace Web.UI.Controllers
         }
 
         [HttpGet]
-        public async Task<IActionResult> Articulo(string codigo, int? listaPrecio)
-            => Json(await _articulos.ObtenerPrecioAsync(codigo, listaPrecio));
+        public async Task<IActionResult> Articulo(string codigo, int? listaPrecio, bool compra = false)
+            => Json(await _articulos.ObtenerPrecioAsync(codigo, listaPrecio, compra));
 
         [HttpGet]
         public async Task<IActionResult> ListaDeSocio(string codigo)

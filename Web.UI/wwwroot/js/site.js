@@ -167,12 +167,12 @@ const App = {
     /**
      * Resuelve el precio de un artículo según una lista de precio.
      * Devuelve Number(precioLista) o null (sin lista, artículo inexistente, o error de la API);
-     * el llamador cae entonces al PrecioUnitario del artículo.
+     * el llamador cae entonces al precio del artículo (de venta, o de compra si `compra` es true).
      */
-    resolverPrecioLista: async function (codigo, listaPrecio) {
+    resolverPrecioLista: async function (codigo, listaPrecio, compra) {
         if (!codigo || listaPrecio == null || listaPrecio === '') return null;
         try {
-            const r = await $.get('/Precios/Articulo', { codigo, listaPrecio });
+            const r = await $.get('/Precios/Articulo', compra ? { codigo, listaPrecio, compra: true } : { codigo, listaPrecio });
             if (r && r.resultado && r.dato && r.dato.precioLista != null) {
                 return Number(r.dato.precioLista);
             }
